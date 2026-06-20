@@ -1,0 +1,66 @@
+"""
+Configuration objects for the pipeline.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import Enum
+from pathlib import Path
+
+#: Project root (one level above this package).
+ROOT_DIR = Path(__file__).resolve().parent.parent
+MODELS_DIR = ROOT_DIR / "models"
+APP_NAME= "Poser"
+
+class ModelVariant(str, Enum):
+    """Speed/accuracy trade-off of the pose model. lite is best for 30fps CPU."""
+
+    LITE = "lite"
+    FULL = "full"
+    HEAVY = "heavy"
+
+
+@dataclass(slots=True)
+class CameraConfig:
+    index: int = 0          # webcam device index
+    width: int = 1280
+    height: int = 720
+    fps: int = 30
+
+
+@dataclass(slots=True)
+class ModelConfig:
+    variant: ModelVariant = ModelVariant.LITE
+    #: Where the .task file lives; resolved from variant if left as None.
+    model_path: Path | None = None
+    min_pose_detection_confidence: float = 0.5
+    min_pose_presence_confidence: float = 0.5
+    min_tracking_confidence: float = 0.5
+
+    def resolve_path(self) -> Path:
+        if self.model_path is not None:
+            return self.model_path
+        return MODELS_DIR / f"pose_landmarker_{self.variant.value}.task"
+
+
+@dataclass(slots=True)
+class RenderConfig:
+    #: Hide landmarks whose visibility is below this before drawing.
+    visibility_threshold: float = 0.5
+    point_radius: int = 4
+    line_thickness: int = 2
+    point_color: tuple[int, int, int] = (255, 0, 0)      # BGR
+    connection_color: tuple[int, int, int] = (255, 255, 255)
+    show_fps: bool = True
+    show_status: bool = True
+
+
+@dataclass(slots=True)
+class AppConfig:
+    camera: CameraConfig = field(default_factory=CameraConfig)
+    model: ModelConfig = field(default_factory=ModelConfig)
+    render: RenderConfig = field(default_factory=RenderConfig)
+    #: Flip the frame horizontally so the preview behaves like a mirror.
+    mirror: bool = True
+    window_name: str = APP_NAME
