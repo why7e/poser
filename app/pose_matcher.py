@@ -41,7 +41,7 @@ from .landmarks import (
 )
 
 #: This is to be updated on all BREAKING CHANGES which affect the on-disk schema
-LIBRARY_VERSION = 1
+LIBRARY_VERSION = 2
 
 #: Smallest bone length (in landmark units) we trust to define a direction;
 #: shorter than this and the unit vector is dominated by noise, so we skip it.
@@ -59,12 +59,27 @@ DEFAULT_MATCH_CONNECTIONS: tuple[tuple[int, int], ...] = tuple(
 class SavedPose:
     """
     A target pose stored in the pose library.
-    
+
     Stores the raw landmarks (both image- and world-space) so the pose can be
     re-rendered or re-matched in either space later.
+
+    Attributes:
+        name: Unique label for this pose within the library.
+        keystroke: Key this pose triggers when matched, named the way pynput
+            expects: a single character (e.g. "a", "1", " ") for normal keys, or
+            a ``pynput.keyboard.Key`` member name (e.g. "space", "enter", "esc",
+            "up", "left", "shift", "ctrl") for special keys. ``None`` leaves the
+            pose unbound.
+            For reference if confused: https://speedsheet.io/s/pynput#FvcD
+            
+        landmarks: Image-space keypoints.
+        world_landmarks: Metric world-space keypoints.
+        tolerance_deg: Angular tolerance for pose to be matched.
+        min_match_ratio: Match ratio for pose to be matched.
     """
 
     name: str
+    keystroke: str | None = None
     landmarks: tuple[Landmark, ...] = ()
     world_landmarks: tuple[WorldLandmark, ...] = ()
     tolerance_deg: float | None = None
@@ -76,11 +91,13 @@ class SavedPose:
         name: str,
         result: PoseResult,
         *,
+        keystroke: str | None = None,
         tolerance_deg: float | None = None,
         min_match_ratio: float | None = None,
     ) -> "SavedPose":
         return cls(
             name=name,
+            keystroke=keystroke,
             landmarks=tuple(result.landmarks),
             world_landmarks=tuple(result.world_landmarks),
             tolerance_deg=tolerance_deg,
@@ -93,7 +110,9 @@ class SavedPose:
             "landmarks": [_landmark_to_dict(lm) for lm in self.landmarks],
             "world_landmarks": [_landmark_to_dict(lm) for lm in self.world_landmarks],
         }
-        # Only persist overrides when set, keeping the JSON clean.
+        # Only persist optional fields when set, keeping the JSON clean.
+        if self.keystroke is not None:
+            data["keystroke"] = self.keystroke
         if self.tolerance_deg is not None:
             data["tolerance_deg"] = self.tolerance_deg
         if self.min_match_ratio is not None:
@@ -104,6 +123,7 @@ class SavedPose:
     def from_dict(cls, data: dict) -> "SavedPose":
         return cls(
             name=data["name"],
+            keystroke=data.get("keystroke"),
             landmarks=tuple(Landmark(**d) for d in data.get("landmarks", ())),
             world_landmarks=tuple(
                 WorldLandmark(**d) for d in data.get("world_landmarks", ())
@@ -120,6 +140,8 @@ class MatchResult:
 
     Attributes:
         name: Name of the saved pose this result is for.
+        keystroke: Key bound to the saved pose, in pynput notation (see
+            ``SavedPose``); ``None`` if the pose has no key bound.
         matched: Whether the pose is considered detected.
         score: Fraction [0, 1] of comparable bones that fell within tolerance.
         mean_error_deg: Mean angular error over comparable bones (lower = closer).
@@ -128,6 +150,7 @@ class MatchResult:
     """
 
     name: str
+    keystroke: str | None
     matched: bool
     score: float
     mean_error_deg: float
@@ -189,6 +212,7 @@ class PoseMatcher:
         name: str,
         result: PoseResult,
         *,
+        keystroke: str | None = None,
         tolerance_deg: float | None = None,
         min_match_ratio: float | None = None,
         overwrite: bool = False,
@@ -196,6 +220,8 @@ class PoseMatcher:
         """
         Capture the current pose from a live ``PoseResult`` and store it.
 
+        `keystroke` is the key this pose triggers, named the way pynput expects
+        (see ``SavedPose``); it is echoed back on every ``MatchResult``.
         `overwrite` allows for overwriting of an existing pose with the same name.
         """
         if not result.detected:
@@ -207,6 +233,7 @@ class PoseMatcher:
         pose = SavedPose.from_result(
             name,
             result,
+            keystroke=keystroke,
             tolerance_deg=tolerance_deg,
             min_match_ratio=min_match_ratio,
         )
@@ -317,7 +344,7 @@ class PoseMatcher:
 
         shared = saved_dirs.keys() & live_dirs.keys()
         if not shared:
-            return MatchResult(saved.name, False, 0.0, 180.0, 180.0, 0)
+            return MatchResult(saved.name, saved.keystroke, False, 0.0, 180.0, 180.0, 0)
 
         errors = [
             _angle_between(saved_dirs[bone], live_dirs[bone]) for bone in shared
@@ -329,6 +356,7 @@ class PoseMatcher:
 
         return MatchResult(
             name=saved.name,
+            keystroke=saved.keystroke,
             matched=matched,
             score=score,
             mean_error_deg=sum(errors) / compared,
