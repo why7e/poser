@@ -71,6 +71,7 @@ class MatcherConfig:
     # match (1.0 = every bone must align)
     min_match_ratio: float = 0.85
     # Ignore a bone if either of its endpoints has visibility below this.
+    # (This is a confidence level returned by the model)
     min_visibility: float = 0.5
     # Require at least this many comparable bones before declaring a match,
     # so a pose seen from behind / mostly occluded never matches by accident.
