@@ -1,0 +1,398 @@
+"""
+Pose matching engine.
+
+Decides whether a live ``PoseResult`` corresponds to any previously saved pose.
+Intentionally translation and scale independent by comparing unit vectors of
+each bone.
+
+Poses outside of a given tolerance or match ratio are not considered a match,
+and will never be returned.
+
+Typical use::
+
+    matcher = PoseMatcher(config.matcher)
+    matcher.load()                       # restore the saved library, if any
+
+    # capture whatever is currently on screen as a new target pose
+    matcher.add_pose("t_pose", live_result)
+    matcher.save()
+
+    # later, per frame:
+    hit = matcher.match(live_result)
+    if hit:
+        print("matched", hit.name, "score", hit.score)
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Iterable
+
+from .config import MatcherConfig
+from .landmarks import (
+    POSE_CONNECTIONS,
+    Landmark,
+    PoseLandmark,
+    PoseResult,
+    WorldLandmark,
+)
+
+#: This is to be updated on all BREAKING CHANGES which affect the on-disk schema
+LIBRARY_VERSION = 1
+
+#: Smallest bone length (in landmark units) we trust to define a direction;
+#: shorter than this and the unit vector is dominated by noise, so we skip it.
+_MIN_BONE_LENGTH = 1e-6
+
+#: Bones used for matching: the full skeleton minus the face.
+DEFAULT_MATCH_CONNECTIONS: tuple[tuple[int, int], ...] = tuple(
+    (a, b)
+    for (a, b) in POSE_CONNECTIONS
+    if min(a, b) >= int(PoseLandmark.LEFT_SHOULDER)
+)
+
+
+@dataclass(slots=True)
+class SavedPose:
+    """
+    A target pose stored in the pose library.
+    
+    Stores the raw landmarks (both image- and world-space) so the pose can be
+    re-rendered or re-matched in either space later.
+    """
+
+    name: str
+    landmarks: tuple[Landmark, ...] = ()
+    world_landmarks: tuple[WorldLandmark, ...] = ()
+    tolerance_deg: float | None = None
+    min_match_ratio: float | None = None
+
+    @classmethod
+    def from_result(
+        cls,
+        name: str,
+        result: PoseResult,
+        *,
+        tolerance_deg: float | None = None,
+        min_match_ratio: float | None = None,
+    ) -> "SavedPose":
+        return cls(
+            name=name,
+            landmarks=tuple(result.landmarks),
+            world_landmarks=tuple(result.world_landmarks),
+            tolerance_deg=tolerance_deg,
+            min_match_ratio=min_match_ratio,
+        )
+
+    def to_dict(self) -> dict:
+        data: dict = {
+            "name": self.name,
+            "landmarks": [_landmark_to_dict(lm) for lm in self.landmarks],
+            "world_landmarks": [_landmark_to_dict(lm) for lm in self.world_landmarks],
+        }
+        # Only persist overrides when set, keeping the JSON clean.
+        if self.tolerance_deg is not None:
+            data["tolerance_deg"] = self.tolerance_deg
+        if self.min_match_ratio is not None:
+            data["min_match_ratio"] = self.min_match_ratio
+        return data
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "SavedPose":
+        return cls(
+            name=data["name"],
+            landmarks=tuple(Landmark(**d) for d in data.get("landmarks", ())),
+            world_landmarks=tuple(
+                WorldLandmark(**d) for d in data.get("world_landmarks", ())
+            ),
+            tolerance_deg=data.get("tolerance_deg"),
+            min_match_ratio=data.get("min_match_ratio"),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class MatchResult:
+    """
+    Outcome of comparing a live pose against one saved pose.
+
+    Attributes:
+        name: Name of the saved pose this result is for.
+        matched: Whether the pose is considered detected.
+        score: Fraction [0, 1] of comparable bones that fell within tolerance.
+        mean_error_deg: Mean angular error over comparable bones (lower = closer).
+        max_error_deg: Worst single-bone angular error.
+        compared: Number of bones that could be compared (visible in both).
+    """
+
+    name: str
+    matched: bool
+    score: float
+    mean_error_deg: float
+    max_error_deg: float
+    compared: int
+
+
+def _landmark_to_dict(lm: Landmark | WorldLandmark) -> dict:
+    return {
+        "x": lm.x,
+        "y": lm.y,
+        "z": lm.z,
+        "visibility": lm.visibility,
+        "presence": lm.presence,
+    }
+
+
+class PoseMatcher:
+    """
+    Holds a library of saved poses and matches live poses against them.
+
+    The library lives in memory; there are functions for persistence (save/load)
+    below.
+    """
+
+    def __init__(
+        self,
+        config: MatcherConfig | None = None,
+        connections: Iterable[tuple[int, int]] | None = None,
+    ) -> None:
+        self._config = config or MatcherConfig()
+        self._connections: tuple[tuple[int, int], ...] = (
+            tuple(connections)
+            if connections is not None
+            else DEFAULT_MATCH_CONNECTIONS
+        )
+        self._poses: dict[str, SavedPose] = {}
+
+    # ---- library management -------------------------------------------------
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        """
+        Names of all saved poses, in the order that they were inserted.
+        """
+        return tuple(self._poses)
+
+    def get(self, name: str) -> SavedPose | None:
+        return self._poses.get(name)
+
+    def __len__(self) -> int:
+        return len(self._poses)
+
+    def __contains__(self, name: object) -> bool:
+        return name in self._poses
+
+    def add_pose(
+        self,
+        name: str,
+        result: PoseResult,
+        *,
+        tolerance_deg: float | None = None,
+        min_match_ratio: float | None = None,
+        overwrite: bool = False,
+    ) -> SavedPose:
+        """
+        Capture the current pose from a live ``PoseResult`` and store it.
+
+        `overwrite` allows for overwriting of an existing pose with the same name.
+        """
+        if not result.detected:
+            raise ValueError("Cannot capture a pose: no body detected in the frame.")
+        if name in self._poses and not overwrite:
+            raise ValueError(
+                f"A pose named {name!r} already exists; pass overwrite=True to replace it."
+            )
+        pose = SavedPose.from_result(
+            name,
+            result,
+            tolerance_deg=tolerance_deg,
+            min_match_ratio=min_match_ratio,
+        )
+        self._poses[name] = pose
+        return pose
+
+    def remove_pose(self, name: str) -> bool:
+        """
+        Delete a saved pose. Returns True if it existed.
+        """
+        return self._poses.pop(name, None) is not None
+
+    def set_tolerance(
+        self,
+        name: str,
+        tolerance_deg: float | None = None,
+        min_match_ratio: float | None = None,
+    ) -> None:
+        """
+        Update a specified pose's overrides (``None`` reverts to the default).
+        """
+        pose = self._poses.get(name)
+        if pose is None:
+            raise KeyError(name)
+        pose.tolerance_deg = tolerance_deg
+        pose.min_match_ratio = min_match_ratio
+
+    def clear(self) -> None:
+        self._poses.clear()
+
+    # ---- persistence --------------------------------------------------------
+
+    def save(self, path: str | Path | None = None) -> Path:
+        """
+        Saves the current pose library as a JSON object. Uses the configured
+        path if none given.
+        """
+        path = Path(path) if path is not None else self._config.library_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "version": LIBRARY_VERSION,
+            "poses": [pose.to_dict() for pose in self._poses.values()],
+        }
+        with path.open("w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2)
+        return path
+
+    def load(
+        self, path: str | Path | None = None, *, replace: bool = True
+    ) -> tuple[str, ...]:
+        """
+        Load poses from JSON.
+
+        With ``replace`` (default) the current library is discarded first; set it
+        to False to merge the file's poses into the existing library. Returns the
+        names that were loaded.
+        """
+        path = Path(path) if path is not None else self._config.library_path
+        with path.open(encoding="utf-8") as f:
+            payload = json.load(f)
+
+        loaded = {
+            data["name"]: SavedPose.from_dict(data)
+            for data in payload.get("poses", ())
+        }
+        if replace:
+            self._poses = loaded
+        else:
+            self._poses.update(loaded)
+        return tuple(loaded)
+
+    # ---- matching -----------------------------------------------------------
+
+    def match(self, result: PoseResult) -> MatchResult | None:
+        """
+        Return the best matching saved pose, or None if nothing matches.
+        """
+        for candidate in self.rank(result):
+            if candidate.matched:
+                return candidate
+        return None
+
+    def rank(self, result: PoseResult) -> list[MatchResult]:
+        """
+        Score the live pose against every saved pose.
+
+        Returns results sorted best-first (highest score, then lowest mean
+        error).
+        """
+        if not result.detected:
+            return []
+        results = [self._evaluate(pose, result) for pose in self._poses.values()]
+        results.sort(key=lambda r: (-r.score, r.mean_error_deg))
+        return results
+
+    def _evaluate(self, saved: SavedPose, result: PoseResult) -> MatchResult:
+        cfg = self._config
+        tolerance = saved.tolerance_deg if saved.tolerance_deg is not None else cfg.tolerance_deg
+        ratio = (
+            saved.min_match_ratio
+            if saved.min_match_ratio is not None
+            else cfg.min_match_ratio
+        )
+
+        saved_pts, live_pts = self._resolve_space(saved, result)
+        saved_dirs = self._bone_directions(saved_pts)
+        live_dirs = self._bone_directions(live_pts)
+
+        shared = saved_dirs.keys() & live_dirs.keys()
+        if not shared:
+            return MatchResult(saved.name, False, 0.0, 180.0, 180.0, 0)
+
+        errors = [
+            _angle_between(saved_dirs[bone], live_dirs[bone]) for bone in shared
+        ]
+        compared = len(errors)
+        within = sum(1 for e in errors if e <= tolerance)
+        score = within / compared
+        matched = compared >= cfg.min_connections and score >= ratio
+
+        return MatchResult(
+            name=saved.name,
+            matched=matched,
+            score=score,
+            mean_error_deg=sum(errors) / compared,
+            max_error_deg=max(errors),
+            compared=compared,
+        )
+
+    def _resolve_space(
+        self, saved: SavedPose, result: PoseResult
+    ) -> tuple[
+        tuple[Landmark | WorldLandmark, ...],
+        tuple[Landmark | WorldLandmark, ...],
+    ]:
+        """
+        Return coordinate space that both saved and live poses are defined in,
+        prioritising world landmarks.
+        """
+        if (
+            self._config.use_world_landmarks
+            and saved.world_landmarks
+            and result.world_landmarks
+        ):
+            return saved.world_landmarks, result.world_landmarks
+        return saved.landmarks, result.landmarks
+
+    def _bone_directions(
+        self, points: tuple[Landmark | WorldLandmark, ...]
+    ) -> dict[tuple[int, int], tuple[float, float, float]]:
+        """
+        Unit direction vector of each usable bone, keyed by its connection.
+
+        Each bone connection (a, b) is defined in POSE_CONNECTIONS from landmarks.py
+        """
+        cfg = self._config
+        directions: dict[tuple[int, int], tuple[float, float, float]] = {}
+        if not points:
+            return directions
+
+        for a, b in self._connections:
+            start, end = points[a], points[b]
+            if (
+                start.visibility < cfg.min_visibility
+                or end.visibility < cfg.min_visibility
+            ):
+                continue
+            dx = end.x - start.x
+            dy = end.y - start.y
+            dz = end.z - start.z
+            length = math.sqrt(dx * dx + dy * dy + dz * dz)
+            if length < _MIN_BONE_LENGTH:
+                continue
+            directions[(a, b)] = (dx / length, dy / length, dz / length)
+        return directions
+
+
+def _angle_between(
+    u: tuple[float, float, float], v: tuple[float, float, float]
+) -> float:
+    """
+    Angle in degrees between two unit vectors.
+
+    acos(dot) gives the degree difference between the two.
+    """
+    dot = u[0] * v[0] + u[1] * v[1] + u[2] * v[2]
+    # Guard against math errors
+    dot = max(-1.0, min(1.0, dot))
+    return math.degrees(math.acos(dot))
