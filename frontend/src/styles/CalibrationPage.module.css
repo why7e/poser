@@ -1,0 +1,102 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #0f0f0f;
+  color: #e8e8e8;
+  font-family: system-ui, sans-serif;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.topbar {
+  background: #adcee1;
+  border-bottom: 1px solid #2a2a2a;
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+}
+
+.topbarLeft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.appName {
+  font-size: 20px;
+  font-weight: 500;
+  color: #5667A8;
+}
+
+.main {
+  height: calc(100vh - 48px);
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  overflow: hidden;
+}
+
+.videoPanel {
+  background: #2b4162;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.videoPanel img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.noStream {
+  text-align: center;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.noStream p {
+  font-size: 13px;
+}
+
+.btnGroup {
+  /* margin-top: auto; */
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  border: 1px solid #2e2e2e;
+  background: transparent;
+  color: #aaa;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: #222;
+  color: #e8e8e8;
+}
+
+.quit {
+  border-color: #7a1f1f;
+  color: #e24b4a;
+}
+
+.quit:hover {
+  background: #1a0a0a;
+}

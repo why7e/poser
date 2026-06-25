@@ -4,3 +4,10 @@ __pycache__/
 models/*.task
 models/*.part
 .DS_Store
+
+*node_modules
+*database.json
+*.vscode
+*.idea
+*dist
+*package-lock.json
