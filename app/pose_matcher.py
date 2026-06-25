@@ -262,6 +262,37 @@ class PoseMatcher:
         self._poses[name] = pose
         return pose
 
+    def get_pose(self, name:str) -> SavedPose:
+        """
+        Gets info on an existing pose, useful for the frontend to show what has
+        currently been set
+        """
+        if name not in self._poses:
+            raise ValueError(f"Pose with name {name!r} does not exist.")
+        return self._poses[name]
+
+    
+    def edit_pose(
+            self,
+            name:str,
+            tolerance_deg: float | None = None,
+            min_match_ratio: float | None = None
+        ) -> SavedPose:
+        """
+        Edit an existing pose, using the unique name of the pose.
+
+        Necessary under the design of add default pose -> edit
+        """
+
+        if name not in self._poses:
+            raise ValueError(f"Pose with name {name!r} does not exist.")
+        pose = self._poses[name]
+        if tolerance_deg is not None:
+            pose.tolerance_deg = tolerance_deg
+        if min_match_ratio is not None:
+            pose.min_match_ratio = min_match_ratio
+        return pose
+
     def remove_pose(self, name: str) -> bool:
         """
         Delete a saved pose. Returns True if it existed.
