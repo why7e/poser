@@ -57,10 +57,38 @@ class RenderConfig:
 
 
 @dataclass(slots=True)
+class MatcherConfig:
+    """
+    Default settings for the pose matching engine (see PoseMatcher).
+
+    For a match, the unit vector of the live bone (line between two landmarks)
+    must match within some tolerance the unit vector of a saved bone.
+    """
+
+    # Max angular difference (degrees) between the live and saved bone
+    tolerance_deg: float = 20.0
+    # Fraction of comparable bones that must be within tolerance to declare a
+    # match (1.0 = every bone must align)
+    min_match_ratio: float = 0.85
+    # Ignore a bone if either of its endpoints has visibility below this.
+    # (This is a confidence level returned by the model)
+    min_visibility: float = 0.5
+    # Require at least this many comparable bones before declaring a match,
+    # so a pose seen from behind / mostly occluded never matches by accident.
+    min_connections: int = 3
+    # Match in metric 3D world space (camera-independent) when available,
+    # falling back to normalized image space otherwise.
+    use_world_landmarks: bool = True
+    # Default JSON file the pose library is saved to / loaded from.
+    library_path: Path = field(default_factory=lambda: ROOT_DIR / "poses.json")
+
+
+@dataclass(slots=True)
 class AppConfig:
     camera: CameraConfig = field(default_factory=CameraConfig)
     model: ModelConfig = field(default_factory=ModelConfig)
     render: RenderConfig = field(default_factory=RenderConfig)
+    matcher: MatcherConfig = field(default_factory=MatcherConfig)
     #: Flip the frame horizontally so the preview behaves like a mirror.
     mirror: bool = True
     window_name: str = APP_NAME
