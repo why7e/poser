@@ -22,3 +22,11 @@ pip install -r requirements.txt
 ```bash
 python3 -m app
 ```
+Build frontend:
+cd frontend
+npm run build
+
+Frontend on webpage:
+cd frontend
+npm run dev
+http://localhost:5173
