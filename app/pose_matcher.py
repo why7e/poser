@@ -55,6 +55,28 @@ DEFAULT_MATCH_CONNECTIONS: tuple[tuple[int, int], ...] = tuple(
 )
 
 
+class IncompatibleLibraryError(ValueError):
+    """
+    Raised when a pose library file's schema version does not match the
+    ``LIBRARY_VERSION`` this build understands.
+    """
+
+    def __init__(self, found: object, expected: int = LIBRARY_VERSION) -> None:
+        self.found = found
+        self.expected = expected
+        if isinstance(found, int) and found > expected:
+            self.hint = "the file was written by a newer build; please update the app"
+        else:
+            self.hint = (
+                "this pose library was saved using an older application build, "
+                "please try again using the matching version."
+            )
+        super().__init__(
+            f"Unsupported pose library schema version {found!r} "
+            f"(expected {expected}): {self.hint}."
+        )
+
+
 @dataclass(slots=True)
 class SavedPose:
     """
@@ -290,10 +312,17 @@ class PoseMatcher:
         With ``replace`` (default) the current library is discarded first; set it
         to False to merge the file's poses into the existing library. Returns the
         names that were loaded.
+
+        Raises ``IncompatibleLibraryError`` if the file's schema version does not
+        match ``LIBRARY_VERSION``, and stops loading.
         """
         path = Path(path) if path is not None else self._config.library_path
         with path.open(encoding="utf-8") as f:
             payload = json.load(f)
+
+        version = payload.get("version")
+        if version != LIBRARY_VERSION:
+            raise IncompatibleLibraryError(version)
 
         loaded = {
             data["name"]: SavedPose.from_dict(data)
