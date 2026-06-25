@@ -23,7 +23,7 @@ server_thread.start()
 
 time.sleep(1)
 
-# Create PyWebView window and point it straight at the file on disk
+# Create PyWebView window nad point it at the browser created with React App
 # This is on the main thread ie. when user closes the window, this returns and server thread dies too
 webview.create_window(
     title="Pose Preview",
