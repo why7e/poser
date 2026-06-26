@@ -279,7 +279,8 @@ class PoseMatcher:
             min_match_ratio: float | None = None
         ) -> SavedPose:
         """
-        Edit an existing pose, using the unique name of the pose.
+        Edit the details of an existing pose, using the unique name of the pose.
+        This does not change the pose itself, but related parameters.
 
         Necessary under the design of add default pose -> edit
         """
