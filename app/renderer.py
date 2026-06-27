@@ -9,16 +9,15 @@ import numpy as np
 
 from .config import RenderConfig
 from .landmarks import POSE_CONNECTIONS, PoseResult
-from .pose_matcher import MatchResult, PoseMatcher
+from .pose_matcher import MatchResult
 
 RED = (0, 0, 255)
 YELLOW = (0, 255, 255)
 GREEN = (0, 255, 0)
 
 class SkeletonRenderer:
-    def __init__(self, config: RenderConfig, matcher: PoseMatcher | None = None) -> None:
+    def __init__(self, config: RenderConfig) -> None:
         self._config = config
-        self._matcher = matcher
 
     def draw(self, frame: np.ndarray, result: PoseResult) -> np.ndarray:
         """Annotate video ``frame`` in place with the skeleton/status and return."""
