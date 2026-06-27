@@ -9,11 +9,13 @@ import numpy as np
 
 from .config import RenderConfig
 from .landmarks import POSE_CONNECTIONS, PoseResult
+from .pose_matcher import MatchResult, PoseMatcher
 
 
 class SkeletonRenderer:
-    def __init__(self, config: RenderConfig) -> None:
+    def __init__(self, config: RenderConfig, matcher: PoseMatcher | None = None) -> None:
         self._config = config
+        self._matcher = matcher
 
     def draw(self, frame: np.ndarray, result: PoseResult) -> np.ndarray:
         """Annotate video ``frame`` in place with the skeleton/status and return."""
@@ -68,5 +70,27 @@ class SkeletonRenderer:
         cv2.putText(
             frame, f"{fps:5.1f} FPS", (12, frame.shape[0] - 16),
             cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2, cv2.LINE_AA,
+        )
+        return frame
+
+    def show_pose_name(self, frame: np.ndarray, match: MatchResult | None) -> np.ndarray:
+        """
+        Display the matched pose name, or 'Pose: no match',
+        if pose-name rendering is enabled.
+        """
+
+        if not self._config.show_pose_name:
+            return frame
+
+        if match is None:
+            text = "No match"
+            color = (0, 255, 255)
+        else:
+            text = f"{match.name}"
+            color = (0, 255, 0)
+
+        cv2.putText(
+            frame, text, (12, 60),
+            cv2.FONT_HERSHEY_SIMPLEX, 0.7, color, 2, cv2.LINE_AA,
         )
         return frame
