@@ -85,8 +85,8 @@ class SkeletonRenderer:
         if match is None:
             text = "No match"
             color = (0, 255, 255)
-        else:
-            text = f"{match.name}"
+        elif isinstance(match, MatchResult):
+            text = match.name
             color = (0, 255, 0)
 
         cv2.putText(
