@@ -11,6 +11,13 @@ from .config import RenderConfig
 from .landmarks import POSE_CONNECTIONS, PoseResult
 from .pose_matcher import MatchResult, PoseMatcher
 
+RED = (0, 0, 255)
+YELLOW = (0, 255, 255)
+GREEN = (0, 255, 0)
+
+POSE_NAME_POSITION = (12, 60)
+FONT_SCALE = 0.7
+FONT_THICKNESS = 2
 
 class SkeletonRenderer:
     def __init__(self, config: RenderConfig, matcher: PoseMatcher | None = None) -> None:
@@ -58,10 +65,10 @@ class SkeletonRenderer:
         if not cfg.show_status:
             return
         text = "DETECTED" if result.detected else "NOT DETECTED"
-        color = (0, 255, 0) if result.detected else (0, 0, 255)
+        color = GREEN if result.detected else RED
         cv2.putText(
             frame, text, (12, 28),
-            cv2.FONT_HERSHEY_SIMPLEX, 0.7, color, 2, cv2.LINE_AA,
+            cv2.FONT_HERSHEY_SIMPLEX, FONT_SCALE, color, FONT_THICKNESS, cv2.LINE_AA,
         )
 
     def draw_fps(self, frame: np.ndarray, fps: float) -> np.ndarray:
@@ -69,13 +76,13 @@ class SkeletonRenderer:
             return frame
         cv2.putText(
             frame, f"{fps:5.1f} FPS", (12, frame.shape[0] - 16),
-            cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2, cv2.LINE_AA,
+            cv2.FONT_HERSHEY_SIMPLEX, 0.6, YELLOW, FONT_THICKNESS, cv2.LINE_AA,
         )
         return frame
 
     def show_pose_name(self, frame: np.ndarray, match: MatchResult | None) -> np.ndarray:
         """
-        Display the matched pose name, or 'Pose: no match',
+        Display the matched pose name, or 'No match',
         if pose-name rendering is enabled.
         """
 
@@ -84,13 +91,15 @@ class SkeletonRenderer:
 
         if match is None:
             text = "No match"
-            color = (0, 255, 255)
+            color = YELLOW
         elif isinstance(match, MatchResult):
             text = match.name
-            color = (0, 255, 0)
+            color = GREEN
+        else:
+            return frame
 
         cv2.putText(
-            frame, text, (12, 60),
-            cv2.FONT_HERSHEY_SIMPLEX, 0.7, color, 2, cv2.LINE_AA,
+            frame, text, POSE_NAME_POSITION,
+            cv2.FONT_HERSHEY_SIMPLEX, FONT_SCALE, color, FONT_THICKNESS, cv2.LINE_AA,
         )
         return frame
