@@ -15,10 +15,6 @@ RED = (0, 0, 255)
 YELLOW = (0, 255, 255)
 GREEN = (0, 255, 0)
 
-POSE_NAME_POSITION = (12, 60)
-FONT_SCALE = 0.7
-FONT_THICKNESS = 2
-
 class SkeletonRenderer:
     def __init__(self, config: RenderConfig, matcher: PoseMatcher | None = None) -> None:
         self._config = config
@@ -68,7 +64,7 @@ class SkeletonRenderer:
         color = GREEN if result.detected else RED
         cv2.putText(
             frame, text, (12, 28),
-            cv2.FONT_HERSHEY_SIMPLEX, FONT_SCALE, color, FONT_THICKNESS, cv2.LINE_AA,
+            cv2.FONT_HERSHEY_SIMPLEX, 0.7, color, 2, cv2.LINE_AA,
         )
 
     def draw_fps(self, frame: np.ndarray, fps: float) -> np.ndarray:
@@ -76,7 +72,7 @@ class SkeletonRenderer:
             return frame
         cv2.putText(
             frame, f"{fps:5.1f} FPS", (12, frame.shape[0] - 16),
-            cv2.FONT_HERSHEY_SIMPLEX, 0.6, YELLOW, FONT_THICKNESS, cv2.LINE_AA,
+            cv2.FONT_HERSHEY_SIMPLEX, 0.6, YELLOW, 2, cv2.LINE_AA,
         )
         return frame
 
@@ -99,7 +95,7 @@ class SkeletonRenderer:
             return frame
 
         cv2.putText(
-            frame, text, POSE_NAME_POSITION,
-            cv2.FONT_HERSHEY_SIMPLEX, FONT_SCALE, color, FONT_THICKNESS, cv2.LINE_AA,
+            frame, text, (12, 60),
+            cv2.FONT_HERSHEY_SIMPLEX, 0.7, color, 2, cv2.LINE_AA,
         )
         return frame
