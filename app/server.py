@@ -21,7 +21,13 @@ app = FastAPI()
 
 config = AppConfig()
 pipeline = PosePipeline(config)
+matcher = PoseMatcher(config.matcher)
+try:
+    matcher.load()
+except FileNotFoundError:
+    pass
 renderer = SkeletonRenderer(config.render)
+
 
 # Smooth FPS over a short window of recent frame intervals.
 frame_times: deque[float] = deque(maxlen=30)
@@ -42,10 +48,12 @@ def capture_loop() -> None:
         frame_times.append(now - last_time)
         last_time = now
 
-        # Draw skeleton + FPS onto the frame
+        # Draw skeleton + FPS + pose name onto the frame
+        match = matcher.match(result)
         fps = len(frame_times) / sum(frame_times) if frame_times else 0.0
         renderer.draw(frame, result)
         renderer.draw_fps(frame, fps)
+        renderer.show_pose_name(frame, match)
 
         # Encode the frame as a JPEG byte string and store it
         success, buffer = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
