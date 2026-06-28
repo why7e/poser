@@ -190,6 +190,26 @@ def _landmark_to_dict(lm: Landmark | WorldLandmark) -> dict:
     }
 
 
+def _validate_overrides(
+    tolerance_deg: float | None, min_match_ratio: float | None
+) -> None:
+    """
+    Reject out-of-range matching overrides; ``None`` (use the default) is fine.
+
+    ``tolerance_deg`` is an angle between unit bone vectors, so beyond 90 degrees
+    a bone points further away than toward the target. ``min_match_ratio`` is a
+    fraction of bones, so it lives in [0, 1].
+    """
+    if tolerance_deg is not None and not 0.0 <= tolerance_deg <= 90.0:
+        raise ValueError(
+            f"tolerance_deg must be between 0 and 90, got {tolerance_deg!r}."
+        )
+    if min_match_ratio is not None and not 0.0 <= min_match_ratio <= 1.0:
+        raise ValueError(
+            f"min_match_ratio must be between 0 and 1, got {min_match_ratio!r}."
+        )
+
+
 class PoseMatcher:
     """
     Holds a library of saved poses and matches live poses against them.
@@ -246,6 +266,7 @@ class PoseMatcher:
         (see ``SavedPose``); it is echoed back on every ``MatchResult``.
         `overwrite` allows for overwriting of an existing pose with the same name.
         """
+        _validate_overrides(tolerance_deg, min_match_ratio)
         if not result.detected:
             raise ValueError("Cannot capture a pose: no body detected in the frame.")
         if name in self._poses and not overwrite:
@@ -284,7 +305,7 @@ class PoseMatcher:
 
         Necessary under the design of add default pose -> edit
         """
-
+        _validate_overrides(tolerance_deg, min_match_ratio)
         if name not in self._poses:
             raise ValueError(f"Pose with name {name!r} does not exist.")
         pose = self._poses[name]
