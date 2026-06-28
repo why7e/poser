@@ -36,3 +36,138 @@
   margin: 0;
 }
 
+/* main camera view area */
+.main {
+  flex: 1;
+  padding: 2rem 2.5rem;
+}
+ 
+.heading {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #1f2330;
+  margin: 0 0 1.5rem;
+}
+ 
+.content {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 1.5rem;
+  align-items: start;
+  grid-template-rows: 1fr;
+  align-items: stretch; 
+}
+
+/* Video / camera preview panel */
+.videoSection {
+  background-color: #E7F0F2;
+  border-radius: 16px;
+  padding: 1.25rem;
+  box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.1);
+}
+ 
+.videoHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+ 
+.videoHeader h2 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin: 0;
+  color: #1f2330;
+}
+ 
+.statusBar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: #F3F0F0;
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.9rem;
+  color: #1f2330;
+  box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.1);
+}
+ 
+.statusIcon {
+  width: 12px;
+  height: 12px;
+}
+ 
+.videoStreamView {
+  position: relative;
+  background-color: #ffffff;
+  border-radius: 12px;
+  min-height: 420px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.1);
+}
+ 
+.streamImg {
+  max-width: 100%;
+  max-height: 480px;
+  border-radius: 8px;
+}
+ 
+.noStream {
+  text-align: center;
+  color: #6b7280;
+}
+ 
+.reconnectBtn {
+  margin-top: 0.75rem;
+  padding: 0.5rem 1.2rem;
+  border-radius: 999px;
+  border: none;
+  background-color: #5667A8;
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.1);
+}
+
+.reconnectBtn:hover {
+  background-color: #434ea0;
+  color: #ffffff;
+}
+ 
+.matchedBadge {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  background-color: #2f9e44;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.fullScreenBtn {
+  position: absolute;
+  bottom: 1rem;
+  right: 1rem;
+  border: none;
+  border-radius: 5px;
+  padding: 0rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 5;
+}
+
+.fullScreenBtn img {
+  width: 40px;
+  height: 40px;
+}
+
+.fullScreenBtn:hover {
+  background-color: #c7d6e8;
+}
