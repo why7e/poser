@@ -27,6 +27,8 @@ function LaunchSessionPage() {
   // Name of matched pose if any 
   const [matchedPose, setMatchedPose] = useState(null);
   
+  // TO DO: get previously saved poses and check if live stream matches any
+
   const reconnect = () => {
     setStreamError(false);
     setStreamUrl(`http://localhost:${BACKEND_PORT}/video?time=${Date.now()}`);
@@ -122,7 +124,7 @@ function LaunchSessionPage() {
               >
                 <img
                   src={isFullScreen ? exitFullScreenIcon : fullScreenIcon}
-                  alt=""
+                  alt="change screen view"
                 />
               </button>
             </div>

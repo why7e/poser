@@ -85,23 +85,24 @@
 
 .primaryBtn {
   background-color: #5667A8;
-  color: #ffffff;
-  box-shadow: 0 4px 10px rgba(79, 91, 182, 0.35);
+  color: #E7F0F2;
+  box-shadow: 0 4px 4px rgba(0, 0, 0, 0.26);
 }
 
 .primaryBtn:hover {
   background-color: #434ea0;
+  color: #ffffff;
 }
 
 .secondaryBtn {
   background-color: #E7F0F2;
   color: #5667A8;
   border: 1px solid #d8deef;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 4px 4px rgba(0, 0, 0, 0.26);
 }
 
 .secondaryBtn:hover {
-  background-color: #E7F0F2;
+  background-color: #ffffff;
   border: 1px solid #5667A8;
 }
 

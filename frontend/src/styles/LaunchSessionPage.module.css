@@ -161,6 +161,120 @@
   justify-content: center;
   cursor: pointer;
   z-index: 5;
+  background-color: #E7F0F2;
+}
+
+.fullScreenBtn img {
+  width: 40px;
+  height: 40px;
+}
+
+.fullScreenBtn:hover {
+  background-color: #ffffff;
+}
+
+/* sidebar menu of exercises */
+.sideBar {
+  display: flex;
+  flex-direction: column;
+  background-color: #E7F0F2;
+  border-radius: 16px;
+  padding: 1.25rem;
+  gap: 1.25rem;
+  min-height: 420px;
+  box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.1);
+}
+ 
+.sideBarHeading {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin: 0 0 1rem;
+  color: #1f2330;
+}
+
+/* TO DO: style exercise cards of past poses */
+
+
+.emptyState {
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+.emptyStateLink {
+  cursor: pointer;
+  text-decoration: underline;
+  color: #5667A8;
+}
+
+.emptyStateLink:hover {
+  color: #434ea0;
+}
+
+/* Start & End session buttons */
+.startBtn,
+.endBtn {
+  margin-top: auto;
+  border: none;
+  border-radius: 999px;
+  padding: 0.9rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #E7F0F2;
+  cursor: pointer;
+  box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.26);
+}
+ 
+.startBtn {
+  background-color: #5667A8;
+}
+ 
+.startBtn:hover {
+  background-color: #434ea0;
+  color: #ffffff;
+}
+ 
+.endBtn {
+  background-color: #d64545;
+}
+ 
+.endBtn:hover {
+  background-color: #b93434;
+  color: #ffffff;
+}
+ 
+/* Back button */
+.backBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 2rem;
+  background: none;
+  border: none;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1f2330;
+  cursor: pointer;
+  padding: 0;
+}
+ 
+.backBtn img {
+  width: 40px;
+  height: 50px;
+}
+
+/* Full-screen button, sits inside the video stream view */
+.fullScreenBtn {
+  position: absolute;
+  bottom: 1rem;
+  right: 1rem;
+  border: none;
+  border-radius: 5px;
+  padding: 0rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 5;
 }
 
 .fullScreenBtn img {
@@ -170,4 +284,39 @@
 
 .fullScreenBtn:hover {
   background-color: #c7d6e8;
+}
+
+/* Full-screen layout overrides */
+.contentFullScreen {
+  display: block;
+  height: 100vh;
+}
+
+.videoSectionFullScreen {
+  background-color: #ffffff;
+  border-radius: 0;
+  padding: 0;
+  height: 100vh;
+}
+
+.videoStreamViewFullScreen {
+  position: relative;
+  background-color: #ffffff;
+  border-radius: 0;
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.mainFullScreen {
+  padding: 0;
+}
+
+@media (max-width: 900px) {
+  .content {
+    grid-template-columns: 1fr;
+  }
 }
