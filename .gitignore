@@ -10,4 +10,3 @@ models/*.part
 *.vscode
 *.idea
 *dist
-*package-lock.json

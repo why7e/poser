@@ -17,8 +17,13 @@ function CalibrationPage() {
       await fetch(`http://localhost:${BACKEND_PORT}/quit`, {
         method: "POST",
       });
+
+      if (!response.ok) {
+        throw new Error("Server returned an error.");
+      }
+
     } catch (err) {
-      console.error("Failed to quit server:", err);
+      console.error("Failed to quit application:", err);
     }
   };
 

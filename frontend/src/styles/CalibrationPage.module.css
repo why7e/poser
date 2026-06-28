@@ -35,7 +35,7 @@ body {
 }
 
 .main {
-  height: calc(100vh - 48px);
+  height: calc(100vh - 70px);
   display: grid;
   grid-template-columns: 1fr 220px;
   overflow: hidden;

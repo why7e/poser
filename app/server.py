@@ -5,17 +5,16 @@ from collections import deque
 import os, signal
 
 import cv2
-from fastapi import FastAPI
+from fastapi import FastAPI, BackgroundTasks
 from fastapi.responses import StreamingResponse, JSONResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from .config import AppConfig
 from .pipeline import PosePipeline
 from .renderer import SkeletonRenderer
 
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
-
 from pathlib import Path
+from .pose_matcher import PoseMatcher
 
 # Create FastAPI app to communicate with the frontend
 app = FastAPI()
@@ -49,10 +48,15 @@ def capture_loop() -> None:
         renderer.draw_fps(frame, fps)
 
         # Encode the frame as a JPEG byte string and store it
-        _, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
+        success, buffer = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
+
+        # Check success before using buffer
+        if not success:
+            print("Failed to encode frame as JPEG.")
+            continue # Skip to the next frame
 
         with frame_lock:
-            latest_frame = buf.tobytes()
+            latest_frame = buffer.tobytes()
 
 
 # Start the capture loop in a daemon thread so that it dies automatically when the main program exits.
@@ -110,8 +114,9 @@ def get_status():
 
 # Quit the app
 @app.post("/quit")
-def quit_app():
-    os.kill(os.getpid(), signal.SIGTERM)
+def quit_app(background_tasks: BackgroundTasks):
+    background_tasks.add_task(os.kill, os.getpid(), signal.SIGTERM)
+    return {"status": "ok", "message": "Application shutting down."}
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
