@@ -15,6 +15,7 @@ from .renderer import SkeletonRenderer
 
 from pathlib import Path
 from .pose_matcher import PoseMatcher
+from .input_controller import InputController
 
 # Create FastAPI app to communicate with the frontend
 app = FastAPI()
@@ -22,6 +23,13 @@ app = FastAPI()
 config = AppConfig()
 pipeline = PosePipeline(config)
 renderer = SkeletonRenderer(config.render)
+matcher = PoseMatcher(config.matcher)
+controller = InputController()
+
+try:
+    matcher.load()
+except FileNotFoundError:
+    print(f"[{APP_NAME}] No pose library found, starting fresh.")
 
 # Smooth FPS over a short window of recent frame intervals.
 frame_times: deque[float] = deque(maxlen=30)
@@ -38,6 +46,8 @@ def capture_loop() -> None:
     global latest_frame, last_time
 
     for frame, result in pipeline.stream():
+        match_result = matcher.match(result)
+        controller.update(match_result)
         now = time.monotonic()
         frame_times.append(now - last_time)
         last_time = now
