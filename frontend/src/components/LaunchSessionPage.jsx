@@ -5,11 +5,17 @@ import styles from "../styles/LaunchSessionPage.module.css";
 import logo from "../assets/logo.png";
 import activeIcon from "../assets/active-icon.png";
 import inactiveIcon from "../assets/inactive-icon.png";
+import backIcon from "../assets/back-icon.png";
+import fullScreenIcon from "../assets/full-screen-icon.png";
+import exitFullScreenIcon from "../assets/exit-full-screen-icon.png";
+
 
 function LaunchSessionPage() {
   const navigate = useNavigate();
 
   const [started, setStarted] = useState(false);
+  const [isFullScreen, setIsFullScreen] = useState(false);
+
   const [streamError, setStreamError] = useState(false);
   const [streamUrl, setStreamUrl] = useState(
     `http://localhost:${BACKEND_PORT}/video`
@@ -20,73 +26,149 @@ function LaunchSessionPage() {
   
   // Name of matched pose if any 
   const [matchedPose, setMatchedPose] = useState(null);
+  
+  const reconnect = () => {
+    setStreamError(false);
+    setStreamUrl(`http://localhost:${BACKEND_PORT}/video?time=${Date.now()}`);
+  };
 
+  const toggleExercise = (name) => {
+    setExercises((prev) =>
+      prev.map((ex) =>
+        ex.name === name ? { ...ex, enabled: !ex.enabled } : ex
+      )
+    );
+  };
 
-  // const [isChecked, setIsChecked] = useState(false);
-  // const handleCheckboxChange = (event) => {
-  //   setIsChecked(event.target.checked);
-  // };  
+  const handleSessionToggle = () => {
+    setStarted((prev) => !prev);
+  };
+
+  const toggleFullScreen = () => {
+    setIsFullScreen((prev) => !prev);
+  };
 
   return (
     <div className={styles.sessionPage}>
+      {!isFullScreen && (
         <div className={styles.header}>
-          <button className={styles.headerLeft} onClick={() => navigate("/")}>
-            <img className={styles.headerImg} src={logo} alt="logo"/>
+          <div className={styles.headerLeft}>
+            <img className={styles.headerImg} src={logo} alt="logo" />
             <p className={styles.logoName}>
               Human Controller
             </p>
-          </button>
-        </div>
-
-        <div className={styles.main}>
-          {!started ? <h1>Ready to Launch</h1> : <h1>Session In Progress</h1>}
-          <div className={styles.videoSection}>
-            <div className={styles.videoHeader}>
-              <h2>Camera Preview</h2>
-              {!started ? 
-                <div className={styles.statusBar} >
-                  <p>Status: Inactive</p>
-                  <img src={inactiveIcon} alt="red inactive dot"/>
-                </div>
-                : 
-                <div className={styles.statusBar} >
-                  <p>Status: Active</p>
-                  <img src={activeIcon} alt="green inactive dot"/>
-                </div>
-              }
-            </div>
-
-            <div className={styles.videoStreamView}>
-              
-            </div>
           </div>
+        </div>
+      )}
 
-          <div className={styles.sideBar}>
-            <div className={styles.exerciseList}>
-              <h2>Active Exercises</h2>
-
-              {/* scrollable cards for each of the saved exercises
-                <div className={styles.exercise}>
-                  <h3>{exercise name}</h3>
-                  <p>{exercise key binding}</p>
-                  <button>
-                    goes to the edit exercise settings page for the particular exercise
-                  </button>
-
-                  <input
-                    type="checkbox" 
-                    checked={isChecked} 
-                    onChange={handleCheckboxChange} 
+      <div className={isFullScreen ? styles.mainFullScreen : styles.main}>
+        {!isFullScreen && (
+          <h1 className={styles.heading}>{started ? "Session In Progress" : "Ready to Launch"}</h1>
+        )}
+        <div className={isFullScreen ? styles.contentFullScreen : styles.content}>
+          <div
+            className={
+              isFullScreen ? styles.videoSectionFullScreen : styles.videoSection
+            }
+          >
+            {!isFullScreen && (
+              <div className={styles.videoHeader}>
+                <h2>Camera Preview</h2>
+                <div className={styles.statusBar}>
+                  <p>Status: {started ? "Active" : "Inactive"}</p>
+                  <img
+                    className={styles.statusIcon}
+                    src={started ? activeIcon : inactiveIcon}
+                    alt={started ? "green active dot" : "red inactive dot"}
                   />
-                </div> 
-              */}
+                </div>
+              </div>
+            )}
+
+            <div
+              className={
+                isFullScreen
+                  ? styles.videoStreamViewFullScreen
+                  : styles.videoStreamView
+              }
+            >
+              {!streamError ? (
+                <img
+                  id="stream"
+                  src={streamUrl}
+                  alt="camera stream"
+                  className={styles.streamImg}
+                  onError={() => setStreamError(true)}
+                />
+              ) : (
+                <div className={styles.noStream}>
+                  <p>No stream connected yet. Is the server running?</p>
+                  <button className={styles.reconnectBtn} onClick={reconnect}>
+                    ↺ Reconnect
+                  </button>
+                </div>
+              )}
+
+              {started && matchedPose && (
+                <div className={styles.matchedBadge}>
+                  Matched: {matchedPose}
+                </div>
+              )}
+
+              <button
+                className={styles.fullScreenBtn}
+                onClick={toggleFullScreen}
+                aria-label={isFullScreen ? "Exit full screen" : "Enter full screen"}
+              >
+                <img
+                  src={isFullScreen ? exitFullScreenIcon : fullScreenIcon}
+                  alt=""
+                />
+              </button>
             </div>
-            
-            {!started ? <button>Start Session</button> : <button>End Session</button>}
-            
           </div>
           
+          {!isFullScreen && (
+            <div className={styles.sideBar}>
+              <div className={styles.exerciseList}>
+                <h2 className={styles.sideBarHeading}>Active Exercises</h2>
+
+                <div className={styles.exerciseCards}>
+                  {/* If no exercises calibrated direct user to calibration page */}
+                  {exercises.length === 0 && (
+                    <p className={styles.emptyState}>
+                      No saved poses yet. Click &thinsp;
+                      <span 
+                        className={styles.emptyStateLink}
+                        onClick={() => navigate("/calibration")}>
+                        here
+                      </span> 
+                      &thinsp; to go to calibration page.
+                    </p>
+                  )}
+
+                  {/* TO DO: Otherwise show the exercise mappings in sidebar */}
+                </div>
+              </div>
+
+              <button
+                className={started ? styles.endBtn : styles.startBtn}
+                onClick={handleSessionToggle}
+              >
+                {started ? "End Session" : "Start Session"}
+              </button>
+            </div>
+          )}
         </div>
+
+        {!isFullScreen && (
+          <button className={styles.backBtn} onClick={() => navigate("/")}>
+            <img src={backIcon} alt="go back" />
+          </button>
+        )}
+
+      </div>
+
     </div>
   );
 }
