@@ -35,7 +35,7 @@ function WelcomePage() {
         <div className={styles.footer}>
           <div className={styles.footerLeft}>
             <p className={styles.footerLogoName}>
-              &copy; Human Controller
+              &copy; 2026 Human Controller
             </p>
           </div>
         </div>
