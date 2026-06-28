@@ -2,6 +2,9 @@
 mediapipe==0.10.35
 opencv-contrib-python>=4.13   # pulled in by mediapipe; pinned here as we use cv2 directly
 numpy>=2.0
+fastapi
+uvicorn
+webview
 
 # Future stages (not imported yet):
 # pynput>=1.7      # keyboard input injection

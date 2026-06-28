@@ -1,8 +1,10 @@
 {
   "dependencies": {
+    "@vitejs/plugin-react": "^6.0.3",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "react-router-dom": "^7.18.0"
+    "react-router-dom": "^7.18.0",
+    "uvicorn": "^0.0.1-security"
   },
   "devDependencies": {
     "@types/react": "^19.2.17",
