@@ -28,28 +28,9 @@ function LaunchSessionPage() {
   // List of poses
   const [poses, setPoses] = useState([]);
   
-  // Name of matched pose if any 
   const [matchedPose, setMatchedPose] = useState(null);
-  
-  // Retrieve the previously saved poses from json file in root on page load
-  useEffect(() => {
-    setPoses(
-      savedPoses.map((p) => ({
-        name: p.name,
-        keystroke: p.keystroke,
-        enabled: true,
-      }))
-    );
-  }, []);
-
-  // TO D0: Check if the stream img matches any of the savedPoses 
-  // (that are enabled in the sidebar) for every frame 
-  // and display a "Matched" text if found for a particular pose
-  // set up the server.py pose matcher 
   const pollRef = useRef(null);
 
-  // When in active session, poll the backend for the current match result
-  // so can show "Matched: <exercise name>" feedback in the camera preview.
   useEffect(() => {
     if (!started) {
       setMatchedPose(null);
@@ -60,9 +41,7 @@ function LaunchSessionPage() {
     const poll = async () => {
       try {
         const res = await fetch(`http://localhost:${BACKEND_PORT}/match`);
-        if (!res.ok) {
-          throw new Error("Failed to fetch match status");
-        }
+        if (!res.ok) throw new Error("Failed to fetch match status");
         const data = await res.json();
         setMatchedPose(data.matched ? data.name : null);
       } catch (err) {
@@ -75,6 +54,16 @@ function LaunchSessionPage() {
     return () => clearInterval(pollRef.current);
   }, [started]);
 
+  // Retrieve the previously saved poses from json file in root on page load
+  useEffect(() => {
+    setPoses(
+      savedPoses.map((p) => ({
+        name: p.name,
+        keystroke: p.keystroke,
+        enabled: true,
+      }))
+    );
+  }, []);
 
   const reconnect = () => {
     setStreamError(false);
@@ -89,8 +78,16 @@ function LaunchSessionPage() {
     );
   };
 
-  const handleSessionToggle = () => {
-    setStarted((prev) => !prev);
+  const handleSessionToggle = async () => {
+    const next = !started;
+    setStarted(next);
+    try {
+      await fetch(`http://localhost:${BACKEND_PORT}/session/${next ? "start" : "end"}`, {
+        method: "POST",
+      });
+    } catch (err) {
+      console.error("Failed to update session state:", err);
+    }
   };
 
   const toggleFullScreen = () => {
@@ -155,12 +152,6 @@ function LaunchSessionPage() {
                   <button className={styles.reconnectBtn} onClick={reconnect}>
                     ↺ Reconnect
                   </button>
-                </div>
-              )}
-
-              {started && matchedPose && (
-                <div className={styles.matchedBadge}>
-                  Matched: {matchedPose}
                 </div>
               )}
 

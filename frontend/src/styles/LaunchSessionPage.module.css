@@ -48,7 +48,7 @@
   color: #1f2330;
   margin: 0 0 1.5rem;
 }
- 
+
 .content {
   display: grid;
   grid-template-columns: 1fr 320px;
@@ -100,7 +100,7 @@
  
 .videoStreamView {
   position: relative;
-  background-color: #ffffff;
+  background-color: #000000;
   border-radius: 12px;
   min-height: 420px;
   overflow: hidden;
@@ -138,19 +138,6 @@
 .reconnectBtn:hover {
   background-color: #434ea0;
   color: #ffffff;
-}
- 
-.matchedBadge {
-  position: absolute;
-  top: 1rem;
-  left: 1rem;
-  background-color: #2f9e44;
-  color: #ffffff;
-  font-weight: 600;
-  font-size: 0.9rem;
-  padding: 0.45rem 1rem;
-  border-radius: 20px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
 /* sidebar menu of exercises */
@@ -358,7 +345,7 @@
 }
 
 .videoSectionFullScreen {
-  background-color: #ffffff;
+  background-color: #000000;
   border-radius: 0;
   padding: 0;
   height: 100vh;
@@ -366,7 +353,7 @@
 
 .videoStreamViewFullScreen {
   position: relative;
-  background-color: #ffffff;
+  background-color: #000000;
   border-radius: 0;
   width: 100vw;
   height: 100vh;
