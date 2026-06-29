@@ -159,7 +159,7 @@
   color: #1f2330;
 }
 
-/* TO DO: style exercise cards of past poses */
+/* style exercise cards of past poses */
 .poseCards {
   display: flex;
   flex-direction: column;
