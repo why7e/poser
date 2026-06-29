@@ -5,9 +5,10 @@ from collections import deque
 import os, signal
 
 import cv2
-from fastapi import FastAPI, BackgroundTasks
+from fastapi import Body, FastAPI, BackgroundTasks
 from fastapi.responses import StreamingResponse, JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
 
 from .config import AppConfig
 from .pipeline import PosePipeline
@@ -18,6 +19,13 @@ from .pose_matcher import PoseMatcher
 
 # Create FastAPI app to communicate with the frontend
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 config = AppConfig()
 pipeline = PosePipeline(config)
@@ -32,12 +40,21 @@ frame_lock = threading.Lock()
 # Variable to store the most recent JPEG-encoded video frame
 latest_frame: bytes | None = None 
 
+latest_result = None
+matcher = PoseMatcher(config.matcher)
+
+try:
+    matcher.load()
+except FileNotFoundError:
+    print("No existing pose library found. Starting with an empty library.")
 
 ### Background thread to continuously obtain and render frames ###
 def capture_loop() -> None:
-    global latest_frame, last_time
+    global latest_frame, last_time, latest_result
 
     for frame, result in pipeline.stream():
+        latest_result = result
+
         now = time.monotonic()
         frame_times.append(now - last_time)
         last_time = now
@@ -118,6 +135,70 @@ def quit_app(background_tasks: BackgroundTasks):
     background_tasks.add_task(os.kill, os.getpid(), signal.SIGTERM)
     return {"status": "ok", "message": "Application shutting down."}
 
+
+@app.post("/poses/add")
+# Save the current detected pose as a new target pose
+# Reads the request body send by the frontend as JSON and converts into a Python dictionary
+def add_pose(data: dict = Body(...)):
+    name = data.get("name")
+    overwrite=data.get("overwrite", False)
+
+    if not name:
+        return JSONResponse(
+            {"error": "Pose name is required"},
+            status_code=400
+        )
+
+    if latest_result is None or not latest_result.detected:
+        return JSONResponse(
+            {"error": "No pose detected. Please stand in front of the camera."},
+            status_code=400
+        )
+
+    try:
+        pose = matcher.add_pose(
+            name=name,
+            result=latest_result,
+            overwrite=overwrite,
+        )
+        return JSONResponse({
+            "message": "Pose recorded successfully, press save button to save this pose",
+            "name": pose.name,
+            "poses": matcher.names,
+        })
+
+    except ValueError as e:
+        return JSONResponse(
+            {"error": str(e)},
+            status_code=400
+        )
+
+# Save the current pose library to JSON.
+@app.post("/poses/save")
+def save_poses():
+    path = matcher.save()
+
+    return JSONResponse({
+        "message": "Pose library saved",
+        "path": str(path),
+        "poses": matcher.names,
+    })
+
+# Load saved poses from JSON.
+@app.post("/poses/load")
+def load_poses():
+    try:
+        loaded = matcher.load()
+        return JSONResponse({
+            "message": "Pose library loaded",
+            "poses": loaded,
+        })
+    except FileNotFoundError:
+        return JSONResponse({
+            "message": "No saved pose library found",
+            "poses": [],
+        })
+    
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 DIST_DIR = BASE_DIR / "frontend" / "dist"
