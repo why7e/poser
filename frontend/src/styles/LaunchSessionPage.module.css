@@ -55,7 +55,8 @@
   gap: 1.5rem;
   align-items: start;
   grid-template-rows: 1fr;
-  align-items: stretch; 
+  align-items: stretch;
+  overflow-y: scroll;
 }
 
 /* Video / camera preview panel */
@@ -112,7 +113,7 @@
   height: 100%;
   border-radius: 8px;
   inset: 0;
-  object-fit: cover;
+  object-fit: contain;
 }
  
 .noStream {
@@ -152,35 +153,11 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
-.fullScreenBtn {
-  position: absolute;
-  bottom: 1rem;
-  right: 1rem;
-  border: none;
-  border-radius: 5px;
-  padding: 0rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  z-index: 5;
-  background-color: #E7F0F2;
-}
-
-.fullScreenBtn img {
-  width: 40px;
-  height: 40px;
-}
-
-.fullScreenBtn:hover {
-  background-color: #ffffff;
-}
-
 /* sidebar menu of exercises */
 .sideBar {
   display: flex;
   flex-direction: column;
-  background-color: #E7F0F2;
+  background-color: #e5f0f2;
   border-radius: 16px;
   padding: 1.25rem;
   gap: 1.25rem;
@@ -196,7 +173,91 @@
 }
 
 /* TO DO: style exercise cards of past poses */
+.poseCards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  /* change height */
+  max-height: 380px;
+  overflow-y: auto;
+}
 
+.pose {
+  position: relative;
+  background-color: #adcee1;
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  color: #ffffff;
+}
+ 
+.poseActive {
+  background-color: #5667A8;
+}
+ 
+.pose h3 {
+  margin: 0 0 0.3rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+ 
+.pose p {
+  margin: 0 0 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+ 
+.pose input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+
+  position: absolute;
+  top: 0.9rem;
+  right: 1rem;
+  width: 18px;
+  height: 18px;
+  accent-color: #adcee1;
+  border: 1px solid #ffffff;
+  border-radius: 3px;
+
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+
+.pose input[type="checkbox"]::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  transform: scale(0);
+  transition: 120ms transform ease-in-out;
+  background-color: #ffffff;
+  
+  /* Create a CSS checkmark shape */
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+}
+
+.pose input[type="checkbox"]:checked::before {
+  transform: scale(1);
+}
+
+.pose input[type="checkbox"]:checked {
+  background-color: #adcee1;
+  border-color: #ffffff;
+}
+
+.poseInactive {
+  background-color: #d9d9d9;
+  border-color: #ffffff;
+}
+
+.checkboxInactive {
+  background-color: #d9d9d9;
+  pointer-events: none;
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 .emptyState {
   font-size: 0.85rem;
@@ -278,6 +339,7 @@
   justify-content: center;
   cursor: pointer;
   z-index: 5;
+  background-color: #E7F0F2;
 }
 
 .fullScreenBtn img {
@@ -286,7 +348,7 @@
 }
 
 .fullScreenBtn:hover {
-  background-color: #c7d6e8;
+  background-color: #ffffff;
 }
 
 /* Full-screen layout overrides */

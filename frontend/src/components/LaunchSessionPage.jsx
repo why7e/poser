@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { BACKEND_PORT } from "../constants.jsx";
+
+// check if poses
+import { poses as savedPoses } from "../../../poses.json";
+
 import styles from "../styles/LaunchSessionPage.module.css";
 import logo from "../assets/logo.png";
 import activeIcon from "../assets/active-icon.png";
@@ -21,21 +25,64 @@ function LaunchSessionPage() {
     `http://localhost:${BACKEND_PORT}/video`
   );
 
-  // List of exercises
-  const [exercises, setExercises] = useState([]);
+  // List of poses
+  const [poses, setPoses] = useState([]);
   
   // Name of matched pose if any 
   const [matchedPose, setMatchedPose] = useState(null);
   
-  // TO DO: get previously saved poses and check if live stream matches any
+  // Retrieve the previously saved poses from json file in root on page load
+  useEffect(() => {
+    setPoses(
+      savedPoses.map((p) => ({
+        name: p.name,
+        keystroke: p.keystroke,
+        enabled: true,
+      }))
+    );
+  }, []);
+
+  // TO D0: Check if the stream img matches any of the savedPoses 
+  // (that are enabled in the sidebar) for every frame 
+  // and display a "Matched" text if found for a particular pose
+  // set up the server.py pose matcher 
+  const pollRef = useRef(null);
+
+  // When in active session, poll the backend for the current match result
+  // so can show "Matched: <exercise name>" feedback in the camera preview.
+  useEffect(() => {
+    if (!started) {
+      setMatchedPose(null);
+      if (pollRef.current) clearInterval(pollRef.current);
+      return;
+    }
+
+    const poll = async () => {
+      try {
+        const res = await fetch(`http://localhost:${BACKEND_PORT}/match`);
+        if (!res.ok) {
+          throw new Error("Failed to fetch match status");
+        }
+        const data = await res.json();
+        setMatchedPose(data.matched ? data.name : null);
+      } catch (err) {
+        console.error("Match polling failed:", err);
+      }
+    };
+
+    poll();
+    pollRef.current = setInterval(poll, 500);
+    return () => clearInterval(pollRef.current);
+  }, [started]);
+
 
   const reconnect = () => {
     setStreamError(false);
     setStreamUrl(`http://localhost:${BACKEND_PORT}/video?time=${Date.now()}`);
   };
 
-  const toggleExercise = (name) => {
-    setExercises((prev) =>
+  const togglePose = (name) => {
+    setPoses((prev) =>
       prev.map((ex) =>
         ex.name === name ? { ...ex, enabled: !ex.enabled } : ex
       )
@@ -132,12 +179,12 @@ function LaunchSessionPage() {
           
           {!isFullScreen && (
             <div className={styles.sideBar}>
-              <div className={styles.exerciseList}>
-                <h2 className={styles.sideBarHeading}>Active Exercises</h2>
+              <div className={styles.poseList}>
+                <h2 className={styles.sideBarHeading}>Active Poses</h2>
 
-                <div className={styles.exerciseCards}>
-                  {/* If no exercises calibrated direct user to calibration page */}
-                  {exercises.length === 0 && (
+                <div className={styles.poseCards}>
+                  {/* If no poses calibrated direct user to calibration page */}
+                  {poses.length === 0 && (
                     <p className={styles.emptyState}>
                       No saved poses yet. Click &thinsp;
                       <span 
@@ -149,7 +196,26 @@ function LaunchSessionPage() {
                     </p>
                   )}
 
-                  {/* TO DO: Otherwise show the exercise mappings in sidebar */}
+                  {/* Otherwise show the "pose" mappings in sidebar */}
+                  {poses.map((pose) => (
+                    <div
+                      key={pose.name}
+                      className={`${styles.pose} ${
+                        matchedPose === pose.name ? styles.poseActive : ""
+                      } ${started && !pose.enabled ? styles.poseInactive : ""}`}
+                    >
+                      <h3>{pose.name}</h3>
+                      <p>KEY: {pose.keystroke ?? "—"}</p>
+
+                      <input
+                        className={started && !pose.enabled ? styles.checkboxInactive : ""}
+                        type="checkbox"
+                        checked={pose.enabled}
+                        onChange={() => togglePose(pose.name)}
+                        disabled={started}
+                      />
+                    </div>
+                  ))}
                 </div>
               </div>
 
