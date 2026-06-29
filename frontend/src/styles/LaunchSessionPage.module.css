@@ -85,7 +85,7 @@
   align-items: center;
   gap: 0.5rem;
   background-color: #F3F0F0;
-  border-radius: 999px;
+  border-radius: 50px;
   padding: 0.4rem 0.9rem;
   font-size: 0.9rem;
   color: #1f2330;
@@ -102,28 +102,31 @@
   background-color: #ffffff;
   border-radius: 12px;
   min-height: 420px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
   box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.1);
 }
  
 .streamImg {
-  max-width: 100%;
-  max-height: 480px;
+  position: absolute;
+  width: 100%;
+  height: 100%;
   border-radius: 8px;
+  inset: 0;
+  object-fit: cover;
 }
  
 .noStream {
-  text-align: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
   color: #6b7280;
 }
- 
+
 .reconnectBtn {
   margin-top: 0.75rem;
   padding: 0.5rem 1.2rem;
-  border-radius: 999px;
+  border-radius: 50px;
   border: none;
   background-color: #5667A8;
   color: #ffffff;
@@ -145,7 +148,7 @@
   font-weight: 600;
   font-size: 0.9rem;
   padding: 0.45rem 1rem;
-  border-radius: 999px;
+  border-radius: 20px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
@@ -215,7 +218,7 @@
 .endBtn {
   margin-top: auto;
   border: none;
-  border-radius: 999px;
+  border-radius: 15px;
   padding: 0.9rem 1.5rem;
   font-size: 1rem;
   font-weight: 700;
@@ -303,11 +306,8 @@
   position: relative;
   background-color: #ffffff;
   border-radius: 0;
-  min-height: 100vh;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 100vw;
+  height: 100vh;
   overflow: hidden;
 }
 

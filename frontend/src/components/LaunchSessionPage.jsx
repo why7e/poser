@@ -54,12 +54,12 @@ function LaunchSessionPage() {
     <div className={styles.sessionPage}>
       {!isFullScreen && (
         <div className={styles.header}>
-          <div className={styles.headerLeft}>
-            <img className={styles.headerImg} src={logo} alt="logo" />
+          <button className={styles.headerLeft} onClick={() => navigate("/")}>
+            <img className={styles.headerImg} src={logo} alt="logo"/>
             <p className={styles.logoName}>
               Human Controller
             </p>
-          </div>
+          </button>
         </div>
       )}
 
