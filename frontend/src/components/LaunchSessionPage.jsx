@@ -2,9 +2,6 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { BACKEND_PORT } from "../constants.jsx";
 
-// check if poses
-import { poses as savedPoses } from "../../../poses.json";
-
 import styles from "../styles/LaunchSessionPage.module.css";
 import logo from "../assets/logo.png";
 import activeIcon from "../assets/active-icon.png";
@@ -12,7 +9,6 @@ import inactiveIcon from "../assets/inactive-icon.png";
 import backIcon from "../assets/back-icon.png";
 import fullScreenIcon from "../assets/full-screen-icon.png";
 import exitFullScreenIcon from "../assets/exit-full-screen-icon.png";
-
 
 function LaunchSessionPage() {
   const navigate = useNavigate();
@@ -54,15 +50,25 @@ function LaunchSessionPage() {
     return () => clearInterval(pollRef.current);
   }, [started]);
 
-  // Retrieve the previously saved poses from json file in root on page load
+  // Retrieve the previously saved poses from backend on page load
   useEffect(() => {
-    setPoses(
-      savedPoses.map((p) => ({
-        name: p.name,
-        keystroke: p.keystroke,
-        enabled: true,
-      }))
-    );
+    const loadPoses = async () => {
+      try {
+        const res = await fetch(`http://localhost:${BACKEND_PORT}/poses`);
+        if (!res.ok) throw new Error("Failed to load poses");
+        const data = await res.json();
+        setPoses(
+          data.poses.map((p) => ({
+            name: p.name,
+            keystroke: p.keystroke,
+            enabled: true,
+          }))
+        );
+      } catch (err) {
+        console.error("Failed to load pose list:", err);
+      }
+    };
+    loadPoses();
   }, []);
 
   const reconnect = () => {

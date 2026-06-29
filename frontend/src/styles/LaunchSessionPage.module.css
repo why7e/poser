@@ -122,6 +122,8 @@
   align-items: center;
   flex-direction: column;
   color: #6b7280;
+  padding-top: 3rem;
+  text-align: center;
 }
 
 .reconnectBtn {

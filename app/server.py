@@ -141,6 +141,19 @@ def quit_app(background_tasks: BackgroundTasks):
     background_tasks.add_task(os.kill, os.getpid(), signal.SIGTERM)
     return {"status": "ok", "message": "Application shutting down."}
 
+# Returns the names and keystrokes of all currently saved poses
+@app.get("/poses")
+def list_poses():
+    return JSONResponse({
+        "poses": [
+            {
+                "name": name,
+                "keystroke": matcher.get(name).keystroke,
+            }
+            for name in matcher.names
+        ]
+    })
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 DIST_DIR = BASE_DIR / "frontend" / "dist"
