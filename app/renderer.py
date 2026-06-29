@@ -9,7 +9,11 @@ import numpy as np
 
 from .config import RenderConfig
 from .landmarks import POSE_CONNECTIONS, PoseResult
+from .pose_matcher import MatchResult
 
+RED = (0, 0, 255)
+YELLOW = (0, 255, 255)
+GREEN = (0, 255, 0)
 
 class SkeletonRenderer:
     def __init__(self, config: RenderConfig) -> None:
@@ -56,7 +60,7 @@ class SkeletonRenderer:
         if not cfg.show_status:
             return
         text = "DETECTED" if result.detected else "NOT DETECTED"
-        color = (0, 255, 0) if result.detected else (0, 0, 255)
+        color = GREEN if result.detected else RED
         cv2.putText(
             frame, text, (12, 28),
             cv2.FONT_HERSHEY_SIMPLEX, 0.7, color, 2, cv2.LINE_AA,
@@ -67,6 +71,30 @@ class SkeletonRenderer:
             return frame
         cv2.putText(
             frame, f"{fps:5.1f} FPS", (12, frame.shape[0] - 16),
-            cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2, cv2.LINE_AA,
+            cv2.FONT_HERSHEY_SIMPLEX, 0.6, YELLOW, 2, cv2.LINE_AA,
+        )
+        return frame
+
+    def show_pose_name(self, frame: np.ndarray, match: MatchResult | None) -> np.ndarray:
+        """
+        Display the matched pose name, or 'No match',
+        if pose-name rendering is enabled.
+        """
+
+        if not self._config.show_pose_name:
+            return frame
+
+        if match is None:
+            text = "No match"
+            color = YELLOW
+        elif isinstance(match, MatchResult):
+            text = match.name
+            color = GREEN
+        else:
+            return frame
+
+        cv2.putText(
+            frame, text, (12, 60),
+            cv2.FONT_HERSHEY_SIMPLEX, 0.7, color, 2, cv2.LINE_AA,
         )
         return frame
