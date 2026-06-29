@@ -11,3 +11,4 @@ models/*.part
 *.idea
 *dist
 poses.json
+*data

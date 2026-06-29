@@ -17,6 +17,9 @@ from .renderer import SkeletonRenderer
 from pathlib import Path
 from .pose_matcher import PoseMatcher
 
+from pathlib import Path
+import re
+
 # Create FastAPI app to communicate with the frontend
 app = FastAPI()
 
@@ -108,6 +111,12 @@ def generate_mjpeg():
         )
         time.sleep(0.033)  # ~30fps cap
 
+POSE_IMAGE_DIR = Path("data/target_pose_images")
+POSE_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+    
+def safe_filename(name: str) -> str:
+    return re.sub(r"[^a-zA-Z0-9_-]", "_", name)
+
 ### Endpoints to connect to frontend ###
 
 # Never-ending stream of JPEG frames
@@ -165,11 +174,22 @@ def add_pose(data: dict = Body(...)):
             {"error": "No pose detected. Please stand in front of the camera."},
             status_code=400
         )
+    image_path = None
+
+    if latest_frame is not None:
+        filename = f"{safe_filename(name)}.jpg"
+        full_path = POSE_IMAGE_DIR / filename
+
+        with full_path.open("wb") as f:
+            f.write(latest_frame)
+
+        image_path = f"target_pose_images/{filename}"
 
     try:
         pose = matcher.add_pose(
             name=name,
             result=latest_result,
+            image=image_path,
             keystroke=keystroke,
             overwrite=overwrite,
             tolerance_deg=tolerance_deg,
@@ -178,6 +198,7 @@ def add_pose(data: dict = Body(...)):
         return JSONResponse({
             "message": "Pose recorded successfully, press save button to save this pose",
             "name": pose.name,
+            "image": pose.image,
             "keystroke": pose.keystroke,
             "tolerance_deg": pose.tolerance_deg,
             "min_match_ratio": pose.min_match_ratio,
@@ -224,6 +245,12 @@ INDEX_FILE = DIST_DIR / "index.html"
 
 if ASSETS_DIR.exists():
     app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
+
+app.mount(
+    "/target_pose_images",
+    StaticFiles(directory="data/target_pose_images"),
+    name="target_pose_images",
+)
 
 # Configures FastAPI to serve React application
 @app.get("/{full_path:path}")

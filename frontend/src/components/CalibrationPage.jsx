@@ -122,6 +122,7 @@ function CalibrationPage() {
       if (seconds > 0) {
         await startCountdown(seconds);
       }
+
       setMessage("Recording pose...");
 
       const response = await fetch(

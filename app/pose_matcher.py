@@ -102,6 +102,7 @@ class SavedPose:
 
     name: str
     keystroke: str | None = None
+    image: str | None = None      # Base64 image or image filename
     landmarks: tuple[Landmark, ...] = ()
     world_landmarks: tuple[WorldLandmark, ...] = ()
     tolerance_deg: float | None = None
@@ -113,12 +114,14 @@ class SavedPose:
         name: str,
         result: PoseResult,
         *,
+        image: str | None = None,
         keystroke: str | None = None,
         tolerance_deg: float | None = None,
         min_match_ratio: float | None = None,
     ) -> "SavedPose":
         return cls(
             name=name,
+            image=image,
             keystroke=keystroke,
             landmarks=tuple(result.landmarks),
             world_landmarks=tuple(result.world_landmarks),
@@ -139,12 +142,15 @@ class SavedPose:
             data["tolerance_deg"] = self.tolerance_deg
         if self.min_match_ratio is not None:
             data["min_match_ratio"] = self.min_match_ratio
+        if self.image is not None:
+            data["image"] = self.image
         return data
 
     @classmethod
     def from_dict(cls, data: dict) -> "SavedPose":
         return cls(
             name=data["name"],
+            image=data.get("image"),
             keystroke=data.get("keystroke"),
             landmarks=tuple(Landmark(**d) for d in data.get("landmarks", ())),
             world_landmarks=tuple(
@@ -254,6 +260,7 @@ class PoseMatcher:
         name: str,
         result: PoseResult,
         *,
+        image: str | None = None,
         keystroke: str | None = None,
         tolerance_deg: float | None = None,
         min_match_ratio: float | None = None,
@@ -276,6 +283,7 @@ class PoseMatcher:
         pose = SavedPose.from_result(
             name,
             result,
+            image=image,
             keystroke=keystroke,
             tolerance_deg=tolerance_deg,
             min_match_ratio=min_match_ratio,
