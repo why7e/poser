@@ -11,7 +11,7 @@ from pathlib import Path
 #: Project root (one level above this package).
 ROOT_DIR = Path(__file__).resolve().parent.parent
 MODELS_DIR = ROOT_DIR / "models"
-APP_NAME= "Poser"
+APP_NAME = "Poser"
 
 class ModelVariant(str, Enum):
     """Speed/accuracy trade-off of the pose model. lite is best for 30fps CPU."""
@@ -54,6 +54,7 @@ class RenderConfig:
     connection_color: tuple[int, int, int] = (255, 255, 255)
     show_fps: bool = True
     show_status: bool = True
+    show_pose_name: bool = True
 
 
 @dataclass(slots=True)
