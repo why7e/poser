@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import styles from "../styles/CalibrationPage.module.css";
-import { BACKEND_PORT } from "../constants.jsx";
+import { BACKEND_PORT, TOLERANCE_DEGREE, MIN_MATCH_RATIO } from "../constants.jsx";
 
 import captureNowIcon from "../assets/captureNowIcon.png";
 import timer3Icon from "../assets/3secsTimerIcon.png";
@@ -25,6 +25,9 @@ function CalibrationPage() {
   const [countdownSeconds, setCountdownSeconds] = useState(5);
   const [countdown, setCountdown] = useState(null);
 
+  const [detectingKey, setDetectingKey] = useState(false);
+  const [detectedKey, setDetectedKey] = useState("");
+
   const reconnect = () => {
     setStreamError(false);
     setStreamUrl(`http://localhost:${BACKEND_PORT}/video?time=${Date.now()}`);
@@ -48,11 +51,72 @@ function CalibrationPage() {
     });
   };
 
+  // Function to convert the detected key into the pynput format
+  const toPynputKey = (e) => {
+    const keyMap = {
+      " ": "Key.space",
+      Enter: "Key.enter",
+      Escape: "Key.esc",
+      Backspace: "Key.backspace",
+      Tab: "Key.tab",
+      Shift: "Key.shift",
+      Control: "Key.ctrl",
+      Alt: "Key.alt",
+      Meta: "Key.cmd",
+      ArrowUp: "Key.up",
+      ArrowDown: "Key.down",
+      ArrowLeft: "Key.left",
+      ArrowRight: "Key.right",
+    };
+
+    if (keyMap[e.key]) {
+      return keyMap[e.key];
+    }
+
+    if (e.key.length === 1) {
+      return e.key.toLowerCase();
+    }
+
+    return null;
+  };
+
+  // Key input listener, and covert key to pynput format before storing to state 'detectedKey'
+  useEffect(() => {
+    if (!detectingKey) return;
+
+    const handleKeyDown = (e) => {
+      if (e.target.tagName === "INPUT") return;
+
+      const pynputKey = toPynputKey(e);
+
+      if (!pynputKey) {
+        setMessage(`Unsupported key: ${e.key}`);
+        return;
+      }
+
+      setDetectedKey(pynputKey);
+      setDetectingKey(false);
+      setMessage(`Detected key: ${pynputKey}`);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [detectingKey]);
+
   const recordPose = async (seconds = countdownSeconds) => {
     if (!poseName.trim()) {
       setMessage("Please enter a pose name.");
       return;
     }
+
+    if (!detectedKey) {
+      setMessage("Please detect a key before recording pose.");
+      return;
+    }
+
     try {
       setRecording(true);
       if (seconds > 0) {
@@ -70,7 +134,10 @@ function CalibrationPage() {
 
           body: JSON.stringify({
             name: poseName.trim(),
+            keystroke: detectedKey || null,
             overwrite: true,
+            tolerance_deg: TOLERANCE_DEGREE,
+            min_match_ratio: MIN_MATCH_RATIO,
           }),
         },
       );
@@ -174,7 +241,7 @@ function CalibrationPage() {
               src={completedRecordingIcon}
               alt="Completed Recording Icon"
             />
-            <p className={styles.completedText}>Completed !</p>
+            <p className={styles.completedText}>Recording Completed!</p>
           </div>
         )}
 
@@ -200,6 +267,21 @@ function CalibrationPage() {
                 onChange={(e) => setPoseName(e.target.value)}
                 placeholder="Pose name"
               />
+              <button
+                className={styles.btn}
+                onClick={() => {
+                  setDetectedKey("");
+                  setDetectingKey(true);
+                  setMessage("Press any key...");
+                }}
+                disabled={recording}
+              >
+                {detectingKey
+                  ? "Listening..."
+                  : detectedKey
+                    ? `Detected Key: ${detectedKey}`
+                    : "Start Detecting Key"}
+              </button>
               <div className={styles.poseMenu}>
                 <button className={styles.targetBtn}>Target Pose</button>
                 <div className={styles.timerMenuCard}>
@@ -280,9 +362,11 @@ function CalibrationPage() {
                 </button>
               </>
             )}
-            <button className={styles.btn} onClick={reconnect}>
-              Reconnect
-            </button>
+            {!recorded && (
+              <button className={styles.btn} onClick={reconnect}>
+                Reconnect
+              </button>
+            )}
             <button
               className={`${styles.btn} ${styles.quit}`}
               onClick={quitApp}

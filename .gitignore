@@ -10,3 +10,4 @@ models/*.part
 *.vscode
 *.idea
 *dist
+poses.json

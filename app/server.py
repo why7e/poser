@@ -141,7 +141,10 @@ def quit_app(background_tasks: BackgroundTasks):
 # Reads the request body send by the frontend as JSON and converts into a Python dictionary
 def add_pose(data: dict = Body(...)):
     name = data.get("name")
+    keystroke = data.get("keystroke")
     overwrite=data.get("overwrite", False)
+    tolerance_deg=data.get("tolerance_deg")
+    min_match_ratio=data.get("min_match_ratio")
 
     if not name:
         return JSONResponse(
@@ -159,11 +162,17 @@ def add_pose(data: dict = Body(...)):
         pose = matcher.add_pose(
             name=name,
             result=latest_result,
+            keystroke=keystroke,
             overwrite=overwrite,
+            tolerance_deg=tolerance_deg,
+            min_match_ratio=min_match_ratio,
         )
         return JSONResponse({
             "message": "Pose recorded successfully, press save button to save this pose",
             "name": pose.name,
+            "keystroke": pose.keystroke,
+            "tolerance_deg": pose.tolerance_deg,
+            "min_match_ratio": pose.min_match_ratio,
             "poses": matcher.names,
         })
 
