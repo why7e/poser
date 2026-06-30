@@ -1,0 +1,373 @@
+.sessionPage {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: #ffffff;
+}
+
+/* Header */
+.header {
+  background: #adcee1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7rem 2rem;
+  border-bottom: 1px solid #eef0f6;
+}
+
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.headerImg {
+  width: 40px;
+  height: 40px;
+}
+
+.logoName {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #5667A8;
+  margin: 0;
+}
+
+/* main camera view area */
+.main {
+  flex: 1;
+  padding: 2rem 2.5rem;
+}
+ 
+.heading {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #1f2330;
+  margin: 0 0 1.5rem;
+}
+
+.content {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 1.5rem;
+  align-items: start;
+  grid-template-rows: 1fr;
+  align-items: stretch;
+  overflow-y: scroll;
+}
+
+/* Video / camera preview panel */
+.videoSection {
+  background-color: #E7F0F2;
+  border-radius: 16px;
+  padding: 1.25rem;
+  box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.1);
+}
+ 
+.videoHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+ 
+.videoHeader h2 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin: 0;
+  color: #1f2330;
+}
+ 
+.statusBar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: #F3F0F0;
+  border-radius: 50px;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.9rem;
+  color: #1f2330;
+  box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.1);
+}
+ 
+.statusIcon {
+  width: 12px;
+  height: 12px;
+}
+ 
+.videoStreamView {
+  position: relative;
+  background-color: #000000;
+  border-radius: 12px;
+  min-height: 420px;
+  overflow: hidden;
+  box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.1);
+}
+ 
+.streamImg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  inset: 0;
+  object-fit: contain;
+}
+ 
+.noStream {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  color: #6b7280;
+  padding-top: 3rem;
+  text-align: center;
+}
+
+.reconnectBtn {
+  margin-top: 0.75rem;
+  padding: 0.5rem 1.2rem;
+  border-radius: 50px;
+  border: none;
+  background-color: #5667A8;
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.1);
+}
+
+.reconnectBtn:hover {
+  background-color: #434ea0;
+  color: #ffffff;
+}
+
+/* sidebar menu of exercises */
+.sideBar {
+  display: flex;
+  flex-direction: column;
+  background-color: #e5f0f2;
+  border-radius: 16px;
+  padding: 1.25rem;
+  gap: 1.25rem;
+  min-height: 420px;
+  box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.1);
+}
+ 
+.sideBarHeading {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin: 0 0 1rem;
+  color: #1f2330;
+}
+
+/* style exercise cards of past poses */
+.poseCards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  /* change height */
+  max-height: 380px;
+  overflow-y: auto;
+}
+
+.pose {
+  position: relative;
+  background-color: #adcee1;
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  color: #ffffff;
+}
+ 
+.poseActive {
+  background-color: #5667A8;
+}
+ 
+.pose h3 {
+  margin: 0 0 0.3rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+ 
+.pose p {
+  margin: 0 0 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+ 
+.pose input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+
+  position: absolute;
+  top: 0.9rem;
+  right: 1rem;
+  width: 18px;
+  height: 18px;
+  accent-color: #adcee1;
+  border: 1px solid #ffffff;
+  border-radius: 3px;
+
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+
+.pose input[type="checkbox"]::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  transform: scale(0);
+  transition: 120ms transform ease-in-out;
+  background-color: #ffffff;
+  
+  /* Create a CSS checkmark shape */
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+}
+
+.pose input[type="checkbox"]:checked::before {
+  transform: scale(1);
+}
+
+.pose input[type="checkbox"]:checked {
+  background-color: #adcee1;
+  border-color: #ffffff;
+}
+
+.poseInactive {
+  background-color: #d9d9d9;
+  border-color: #ffffff;
+}
+
+.checkboxInactive {
+  background-color: #d9d9d9;
+  pointer-events: none;
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.emptyState {
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+.emptyStateLink {
+  cursor: pointer;
+  text-decoration: underline;
+  color: #5667A8;
+}
+
+.emptyStateLink:hover {
+  color: #434ea0;
+}
+
+/* Start & End session buttons */
+.startBtn,
+.endBtn {
+  margin-top: auto;
+  border: none;
+  border-radius: 15px;
+  padding: 0.9rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #E7F0F2;
+  cursor: pointer;
+  box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.26);
+}
+ 
+.startBtn {
+  background-color: #5667A8;
+}
+ 
+.startBtn:hover {
+  background-color: #434ea0;
+  color: #ffffff;
+}
+ 
+.endBtn {
+  background-color: #d64545;
+}
+ 
+.endBtn:hover {
+  background-color: #b93434;
+  color: #ffffff;
+}
+ 
+/* Back button */
+.backBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 2rem;
+  background: none;
+  border: none;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1f2330;
+  cursor: pointer;
+  padding: 0;
+}
+ 
+.backBtn img {
+  width: 40px;
+  height: 50px;
+}
+
+/* Full-screen button, sits inside the video stream view */
+.fullScreenBtn {
+  position: absolute;
+  bottom: 1rem;
+  right: 1rem;
+  border: none;
+  border-radius: 5px;
+  padding: 0rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 5;
+  background-color: #E7F0F2;
+}
+
+.fullScreenBtn img {
+  width: 40px;
+  height: 40px;
+}
+
+.fullScreenBtn:hover {
+  background-color: #ffffff;
+}
+
+/* Full-screen layout overrides */
+.contentFullScreen {
+  display: block;
+  height: 100vh;
+}
+
+.videoSectionFullScreen {
+  background-color: #000000;
+  border-radius: 0;
+  padding: 0;
+  height: 100vh;
+}
+
+.videoStreamViewFullScreen {
+  position: relative;
+  background-color: #000000;
+  border-radius: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.mainFullScreen {
+  padding: 0;
+}
+
+@media (max-width: 900px) {
+  .content {
+    grid-template-columns: 1fr;
+  }
+}

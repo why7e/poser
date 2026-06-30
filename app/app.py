@@ -16,6 +16,7 @@ import cv2
 
 from .config import AppConfig, APP_NAME
 from .pipeline import PosePipeline
+from .pose_matcher import PoseMatcher
 from .renderer import SkeletonRenderer
 from .pose_matcher import PoseMatcher
 from .input_controller import InputController
@@ -24,6 +25,11 @@ from .input_controller import InputController
 def run(config: AppConfig | None = None) -> None:
     config = config or AppConfig()
     pipeline = PosePipeline(config)
+    matcher = PoseMatcher(config.matcher)
+    try:
+        matcher.load()
+    except FileNotFoundError:
+        pass
     renderer = SkeletonRenderer(config.render)
     matcher = PoseMatcher(config.matcher)
     controller = InputController()
@@ -52,6 +58,8 @@ def run(config: AppConfig | None = None) -> None:
             
             renderer.draw(frame, result)
             renderer.draw_fps(frame, fps)
+            renderer.show_pose_name(frame, match)
+
             cv2.imshow(config.window_name, frame)
 
             key = cv2.waitKey(1) & 0xFF
