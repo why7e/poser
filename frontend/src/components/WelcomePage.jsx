@@ -1,11 +1,9 @@
+import { Link } from "react-router-dom";
 import Header from "./Header.jsx";
-import { useNavigate } from "react-router-dom";
 import styles from "../styles/WelcomePage.module.css";
 import heroImg from "../assets/hero-img.png";
 
 function WelcomePage() {
-  const navigate = useNavigate();
-
   return (
     <div className={styles.welcome}>
       <Header variant="white" />
@@ -15,19 +13,13 @@ function WelcomePage() {
           Transform Rehabilitation Through Gaming
         </p>
         <div className={styles.heroButtons}>
-          <button
-            className={styles.primaryBtn}
-            onClick={() => navigate("/calibration")}
-          >
+          <Link to="/calibration" className={styles.primaryBtn}>
             Start Calibration →
-          </button>
+          </Link>
 
-          <button
-            className={styles.secondaryBtn}
-            onClick={() => navigate("/session")}
-          >
+          <Link to="/session" className={styles.secondaryBtn}>
             Launch Session
-          </button>
+          </Link>
         </div>
         <img
           className={styles.heroImg}
