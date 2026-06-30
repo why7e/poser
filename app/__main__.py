@@ -39,7 +39,7 @@ webview.create_window(
     title="Pose Preview",
     url=f"http://{HOST}:{PORT}",
     width=1200,
-    height=750,
+    height=800,
     resizable=True,
 )
 

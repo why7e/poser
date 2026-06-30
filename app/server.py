@@ -5,9 +5,10 @@ from collections import deque
 import os, signal
 
 import cv2
-from fastapi import FastAPI, BackgroundTasks
+from fastapi import Body, FastAPI, BackgroundTasks
 from fastapi.responses import StreamingResponse, JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
 
 from .config import AppConfig
 from .pipeline import PosePipeline
@@ -16,16 +17,27 @@ from .renderer import SkeletonRenderer
 from pathlib import Path
 from .pose_matcher import PoseMatcher
 
+import re
+
 # Create FastAPI app to communicate with the frontend
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 config = AppConfig()
 pipeline = PosePipeline(config)
 matcher = PoseMatcher(config.matcher)
+
 try:
     matcher.load()
 except FileNotFoundError:
-    pass
+    print("No existing pose library found. Starting with an empty library.")
+
 renderer = SkeletonRenderer(config.render)
 
 
@@ -43,6 +55,9 @@ latest_result = None
 # Track the session state
 session_active = False
 
+# Temporarily stores only the latest captured pose image in memory.
+pending_pose_image: tuple[str, bytes] | None = None
+
 @app.post("/session/start")
 def start_session():
     global session_active
@@ -55,10 +70,11 @@ def end_session():
     session_active = False
     return JSONResponse({"started": False})
 
+latest_result = None
 
 ### Background thread to continuously obtain and render frames ###
 def capture_loop() -> None:
-    global latest_frame, latest_result, last_time
+    global latest_frame, last_time, latest_result
 
     for frame, result in pipeline.stream():
         now = time.monotonic()
@@ -106,6 +122,12 @@ def generate_mjpeg():
         )
         time.sleep(0.033)  # ~30fps cap
 
+POSE_IMAGE_DIR = Path("data/target_pose_images")
+POSE_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+    
+def safe_filename(name: str) -> str:
+    return re.sub(r"[^a-zA-Z0-9_-]", "_", name)
+
 ### Endpoints to connect to frontend ###
 
 # Never-ending stream of JPEG frames
@@ -141,6 +163,105 @@ def quit_app(background_tasks: BackgroundTasks):
     background_tasks.add_task(os.kill, os.getpid(), signal.SIGTERM)
     return {"status": "ok", "message": "Application shutting down."}
 
+
+@app.post("/poses/add")
+# Save the current detected pose as a new target pose
+# Reads the request body send by the frontend as JSON and converts into a Python dictionary
+def add_pose(data: dict = Body(...)):
+    global pending_pose_image
+    name = data.get("name")
+    keystroke = data.get("keystroke")
+    overwrite=data.get("overwrite", False)
+    tolerance_deg=data.get("tolerance_deg")
+    min_match_ratio=data.get("min_match_ratio")
+
+    if not name:
+        return JSONResponse(
+            {"error": "Pose name is required"},
+            status_code=400
+        )
+    
+    with frame_lock:
+        result = latest_result
+        frame = latest_frame
+
+    if result is None or not result.detected:
+        return JSONResponse(
+            {"error": "No pose detected. Please stand in front of the camera."},
+            status_code=400
+        )
+    image_path = None
+
+    # Temporarily stores the captured image
+    if frame is not None:
+        pending_pose_image = (name, latest_frame)
+        image_path = f"target_pose_images/{safe_filename(name)}.jpg"
+
+    try:
+        pose = matcher.add_pose(
+            name=name,
+            result=latest_result,
+            image=image_path,
+            keystroke=keystroke,
+            overwrite=overwrite,
+            tolerance_deg=tolerance_deg,
+            min_match_ratio=min_match_ratio,
+        )
+        return JSONResponse({
+            "message": "Pose recorded successfully, press save button to save this pose",
+            "name": pose.name,
+            "image": pose.image,
+            "keystroke": pose.keystroke,
+            "tolerance_deg": pose.tolerance_deg,
+            "min_match_ratio": pose.min_match_ratio,
+            "poses": matcher.names,
+        })
+
+    except ValueError as e:
+        return JSONResponse(
+            {"error": str(e)},
+            status_code=400
+        )
+
+# Save the current pose library to JSON.
+@app.post("/poses/save")
+def save_poses():
+    global pending_pose_image
+    # Save only the latest pending captured pose image
+    if pending_pose_image is not None:
+        name, frame_bytes = pending_pose_image
+
+        filename = f"{safe_filename(name)}.jpg"
+        full_path = POSE_IMAGE_DIR / filename
+
+        with full_path.open("wb") as f:
+            f.write(frame_bytes)
+
+        pending_pose_image = None
+
+    path = matcher.save()
+
+    return JSONResponse({
+        "message": "Pose library saved",
+        "path": str(path),
+        "poses": matcher.names,
+    })
+
+# Load saved poses from JSON.
+@app.post("/poses/load")
+def load_poses():
+    try:
+        loaded = matcher.load()
+        return JSONResponse({
+            "message": "Pose library loaded",
+            "poses": loaded,
+        })
+    except FileNotFoundError:
+        return JSONResponse({
+            "message": "No saved pose library found",
+            "poses": [],
+        })
+    
 # Returns the names and keystrokes of all currently saved poses
 @app.get("/poses")
 def list_poses():
@@ -163,17 +284,11 @@ INDEX_FILE = DIST_DIR / "index.html"
 if ASSETS_DIR.exists():
     app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
 
-# Configures FastAPI to serve React application
-@app.get("/{full_path:path}")
-async def serve_spa(full_path: str):
-    if INDEX_FILE.exists():
-        return FileResponse(INDEX_FILE)
-
-    return {
-        "error": "Frontend build not found",
-        "message": "Run: npm run build -- --root frontend",
-        "expected_path": str(INDEX_FILE)
-    }
+app.mount(
+    "/target_pose_images",
+    StaticFiles(directory="data/target_pose_images"),
+    name="target_pose_images",
+)
 
 @app.get("/match")
 def get_match():
@@ -187,4 +302,16 @@ def get_match():
     if hit is None:
         return JSONResponse({"matched": False, "name": None})
     return JSONResponse({"matched": True, "name": hit.name})
+
+# Configures FastAPI to serve React application
+@app.get("/{full_path:path}")
+async def serve_spa(full_path: str):
+    if INDEX_FILE.exists():
+        return FileResponse(INDEX_FILE)
+
+    return {
+        "error": "Frontend build not found",
+        "message": "Run: npm run build -- --root frontend",
+        "expected_path": str(INDEX_FILE)
+    }
 
