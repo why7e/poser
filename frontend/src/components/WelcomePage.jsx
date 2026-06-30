@@ -1,14 +1,47 @@
-import { Link } from "react-router-dom";
+import Header from "./Header.jsx";
+import { useNavigate } from "react-router-dom";
+import styles from "../styles/WelcomePage.module.css";
+import logo from "../assets/logo.png";
+import heroImg from "../assets/hero-img.png";
 
 function WelcomePage() {
-  return (
-    <div>
-        <h1>WELCOME PAGE HELLO</h1>
-        <p>Start camera calibration here:</p>
+  const navigate = useNavigate();
 
-        <Link className="primary-btn" to="/calibration">
-          Start Calibration
-        </Link>
+  return (
+    <div className={styles.welcome}>
+      <Header variant="white" />
+      <div className={styles.heroSection}>
+        <h1 className={styles.heading}>Clinical Motion Mapping</h1>
+        <p className={styles.subheading}>
+          Transform Rehabilitation Through Gaming
+        </p>
+        <div className={styles.heroButtons}>
+          <button
+            className={styles.primaryBtn}
+            onClick={() => navigate("/calibration")}
+          >
+            Start Calibration →
+          </button>
+
+          <button
+            className={styles.secondaryBtn}
+            onClick={() => navigate("/session")}
+          >
+            Launch Session
+          </button>
+        </div>
+        <img
+          className={styles.heroImg}
+          src={heroImg}
+          alt="Skeleton tracking of human body"
+        />
+      </div>
+
+      <div className={styles.footer}>
+        <div className={styles.footerLeft}>
+          <p className={styles.footerLogoName}>&copy; 2026 Human Controller</p>
+        </div>
+      </div>
     </div>
   );
 }

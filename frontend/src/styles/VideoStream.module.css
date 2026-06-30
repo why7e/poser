@@ -1,0 +1,129 @@
+.videoSection {
+    background-color: #e7f0f2;
+    border-radius: 16px;
+    padding: 1.25rem;
+    box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.1);
+
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.videoHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+}
+
+.videoHeader h2 {
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin: 0;
+    color: #1f2330;
+}
+
+.videoStreamView {
+    flex: 1;
+    position: relative;
+    width: 100%;
+    min-height: 420px;
+
+    background-color: #ffffff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.1);
+}
+
+.streamImg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 8px;
+    object-fit: contain;
+}
+
+.noStream {
+    width: 100%;
+    height: 100%;
+    min-height: 420px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+
+    color: #6b7280;
+    text-align: center;
+}
+
+.reconnectBtn {
+    margin-top: 0.75rem;
+    padding: 0.5rem 1.2rem;
+    border-radius: 50px;
+    border: none;
+    background-color: #5667a8;
+    color: #ffffff;
+    cursor: pointer;
+    box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.1);
+}
+
+.reconnectBtn:hover {
+    background-color: #434ea0;
+    color: #ffffff;
+}
+
+.videoSectionFullScreen {
+    border-radius: 0;
+    padding: 0;
+    height: 100vh;
+    width: 100vw;
+}
+
+.videoStreamViewFullScreen {
+    position: relative;
+    border-radius: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* Full-screen button, sits inside the video stream view */
+.fullScreenBtn {
+    position: absolute;
+    bottom: 1rem;
+    right: 1rem;
+    z-index: 10;
+
+    border: none;
+    border-radius: 5px;
+    padding: 0;
+
+    width: 42px;
+    height: 42px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    cursor: pointer;
+    background-color: #e7f0f2;
+}
+
+.fullScreenBtn img {
+    width: 40px;
+    height: 40px;
+}
+
+.fullScreenBtn:hover {
+    background-color: #ffffff;
+}
+
+.overlayContent .fullScreenBtn {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    /* pointer-events: none; */
+}
