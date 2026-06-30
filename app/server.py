@@ -54,6 +54,9 @@ latest_result = None
 # Track the session state
 session_active = False
 
+# Temporarily stores only the latest captured pose image in memory.
+pending_pose_image: tuple[str, bytes] | None = None
+
 @app.post("/session/start")
 def start_session():
     global session_active
@@ -67,7 +70,6 @@ def end_session():
     return JSONResponse({"started": False})
 
 latest_result = None
-matcher = PoseMatcher(config.matcher)
 
 try:
     matcher.load()
@@ -172,6 +174,7 @@ def quit_app(background_tasks: BackgroundTasks):
 # Save the current detected pose as a new target pose
 # Reads the request body send by the frontend as JSON and converts into a Python dictionary
 def add_pose(data: dict = Body(...)):
+    global pending_pose_image
     name = data.get("name")
     keystroke = data.get("keystroke")
     overwrite=data.get("overwrite", False)
@@ -191,14 +194,10 @@ def add_pose(data: dict = Body(...)):
         )
     image_path = None
 
+    # Temporarily stores the captured image
     if latest_frame is not None:
-        filename = f"{safe_filename(name)}.jpg"
-        full_path = POSE_IMAGE_DIR / filename
-
-        with full_path.open("wb") as f:
-            f.write(latest_frame)
-
-        image_path = f"target_pose_images/{filename}"
+        pending_pose_image = (name, latest_frame)
+        image_path = f"target_pose_images/{safe_filename(name)}.jpg"
 
     try:
         pose = matcher.add_pose(
@@ -229,6 +228,19 @@ def add_pose(data: dict = Body(...)):
 # Save the current pose library to JSON.
 @app.post("/poses/save")
 def save_poses():
+    global pending_pose_image
+    # Save only the latest pending captured pose image
+    if pending_pose_image is not None:
+        name, frame_bytes = pending_pose_image
+
+        filename = f"{safe_filename(name)}.jpg"
+        full_path = POSE_IMAGE_DIR / filename
+
+        with full_path.open("wb") as f:
+            f.write(frame_bytes)
+
+        pending_pose_image = None
+
     path = matcher.save()
 
     return JSONResponse({
