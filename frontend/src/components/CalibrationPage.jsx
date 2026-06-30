@@ -49,21 +49,29 @@ function CalibrationPage() {
   };
 
   // Function to convert the detected key into the pynput format
+  // Does not distinguish between right/left variations of keys like shift, can add in next sprint if needed
   const toPynputKey = (e) => {
     const keyMap = {
-      " ": "Key.space",
-      Enter: "Key.enter",
-      Escape: "Key.esc",
-      Backspace: "Key.backspace",
-      Tab: "Key.tab",
-      Shift: "Key.shift",
-      Control: "Key.ctrl",
-      Alt: "Key.alt",
-      Meta: "Key.cmd",
-      ArrowUp: "Key.up",
-      ArrowDown: "Key.down",
-      ArrowLeft: "Key.left",
-      ArrowRight: "Key.right",
+      " ": "space",
+      Enter: "enter",
+      Escape: "esc",
+      Backspace: "backspace",
+      Tab: "tab",
+      Delete: "delete",
+      Shift: "shift",
+      Control: "ctrl",
+      Alt: "alt",
+      Meta: "cmd",
+      ArrowUp: "up",
+      ArrowDown: "down",
+      ArrowLeft: "left",
+      ArrowRight: "right",
+      CapsLock: "caps_lock",
+      Home: "home",
+      End: "end",
+      PageUp: "page_up",
+      PageDown: "page_down",
+      Insert: "insert",
     };
 
     if (keyMap[e.key]) {
