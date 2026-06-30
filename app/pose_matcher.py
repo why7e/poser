@@ -418,6 +418,7 @@ class PoseMatcher:
         """
         if not result.detected:
             return []
+        # TODO: Consider making an enabled poses filter so disabled poses don't even get evaluated
         results = [
             self._evaluate(pose, result)
             for pose in self._poses.values()
