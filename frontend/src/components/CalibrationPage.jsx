@@ -1,11 +1,14 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import styles from '../styles/CalibrationPage.module.css'
 import { BACKEND_PORT } from '../constants.jsx';
+import logo from "../assets/logo.png";
 
 function CalibrationPage() {
   const [mirror, setMirror] = useState(false);
   const [streamError, setStreamError] = useState(false);
   const [streamUrl, setStreamUrl] = useState(`http://localhost:${BACKEND_PORT}/video`);
+  const navigate = useNavigate();
 
   const reconnect = () => {
     setStreamError(false);
@@ -29,10 +32,13 @@ function CalibrationPage() {
 
   return (
     <>
-      <div className={styles.topbar}>
-        <div className={styles.topbarLeft}>
-          <span className={styles.appName}>Human Controller</span>
-        </div>
+      <div className={styles.header}>
+        <button className={styles.headerLeft} onClick={() => navigate("/")}>
+          <img className={styles.headerImg} src={logo} alt="logo"/>
+          <p className={styles.logoName}>
+            Human Controller
+          </p>
+        </button>
       </div>
 
       <div className={styles.main}>

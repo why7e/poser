@@ -37,34 +37,49 @@ last_time = time.monotonic()
 frame_lock = threading.Lock()
 # Variable to store the most recent JPEG-encoded video frame
 latest_frame: bytes | None = None 
+# Variable to store the most recent pose detection result, used by /match
+latest_result = None
+
+# Track the session state
+session_active = False
+
+@app.post("/session/start")
+def start_session():
+    global session_active
+    session_active = True
+    return JSONResponse({"started": True})
+
+@app.post("/session/end")
+def end_session():
+    global session_active
+    session_active = False
+    return JSONResponse({"started": False})
 
 
 ### Background thread to continuously obtain and render frames ###
 def capture_loop() -> None:
-    global latest_frame, last_time
+    global latest_frame, latest_result, last_time
 
     for frame, result in pipeline.stream():
         now = time.monotonic()
         frame_times.append(now - last_time)
         last_time = now
 
-        # Draw skeleton + FPS + pose name onto the frame
-        match = matcher.match(result)
         fps = len(frame_times) / sum(frame_times) if frame_times else 0.0
         renderer.draw(frame, result)
         renderer.draw_fps(frame, fps)
-        renderer.show_pose_name(frame, match)
 
-        # Encode the frame as a JPEG byte string and store it
+        if session_active:
+            match = matcher.match(result)
+            renderer.show_pose_name(frame, match)
+
         success, buffer = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
-
-        # Check success before using buffer
         if not success:
-            print("Failed to encode frame as JPEG.")
-            continue # Skip to the next frame
+            continue
 
         with frame_lock:
             latest_frame = buffer.tobytes()
+            latest_result = result
 
 
 # Start the capture loop in a daemon thread so that it dies automatically when the main program exits.
@@ -126,6 +141,19 @@ def quit_app(background_tasks: BackgroundTasks):
     background_tasks.add_task(os.kill, os.getpid(), signal.SIGTERM)
     return {"status": "ok", "message": "Application shutting down."}
 
+# Returns the names and keystrokes of all currently saved poses
+@app.get("/poses")
+def list_poses():
+    return JSONResponse({
+        "poses": [
+            {
+                "name": name,
+                "keystroke": matcher.get(name).keystroke,
+            }
+            for name in matcher.names
+        ]
+    })
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 DIST_DIR = BASE_DIR / "frontend" / "dist"
@@ -146,3 +174,17 @@ async def serve_spa(full_path: str):
         "message": "Run: npm run build -- --root frontend",
         "expected_path": str(INDEX_FILE)
     }
+
+@app.get("/match")
+def get_match():
+    if not session_active:
+        return JSONResponse({"matched": False, "name": None})
+    with frame_lock:
+        result = latest_result
+    if result is None:
+        return JSONResponse({"matched": False, "name": None})
+    hit = matcher.match(result)
+    if hit is None:
+        return JSONResponse({"matched": False, "name": None})
+    return JSONResponse({"matched": True, "name": hit.name})
+
