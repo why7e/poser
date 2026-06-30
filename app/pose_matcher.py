@@ -323,6 +323,17 @@ class PoseMatcher:
             pose.min_match_ratio = min_match_ratio
         return pose
 
+    def rename_pose(self, old_name: str, new_name: str) -> SavedPose:
+        """Change a pose's name. Used by the settings page."""
+        if old_name not in self._poses:
+            raise ValueError(f"Pose with name {old_name!r} does not exist.")
+        if new_name in self._poses and new_name != old_name:
+            raise ValueError(f"A pose named {new_name!r} already exists.")
+        pose = self._poses.pop(old_name)
+        pose.name = new_name
+        self._poses[new_name] = pose
+        return pose
+
     def remove_pose(self, name: str) -> bool:
         """
         Delete a saved pose. Returns True if it existed.

@@ -1,0 +1,332 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 5rem 2.5rem 2rem;
+}
+
+.messagePopup {
+  position: fixed;
+  top: 0.75rem;
+  right: 2rem;
+  z-index: 1100;
+  width: max-content;
+  max-width: min(90vw, 420px);
+  padding: 0.55rem 0.75rem;
+  background: #a0b2c5;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.messageRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.messageText {
+  font-size: 0.875rem;
+  line-height: 1;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.messageClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  color: #ffffff;
+  font-size: 1rem;
+  line-height: 1;
+  width: 1rem;
+  height: 1rem;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.messageClose:hover {
+  opacity: 0.8;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 2rem;
+  row-gap: 1.25rem;
+}
+
+.topLeftBox {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.topRightBox {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.calibrationSection {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 0.25rem;
+}
+
+.rightLower {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.box {
+  background: #e7f0f2;
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+  box-shadow: 0 4px 4px rgba(0, 0, 0, 0.1);
+}
+
+.boxTitle {
+  margin: 0 0 1rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #000000;
+}
+
+.fieldInput {
+  width: 100%;
+  box-sizing: border-box;
+  border: none;
+  border-radius: 12px;
+  background: #bccddf;
+  padding: 0.9rem 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #ffffff;
+  text-align: center;
+  cursor: pointer;
+}
+
+input.fieldInput {
+  cursor: text;
+}
+
+.fieldInput:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.sectionTitle {
+  margin: 0 0 1rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #000000;
+  align-self: flex-start;
+  width: 100%;
+}
+
+.poseLabel {
+  margin: 0.75rem 0 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1f2330;
+  text-align: center;
+}
+
+.poseImage {
+  display: block;
+  width: 70%;
+  border-radius: 8px;
+}
+
+.imagePlaceholder {
+  color: #7a8699;
+  margin: 0;
+  text-align: center;
+  width: 70%;
+}
+
+.sliderBlock {
+  margin-bottom: 1.5rem;
+}
+
+.sliderBlock:first-child {
+  margin-top: 0.5rem;
+}
+
+.sliderBlock:last-child {
+  margin-bottom: 0;
+}
+
+.sliderGroup {
+  width: 70%;
+  margin: 0 auto;
+}
+
+.sliderLabel {
+  margin: 0 0 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #000000;
+  text-align: left;
+}
+
+.slider {
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: linear-gradient(
+    to right,
+    #5667a8 0%,
+    #5667a8 var(--fill),
+    #d9d9d9 var(--fill),
+    #d9d9d9 100%
+  );
+  outline: none;
+}
+
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #a0b2c5;
+  cursor: pointer;
+  border: none;
+}
+
+.slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #a0b2c5;
+  cursor: pointer;
+  border: none;
+}
+
+.slider::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: #d9d9d9;
+}
+
+.sliderTicks {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin: 0.5rem 0 0;
+  font-size: 0.72rem;
+  color: #1f2330;
+}
+
+.actionButtons {
+  display: flex;
+  width: 100%;
+  gap: 1rem;
+}
+
+.launchBtn,
+.saveBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: none;
+  border-radius: 15px;
+  padding: 0.85rem 1.4rem;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 4px rgba(0, 0, 0, 0.26);
+}
+
+.launchBtn {
+  flex: 2;
+  background: #5667a8;
+  color: #e7f0f2;
+}
+
+.saveBtn {
+  flex: 1;
+  background: #a0b2c5;
+  color: #ffffff;
+}
+
+.launchBtn:disabled,
+.saveBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.saveIcon {
+  width: 20px;
+  height: 20px;
+}
+
+/* Same back button as Launch Session page */
+.backBtn {
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  margin-top: auto;
+  align-self: flex-start;
+}
+
+.backBtn img {
+  width: 40px;
+  height: 50px;
+}
+
+@media (max-width: 900px) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+
+  .topLeftBox,
+  .topRightBox,
+  .calibrationSection,
+  .rightLower {
+    grid-column: 1;
+  }
+
+  .topLeftBox {
+    grid-row: 1;
+  }
+
+  .topRightBox {
+    grid-row: 2;
+  }
+
+  .calibrationSection {
+    grid-row: 3;
+  }
+
+  .rightLower {
+    grid-row: 4;
+  }
+
+  .sliderGroup {
+    width: 80%;
+  }
+}
