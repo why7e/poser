@@ -28,13 +28,13 @@ try:
 except FileNotFoundError:
     pass
 renderer = SkeletonRenderer(config.render)
-matcher = PoseMatcher(config.matcher)
+
 controller = InputController()
 
 try:
     matcher.load()
 except FileNotFoundError:
-    print(f"[{APP_NAME}] No pose library found, starting fresh.")
+    print(f"No pose library found, starting fresh.")
 
 
 # Smooth FPS over a short window of recent frame intervals.
@@ -69,8 +69,6 @@ def capture_loop() -> None:
     global latest_frame, latest_result, last_time
 
     for frame, result in pipeline.stream():
-        match_result = matcher.match(result)
-        controller.update(match_result)
         now = time.monotonic()
         frame_times.append(now - last_time)
         last_time = now
@@ -81,6 +79,7 @@ def capture_loop() -> None:
 
         if session_active:
             match = matcher.match(result)
+            controller.update(match)
             renderer.show_pose_name(frame, match)
 
         success, buffer = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])

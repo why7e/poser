@@ -4,7 +4,6 @@ opencv-contrib-python>=4.13   # pulled in by mediapipe; pinned here as we use cv
 numpy>=2.0
 fastapi
 uvicorn
-webview
 
 # key input injection
 pynput>=1.7
