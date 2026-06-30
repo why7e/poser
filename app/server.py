@@ -17,7 +17,6 @@ from .renderer import SkeletonRenderer
 from pathlib import Path
 from .pose_matcher import PoseMatcher
 
-from pathlib import Path
 import re
 
 # Create FastAPI app to communicate with the frontend
@@ -33,10 +32,12 @@ app.add_middleware(
 config = AppConfig()
 pipeline = PosePipeline(config)
 matcher = PoseMatcher(config.matcher)
+
 try:
     matcher.load()
 except FileNotFoundError:
-    pass
+    print("No existing pose library found. Starting with an empty library.")
+
 renderer = SkeletonRenderer(config.render)
 
 
@@ -71,18 +72,11 @@ def end_session():
 
 latest_result = None
 
-try:
-    matcher.load()
-except FileNotFoundError:
-    print("No existing pose library found. Starting with an empty library.")
-
 ### Background thread to continuously obtain and render frames ###
 def capture_loop() -> None:
     global latest_frame, last_time, latest_result
 
     for frame, result in pipeline.stream():
-        latest_result = result
-
         now = time.monotonic()
         frame_times.append(now - last_time)
         last_time = now
@@ -186,8 +180,12 @@ def add_pose(data: dict = Body(...)):
             {"error": "Pose name is required"},
             status_code=400
         )
+    
+    with frame_lock:
+        result = latest_result
+        frame = latest_frame
 
-    if latest_result is None or not latest_result.detected:
+    if result is None or not result.detected:
         return JSONResponse(
             {"error": "No pose detected. Please stand in front of the camera."},
             status_code=400
@@ -195,7 +193,7 @@ def add_pose(data: dict = Body(...)):
     image_path = None
 
     # Temporarily stores the captured image
-    if latest_frame is not None:
+    if frame is not None:
         pending_pose_image = (name, latest_frame)
         image_path = f"target_pose_images/{safe_filename(name)}.jpg"
 
@@ -292,18 +290,6 @@ app.mount(
     name="target_pose_images",
 )
 
-# Configures FastAPI to serve React application
-@app.get("/{full_path:path}")
-async def serve_spa(full_path: str):
-    if INDEX_FILE.exists():
-        return FileResponse(INDEX_FILE)
-
-    return {
-        "error": "Frontend build not found",
-        "message": "Run: npm run build -- --root frontend",
-        "expected_path": str(INDEX_FILE)
-    }
-
 @app.get("/match")
 def get_match():
     if not session_active:
@@ -316,4 +302,16 @@ def get_match():
     if hit is None:
         return JSONResponse({"matched": False, "name": None})
     return JSONResponse({"matched": True, "name": hit.name})
+
+# Configures FastAPI to serve React application
+@app.get("/{full_path:path}")
+async def serve_spa(full_path: str):
+    if INDEX_FILE.exists():
+        return FileResponse(INDEX_FILE)
+
+    return {
+        "error": "Frontend build not found",
+        "message": "Run: npm run build -- --root frontend",
+        "expected_path": str(INDEX_FILE)
+    }
 

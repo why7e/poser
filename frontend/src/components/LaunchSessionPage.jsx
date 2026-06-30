@@ -76,9 +76,9 @@ function LaunchSessionPage() {
   };
 
   const handleSessionToggle = async () => {
-    const next = !started;
-    setStarted(next);
     try {
+      const next = !started;
+      setStarted(next);
       await fetch(
         `http://localhost:${BACKEND_PORT}/session/${next ? "start" : "end"}`,
         {

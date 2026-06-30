@@ -120,10 +120,3 @@
 .fullScreenBtn:hover {
     background-color: #ffffff;
 }
-
-.overlayContent .fullScreenBtn {
-    position: absolute;
-    inset: 0;
-    z-index: 20;
-    /* pointer-events: none; */
-}

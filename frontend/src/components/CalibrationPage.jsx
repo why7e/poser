@@ -22,7 +22,7 @@ function CalibrationPage() {
   const [message, setMessage] = useState("");
   const [streamError, setStreamError] = useState(false);
 
-  const [countdownSeconds, setCountdownSeconds] = useState(5);
+  const [countdownSeconds] = useState(5);
   const [countdown, setCountdown] = useState(null);
 
   const [detectingKey, setDetectingKey] = useState(false);
@@ -119,7 +119,7 @@ function CalibrationPage() {
     }
 
     if (!detectedKey) {
-      setMessage("Please detect a key before recording pose.");
+      setMessage("Please assign a key before recording pose.");
       return;
     }
 
@@ -349,7 +349,7 @@ function CalibrationPage() {
                   </>
                 )}
                 <div className={styles.bottomBtns}>
-                  {/* Display save a redo calibration buttons after a pose is recorded */}
+                  {/* Display save and reset calibration buttons after a pose is recorded */}
                   {recorded && (
                     <>
                       <button className={styles.btn} onClick={savePoses}>
@@ -364,6 +364,7 @@ function CalibrationPage() {
                         className={styles.btn}
                         onClick={() => {
                           setRecorded(false);
+                          setCountdown(null);
                           setMessage("");
                           setStreamError(false);
                         }}

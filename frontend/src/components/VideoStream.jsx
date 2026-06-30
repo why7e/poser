@@ -6,12 +6,13 @@ import fullScreenIcon from "../assets/full-screen-icon.png";
 import exitFullScreenIcon from "../assets/exit-full-screen-icon.png";
 
 function VideoStream({
-  title,
-  headerContent,
+  title = "",
+  headerContent = null,
   showHeader = true,
   children,
   onLoadFailed,
   onFullScreenChange,
+  onReconnect,
 }) {
   const [streamError, setStreamError] = useState(false);
   const [streamUrl, setStreamUrl] = useState(
@@ -76,7 +77,7 @@ function VideoStream({
           </div>
         )}
         {/* Any children content eg. status bar and countdown text */}
-        {children && <div className={styles.overlayContent}>{children}</div>}
+        <div>{children}</div>
 
         {/* Full screen button */}
         <button

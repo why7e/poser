@@ -1,7 +1,6 @@
 import Header from "./Header.jsx";
 import { useNavigate } from "react-router-dom";
 import styles from "../styles/WelcomePage.module.css";
-import logo from "../assets/logo.png";
 import heroImg from "../assets/hero-img.png";
 
 function WelcomePage() {
