@@ -80,7 +80,7 @@ class MatcherConfig:
     # Match in metric 3D world space (camera-independent) when available,
     # falling back to normalized image space otherwise.
     use_world_landmarks: bool = True
-    # Default JSON file the posaae library is saved to / loaded from.
+    # Default JSON file the pose library is saved to / loaded from.
     library_path: Path = field(default_factory=lambda: ROOT_DIR / "poses.json")
 
 
