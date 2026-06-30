@@ -324,3 +324,11 @@ async def serve_spa(full_path: str):
         "expected_path": str(INDEX_FILE)
     }
 
+# Toggle the 'enabled' state of a saved pose
+@app.post("/poses/{name}/toggle")
+def toggle_pose(name: str):
+    pose = matcher.get(name)
+    if pose is None:
+        return JSONResponse({"error": "pose not found"}, status_code=400)
+    pose.enabled = not pose.enabled
+    return JSONResponse({"name": name, "enabled": pose.enabled})

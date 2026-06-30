@@ -102,6 +102,7 @@ class SavedPose:
 
     name: str
     keystroke: str | None = None
+    enabled: bool = True
     image: str | None = None      # Base64 image or image filename
     landmarks: tuple[Landmark, ...] = ()
     world_landmarks: tuple[WorldLandmark, ...] = ()
@@ -132,6 +133,7 @@ class SavedPose:
     def to_dict(self) -> dict:
         data: dict = {
             "name": self.name,
+            "enabled": self.enabled,
             "landmarks": [_landmark_to_dict(lm) for lm in self.landmarks],
             "world_landmarks": [_landmark_to_dict(lm) for lm in self.world_landmarks],
         }
@@ -150,6 +152,7 @@ class SavedPose:
     def from_dict(cls, data: dict) -> "SavedPose":
         return cls(
             name=data["name"],
+            enabled=data.get("enabled", True),
             image=data.get("image"),
             keystroke=data.get("keystroke"),
             landmarks=tuple(Landmark(**d) for d in data.get("landmarks", ())),
@@ -415,7 +418,11 @@ class PoseMatcher:
         """
         if not result.detected:
             return []
-        results = [self._evaluate(pose, result) for pose in self._poses.values()]
+        results = [
+            self._evaluate(pose, result)
+            for pose in self._poses.values()
+            if pose.enabled
+        ]
         results.sort(key=lambda r: (-r.score, r.mean_error_deg))
         return results
 

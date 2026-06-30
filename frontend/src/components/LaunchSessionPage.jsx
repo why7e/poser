@@ -73,6 +73,10 @@ function LaunchSessionPage() {
         ex.name === name ? { ...ex, enabled: !ex.enabled } : ex,
       ),
     );
+    fetch(
+      `http://localhost:${BACKEND_PORT}/poses/${encodeURIComponent(name)}/toggle`,
+      { method: "POST" },
+    ).catch((err) => console.error("Failed to toggle pose:", err));
   };
 
   const handleSessionToggle = async () => {
