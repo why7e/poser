@@ -16,6 +16,11 @@
 .default {
   background: #adcee1;
 }
+
+.blue {
+  background-color: #b3cddf;
+}
+
 .white {
   background-color: #ffffff;
 }
@@ -40,4 +45,9 @@
   font-weight: 700;
   color: #5667A8;
   margin: 0;
+}
+
+.headerContent {
+  flex: 1;
+  text-align: center;
 }

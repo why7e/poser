@@ -5,17 +5,18 @@ from collections import deque
 import os, signal
 
 import cv2
-from fastapi import Body, FastAPI, BackgroundTasks
+from fastapi import Body, FastAPI, BackgroundTasks, HTTPException
 from fastapi.responses import StreamingResponse, JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 from .config import AppConfig
 from .pipeline import PosePipeline
 from .renderer import SkeletonRenderer
 
 from pathlib import Path
-from .pose_matcher import PoseMatcher
+from .pose_matcher import PoseMatcher, SavedPose
 from .input_controller import InputController
 
 import re
@@ -47,6 +48,27 @@ try:
     matcher.load()
 except FileNotFoundError:
     print(f"No pose library found, starting fresh.")
+
+
+class PoseUpdate(BaseModel):
+    new_name: str | None = None
+    keystroke: str | None = None
+    tolerance_deg: float | None = None
+    min_match_ratio: float | None = None
+
+
+def _pose_settings(pose: SavedPose) -> dict:
+    """Fields the settings page needs (no skeleton landmarks)."""
+    defaults = config.matcher
+    tolerance = pose.tolerance_deg if pose.tolerance_deg is not None else defaults.tolerance_deg
+    ratio = pose.min_match_ratio if pose.min_match_ratio is not None else defaults.min_match_ratio
+    return {
+        "name": pose.name,
+        "keystroke": pose.keystroke,
+        "tolerance_deg": tolerance,
+        "min_match_ratio": ratio,
+        "image": pose.image,
+    }
 
 
 # Smooth FPS over a short window of recent frame intervals.
@@ -136,6 +158,21 @@ POSE_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
 def safe_filename(name: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_-]", "_", name)
 
+
+def _rename_pose_image(pose: SavedPose, old_name: str, new_name: str) -> None:
+    """Rename the .jpg on disk when the user renames a pose on the settings page."""
+    old_file = POSE_IMAGE_DIR / f"{safe_filename(old_name)}.jpg"
+    new_file = POSE_IMAGE_DIR / f"{safe_filename(new_name)}.jpg"
+    new_rel = f"target_pose_images/{safe_filename(new_name)}.jpg"
+
+    if old_file.exists() and old_file != new_file:
+        if new_file.exists():
+            new_file.unlink()
+        old_file.rename(new_file)
+
+    if pose.image is not None:
+        pose.image = new_rel
+
 ### Endpoints to connect to frontend ###
 
 # Never-ending stream of JPEG frames
@@ -202,7 +239,7 @@ def add_pose(data: dict = Body(...)):
 
     # Temporarily stores the captured image
     if frame is not None:
-        pending_pose_image = (name, latest_frame)
+        pending_pose_image = (name, frame)
         image_path = f"target_pose_images/{safe_filename(name)}.jpg"
 
     try:
@@ -282,6 +319,40 @@ def list_poses():
             for name in matcher.names
         ]
     })
+
+
+@app.get("/poses/{name}")
+def get_pose_settings(name: str):
+    try:
+        pose = matcher.get_pose(name)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return _pose_settings(pose)
+
+
+@app.patch("/poses/{name}")
+def update_pose_settings(name: str, body: PoseUpdate):
+    try:
+        current_name = name
+        if body.new_name and body.new_name.strip() and body.new_name != name:
+            old_name = name
+            new_name = body.new_name.strip()
+            matcher.rename_pose(old_name, new_name)
+            current_name = new_name
+            pose = matcher.get_pose(current_name)
+            _rename_pose_image(pose, old_name, new_name)
+
+        pose = matcher.edit_pose(
+            current_name,
+            tolerance_deg=body.tolerance_deg,
+            min_match_ratio=body.min_match_ratio,
+        )
+        pose.keystroke = body.keystroke
+        matcher.save()
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return _pose_settings(pose)
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
