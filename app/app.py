@@ -18,17 +18,22 @@ from .config import AppConfig, APP_NAME
 from .pipeline import PosePipeline
 from .pose_matcher import PoseMatcher
 from .renderer import SkeletonRenderer
+from .input_controller import InputController
 
 
 def run(config: AppConfig | None = None) -> None:
     config = config or AppConfig()
     pipeline = PosePipeline(config)
     matcher = PoseMatcher(config.matcher)
+     # Load saved poses if any exist
     try:
         matcher.load()
     except FileNotFoundError:
-        pass
+        print(f"[{APP_NAME}] No pose library found, starting fresh.")
     renderer = SkeletonRenderer(config.render)
+    controller = InputController()
+
+
 
     # Smooth FPS over a short window of recent frame intervals.
     frame_times: deque[float] = deque(maxlen=30)
@@ -42,11 +47,13 @@ def run(config: AppConfig | None = None) -> None:
             last = now
             fps = len(frame_times) / sum(frame_times) if frame_times else 0.0
 
-            match = matcher.match(result)
+            # Match the current pose and update the held key accordingly
+            match_result = matcher.match(result)
+            controller.update(match_result)
             
             renderer.draw(frame, result)
             renderer.draw_fps(frame, fps)
-            renderer.show_pose_name(frame, match)
+            renderer.show_pose_name(frame, match_result)
 
             cv2.imshow(config.window_name, frame)
 
@@ -56,6 +63,7 @@ def run(config: AppConfig | None = None) -> None:
             if key == ord("m"):
                 config.mirror = not config.mirror
     finally:
+        controller.release_all()
         pipeline.close()
         cv2.destroyAllWindows()
 
