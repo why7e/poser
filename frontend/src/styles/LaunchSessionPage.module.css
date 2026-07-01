@@ -1,5 +1,5 @@
 .sessionPage {
-  min-height: 100vh;
+  height: 100vh;
   display: flex;
   flex-direction: column;
   background-color: #ffffff;
@@ -8,6 +8,7 @@
 /* main camera view area */
 .main {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   padding-left: 2.5rem;
@@ -24,8 +25,10 @@
 
 .content {
   flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-rows: minmax(0, 1fr) auto;
   align-items: stretch;
   overflow: hidden;
 }
@@ -50,13 +53,19 @@
   color: #1f2330;
 }
 
+.poseList {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
 /* style exercise cards of past poses */
 .poseCards {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  /* change height */
-  max-height: 380px;
+  min-height: 0;
   overflow-y: auto;
 }
 
@@ -233,12 +242,23 @@
 }
 
 @media (max-width: 900px) {
+  .sessionPage {
+    height: auto;
+    min-height: 100vh;
+  }
+
   .content {
     grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    overflow: visible;
   }
 
   .sideBar {
     margin-top: 1rem;
     margin-left: 0rem;
+  }
+
+  .poseCards {
+    max-height: 380px;
   }
 }
