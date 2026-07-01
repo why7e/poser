@@ -17,6 +17,7 @@ from .renderer import SkeletonRenderer
 
 from pathlib import Path
 from .pose_matcher import PoseMatcher, SavedPose
+from .input_controller import InputController
 
 import re
 
@@ -40,6 +41,13 @@ except FileNotFoundError:
     print("No existing pose library found. Starting with an empty library.")
 
 renderer = SkeletonRenderer(config.render)
+
+controller = InputController()
+
+try:
+    matcher.load()
+except FileNotFoundError:
+    print(f"No pose library found, starting fresh.")
 
 
 class PoseUpdate(BaseModel):
@@ -90,9 +98,8 @@ def start_session():
 def end_session():
     global session_active
     session_active = False
+    controller.release_all()
     return JSONResponse({"started": False})
-
-latest_result = None
 
 ### Background thread to continuously obtain and render frames ###
 def capture_loop() -> None:
@@ -109,6 +116,7 @@ def capture_loop() -> None:
 
         if session_active:
             match = matcher.match(result)
+            controller.update(match)
             renderer.show_pose_name(frame, match)
 
         success, buffer = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
@@ -374,6 +382,15 @@ def get_match():
         return JSONResponse({"matched": False, "name": None})
     return JSONResponse({"matched": True, "name": hit.name})
 
+# Toggle the 'enabled' state of a saved pose
+@app.post("/poses/{name}/toggle")
+def toggle_pose(name: str):
+    pose = matcher.get(name)
+    if pose is None:
+        return JSONResponse({"error": "pose not found"}, status_code=404)
+    pose.enabled = not pose.enabled
+    return JSONResponse({"name": name, "enabled": pose.enabled})
+
 # Configures FastAPI to serve React application
 @app.get("/{full_path:path}")
 async def serve_spa(full_path: str):
@@ -385,4 +402,3 @@ async def serve_spa(full_path: str):
         "message": "Run: npm run build -- --root frontend",
         "expected_path": str(INDEX_FILE)
     }
-

@@ -70,7 +70,7 @@ class MatcherConfig:
     tolerance_deg: float = 20.0
     # Fraction of comparable bones that must be within tolerance to declare a
     # match (1.0 = every bone must align)
-    min_match_ratio: float = 0.85
+    min_match_ratio: float = 0.90
     # Ignore a bone if either of its endpoints has visibility below this.
     # (This is a confidence level returned by the model)
     min_visibility: float = 0.5
