@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import styles from "../styles/CalibrationPage.module.css";
 import Header from "./Header.jsx";
 import VideoStream from "./VideoStream.jsx";
+import { toPynputKey } from "../utils/pynputKey.js";
 import {
   BACKEND_PORT,
   TOLERANCE_DEGREE,
@@ -16,6 +18,7 @@ import completedRecordingIcon from "../assets/completedRecordingIcon.png";
 import savePosesIcon from "../assets/savePosesIcon.png";
 
 function CalibrationPage() {
+  const navigate = useNavigate();
   const [poseName, setPoseName] = useState("");
   const [recording, setRecording] = useState(false);
   const [recorded, setRecorded] = useState(false);
@@ -46,43 +49,6 @@ function CalibrationPage() {
         }
       }, 1000);
     });
-  };
-
-  // Function to convert the detected key into the pynput format
-  // Does not distinguish between right/left variations of keys like shift, can add in next sprint if needed
-  const toPynputKey = (e) => {
-    const keyMap = {
-      " ": "space",
-      Enter: "enter",
-      Escape: "esc",
-      Backspace: "backspace",
-      Tab: "tab",
-      Delete: "delete",
-      Shift: "shift",
-      Control: "ctrl",
-      Alt: "alt",
-      Meta: "cmd",
-      ArrowUp: "up",
-      ArrowDown: "down",
-      ArrowLeft: "left",
-      ArrowRight: "right",
-      CapsLock: "caps_lock",
-      Home: "home",
-      End: "end",
-      PageUp: "page_up",
-      PageDown: "page_down",
-      Insert: "insert",
-    };
-
-    if (keyMap[e.key]) {
-      return keyMap[e.key];
-    }
-
-    if (e.key.length === 1) {
-      return e.key.toLowerCase();
-    }
-
-    return null;
   };
 
   // Key input listener, and covert key to pynput format before storing to state 'detectedKey'
@@ -181,6 +147,7 @@ function CalibrationPage() {
         throw new Error(data.error || `Server error: ${response.status}`);
       }
       setMessage("Pose saved successfully!");
+      navigate(`/settings?pose=${encodeURIComponent(poseName.trim())}`);
     } catch (err) {
       console.error("Failed to save poses:", err);
       setMessage(err.message);
