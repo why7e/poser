@@ -15,5 +15,8 @@ uvicorn
 # Desktop wrapper
 pywebview
 
+# Testing
+pytest
+
 # Future stages (not imported yet):
 # PySide6>=6.6     # clinician GUI
