@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { BACKEND_URL } from "../constants.jsx";
+import { BACKEND_PORT } from "../constants.jsx";
 
 import styles from "../styles/LaunchSessionPage.module.css";
 import Header from "./Header.jsx";
@@ -32,7 +32,7 @@ function LaunchSessionPage() {
 
     const poll = async () => {
       try {
-        const res = await fetch(`${BACKEND_URL}/match`);
+        const res = await fetch(`http://localhost:${BACKEND_PORT}/match`);
         if (!res.ok) throw new Error("Failed to fetch match status");
         const data = await res.json();
         setMatchedPose(data.matched ? data.name : null);
@@ -50,7 +50,7 @@ function LaunchSessionPage() {
   useEffect(() => {
     const loadPoses = async () => {
       try {
-        const res = await fetch(`${BACKEND_URL}/poses`);
+        const res = await fetch(`http://localhost:${BACKEND_PORT}/poses`);
         if (!res.ok) throw new Error("Failed to load poses");
         const data = await res.json();
         setPoses(
@@ -74,7 +74,7 @@ function LaunchSessionPage() {
       ),
     );
     fetch(
-      `${BACKEND_URL}/poses/${encodeURIComponent(name)}/toggle`,
+      `http://localhost:${BACKEND_PORT}/poses/${encodeURIComponent(name)}/toggle`,
       { method: "POST" },
     ).catch((err) => console.error("Failed to toggle pose:", err));
   };
@@ -84,7 +84,7 @@ function LaunchSessionPage() {
       const next = !started;
       setStarted(next);
       await fetch(
-        `${BACKEND_URL}/session/${next ? "start" : "end"}`,
+        `http://localhost:${BACKEND_PORT}/session/${next ? "start" : "end"}`,
         {
           method: "POST",
         },
