@@ -8,6 +8,7 @@ PyInstaller-built executable (which also targets ``run_app.py``).
 
 from __future__ import annotations
 
+import platform
 import socket
 import threading
 import time
@@ -50,7 +51,8 @@ def main() -> None:
         height=800,
         resizable=True,
     )
-    webview.start()
+    gui = "edgechromium" if platform.system() == "Windows" else None
+    webview.start(gui=gui)
 
 
 if __name__ == "__main__":
