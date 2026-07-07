@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from .config import AppConfig
+from .paths import resource_dir, user_data_path
 from .pipeline import PosePipeline
 from .renderer import SkeletonRenderer
 
@@ -152,7 +153,8 @@ def generate_mjpeg():
         )
         time.sleep(0.033)  # ~30fps cap
 
-POSE_IMAGE_DIR = Path("data/target_pose_images")
+# Captured pose images are user data: writable, per-user location when frozen.
+POSE_IMAGE_DIR = user_data_path() / "data" / "target_pose_images"
 POSE_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
     
 def safe_filename(name: str) -> str:
@@ -354,9 +356,9 @@ def update_pose_settings(name: str, body: PoseUpdate):
     return _pose_settings(pose)
 
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-
-DIST_DIR = BASE_DIR / "frontend" / "dist"
+# The built frontend is a read-only bundled asset (project tree in dev,
+# PyInstaller's unpack dir when frozen).
+DIST_DIR = resource_dir() / "frontend" / "dist"
 ASSETS_DIR = DIST_DIR / "assets"
 INDEX_FILE = DIST_DIR / "index.html"
 
@@ -365,7 +367,7 @@ if ASSETS_DIR.exists():
 
 app.mount(
     "/target_pose_images",
-    StaticFiles(directory="data/target_pose_images"),
+    StaticFiles(directory=POSE_IMAGE_DIR),
     name="target_pose_images",
 )
 

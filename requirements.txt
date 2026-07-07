@@ -15,5 +15,5 @@ uvicorn
 # Desktop wrapper
 pywebview
 
-# Future stages (not imported yet):
-# PySide6>=6.6     # clinician GUI
+# Cross-platform per-user data directory (pose library / captured images)
+platformdirs
