@@ -12,3 +12,6 @@ models/*.part
 *dist
 poses.json
 *data
+
+# PyInstaller build artifacts (dist/ already ignored via *dist)
+build/
