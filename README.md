@@ -19,14 +19,35 @@ pip install -r requirements.txt
 ```
 
 ## Usage
+
+Run the app:
+
 ```bash
 python3 -m app
 ```
+
 Build frontend:
+
+```bash
 cd frontend
 npm run build
+```
 
-Frontend on webpage:
+Run frontend in dev mode:
+
+```bash
 cd frontend
 npm run dev
-http://localhost:5173
+```
+
+Then open http://localhost:5173
+
+## Running Tests
+
+Activate the venv and install dependencies first (see Setup above), then run:
+
+```bash
+python -m pytest tests/ -v
+```
+
+Note the `-m` flag matters here. Running `pytest` directly can fail to resolve the `app` package imports, so stick to `python -m pytest`.
