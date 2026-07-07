@@ -5,7 +5,7 @@ import Header from "./Header.jsx";
 import VideoStream from "./VideoStream.jsx";
 import { toPynputKey } from "../utils/pynputKey.js";
 import {
-  BACKEND_PORT,
+  BACKEND_URL,
   TOLERANCE_DEGREE,
   MIN_MATCH_RATIO,
 } from "../constants.jsx";
@@ -98,7 +98,7 @@ function CalibrationPage() {
       setMessage("Recording pose...");
 
       const response = await fetch(
-        `http://localhost:${BACKEND_PORT}/poses/add`,
+        `${BACKEND_URL}/poses/add`,
         {
           method: "POST",
           headers: {
@@ -136,7 +136,7 @@ function CalibrationPage() {
     try {
       setMessage("Saving poses...");
       const response = await fetch(
-        `http://localhost:${BACKEND_PORT}/poses/save`,
+        `${BACKEND_URL}/poses/save`,
         {
           method: "POST",
         },
@@ -156,7 +156,7 @@ function CalibrationPage() {
 
   const quitApp = async () => {
     try {
-      const response = await fetch(`http://localhost:${BACKEND_PORT}/quit`, {
+      const response = await fetch(`${BACKEND_URL}/quit`, {
         method: "POST",
       });
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import platform
+import queue
 import socket
 import threading
 import time
@@ -20,25 +21,68 @@ if platform.system() == "Windows":
 import uvicorn
 
 HOST = "127.0.0.1"
-PORT = 8000
+DEFAULT_PORT = 8000
 
 
-def _run_server() -> None:
-    from .server import app
+def _run_server(error_queue: queue.Queue[BaseException], port: int) -> None:
+    try:
+        from .server import app
 
-    uvicorn.run(app, host=HOST, port=PORT, log_level="warning")
+        uvicorn.run(app, host=HOST, port=port, log_level="warning")
+    except BaseException as exc:
+        error_queue.put(exc)
 
 
-def _wait_for_server(timeout: float = 30.0) -> None:
+def _find_available_port(start: int = DEFAULT_PORT, attempts: int = 50) -> int:
+    for port in range(start, start + attempts):
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+                sock.bind((HOST, port))
+        except OSError:
+            continue
+        return port
+
+    raise RuntimeError(
+        f"Could not find an available local port from {start} to "
+        f"{start + attempts - 1}. Close another Poser/app server and try again."
+    )
+
+
+def _raise_server_error(exc: BaseException) -> None:
+    if isinstance(exc, SystemExit):
+        raise RuntimeError(f"Server process exited while starting: {exc}") from exc
+    raise RuntimeError("Server failed while starting. See the original error above.") from exc
+
+
+def _wait_for_server(
+    error_queue: queue.Queue[BaseException],
+    port: int,
+    timeout: float = 30.0,
+) -> None:
     """Block until the server accepts connections, or give up after ``timeout``."""
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
-            with socket.create_connection((HOST, PORT), timeout=0.1):
+            exc = error_queue.get_nowait()
+        except queue.Empty:
+            pass
+        else:
+            _raise_server_error(exc)
+
+        try:
+            with socket.create_connection((HOST, port), timeout=0.1):
                 return
         except OSError:
             time.sleep(0.1)
-    raise RuntimeError(f"Server did not start on {HOST}:{PORT} within {timeout}s")
+
+    try:
+        exc = error_queue.get_nowait()
+    except queue.Empty:
+        pass
+    else:
+        _raise_server_error(exc)
+
+    raise RuntimeError(f"Server did not start on {HOST}:{port} within {timeout}s")
 
 
 def _show_window(url: str) -> None:
@@ -73,12 +117,15 @@ def _show_window(url: str) -> None:
 
 
 def main() -> None:
+    port = _find_available_port()
+
     # FastAPI runs in a daemon thread so it dies with the process when the
     # window (on the main thread) is closed.
-    threading.Thread(target=_run_server, daemon=True).start()
-    _wait_for_server()
+    error_queue: queue.Queue[BaseException] = queue.Queue()
+    threading.Thread(target=_run_server, args=(error_queue, port), daemon=True).start()
+    _wait_for_server(error_queue, port)
 
-    _show_window(f"http://{HOST}:{PORT}")
+    _show_window(f"http://{HOST}:{port}")
 
 
 if __name__ == "__main__":
