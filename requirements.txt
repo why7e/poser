@@ -14,6 +14,9 @@ uvicorn
 
 # Desktop wrapper
 pywebview
+# Windows packaged builds use pywebview's Qt backend to avoid pythonnet/.NET
+# runtime failures in frozen executables.
+PySide6; platform_system == "Windows"
 
 # Cross-platform per-user data directory (pose library / captured images)
 platformdirs

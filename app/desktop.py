@@ -16,7 +16,7 @@ import time
 
 
 if platform.system() == "Windows":
-    os.environ.setdefault("PYWEBVIEW_GUI", "edgechromium")
+    os.environ.setdefault("PYWEBVIEW_GUI", "qt")
 
 import uvicorn
 import webview
@@ -56,7 +56,7 @@ def main() -> None:
         height=800,
         resizable=True,
     )
-    gui = "edgechromium" if platform.system() == "Windows" else None
+    gui = "qt" if platform.system() == "Windows" else None
     webview.start(gui=gui)
 
 

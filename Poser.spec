@@ -18,6 +18,7 @@ PROJECT_ROOT = Path(SPECPATH)
 datas = []
 binaries = []
 hiddenimports = []
+excludes = []
 
 # mediapipe/opencv/pywebview ship binary graph files, native libs and data
 # files that static analysis misses - force-collect everything.
@@ -34,17 +35,15 @@ hiddenimports += collect_submodules("pynput")
 # pywebview's bundled HTTP server dependency.
 hiddenimports += ["bottle"]
 
-# On Windows, pywebview's EdgeChromium backend loads .NET via pythonnet (clr),
-# which static analysis misses. No-op elsewhere.
+# On Windows, use pywebview's Qt backend instead of EdgeChromium/WinForms.
+# EdgeChromium goes through pythonnet and has failed to load Python.Runtime.dll
+# in frozen GitHub Actions artifacts on user machines.
 if sys.platform == "win32":
-    hiddenimports += ["clr"]
-    try:
-        pn_datas, pn_binaries, pn_hidden = collect_all("pythonnet")
-        datas += pn_datas
-        binaries += pn_binaries
-        hiddenimports += pn_hidden
-    except Exception:
-        pass
+    excludes += ["clr", "pythonnet"]
+    qt_datas, qt_binaries, qt_hidden = collect_all("PySide6")
+    datas += qt_datas
+    binaries += qt_binaries
+    hiddenimports += qt_hidden
 
 # App resources: the built frontend and the default (FULL) pose model. Sources
 # are absolute so the build works regardless of the current directory.
@@ -62,7 +61,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=excludes,
     noarchive=False,
 )
 
