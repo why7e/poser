@@ -21,8 +21,14 @@ hiddenimports = []
 excludes = []
 
 # mediapipe/opencv/pywebview ship binary graph files, native libs and data
-# files that static analysis misses - force-collect everything.
-for pkg in ("mediapipe", "cv2", "webview"):
+# files that static analysis misses - force-collect everything. Windows uses
+# Qt directly, so do not collect pywebview or its pythonnet-backed WinForms
+# backend there.
+packages_to_collect = ["mediapipe", "cv2"]
+if sys.platform != "win32":
+    packages_to_collect.append("webview")
+
+for pkg in packages_to_collect:
     pkg_datas, pkg_binaries, pkg_hidden = collect_all(pkg)
     datas += pkg_datas
     binaries += pkg_binaries
@@ -32,18 +38,28 @@ for pkg in ("mediapipe", "cv2", "webview"):
 # dynamically by name.
 hiddenimports += collect_submodules("uvicorn")
 hiddenimports += collect_submodules("pynput")
-# pywebview's bundled HTTP server dependency.
-hiddenimports += ["bottle"]
+if sys.platform != "win32":
+    # pywebview's bundled HTTP server dependency.
+    hiddenimports += ["bottle"]
 
-# On Windows, use pywebview's Qt backend instead of EdgeChromium/WinForms.
-# EdgeChromium goes through pythonnet and has failed to load Python.Runtime.dll
-# in frozen GitHub Actions artifacts on user machines.
+# On Windows, use Qt directly instead of pywebview's WinForms backend.
+# WinForms goes through pythonnet and has failed to load Python.Runtime.dll in
+# frozen GitHub Actions artifacts on user machines.
 if sys.platform == "win32":
     excludes += ["clr", "pythonnet"]
-    qt_datas, qt_binaries, qt_hidden = collect_all("PySide6")
-    datas += qt_datas
-    binaries += qt_binaries
-    hiddenimports += qt_hidden
+    for pkg in ("PyQt6", "qtpy"):
+        qt_datas, qt_binaries, qt_hidden = collect_all(pkg)
+        datas += qt_datas
+        binaries += qt_binaries
+        hiddenimports += qt_hidden
+    hiddenimports += [
+        "PyQt6.QtCore",
+        "PyQt6.QtGui",
+        "PyQt6.QtWidgets",
+        "PyQt6.QtWebEngineCore",
+        "PyQt6.QtWebEngineWidgets",
+        "qtpy.QtWebEngineWidgets",
+    ]
 
 # App resources: the built frontend and the default (FULL) pose model. Sources
 # are absolute so the build works regardless of the current directory.

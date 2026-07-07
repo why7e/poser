@@ -14,12 +14,10 @@ import socket
 import threading
 import time
 
-
 if platform.system() == "Windows":
-    os.environ.setdefault("PYWEBVIEW_GUI", "qt")
+    os.environ.setdefault("QT_API", "pyqt6")
 
 import uvicorn
-import webview
 
 HOST = "127.0.0.1"
 PORT = 8000
@@ -43,21 +41,44 @@ def _wait_for_server(timeout: float = 30.0) -> None:
     raise RuntimeError(f"Server did not start on {HOST}:{PORT} within {timeout}s")
 
 
+def _show_window(url: str) -> None:
+    if platform.system() == "Windows":
+        from qtpy.QtCore import QUrl
+        from qtpy.QtWebEngineWidgets import QWebEngineView
+        from qtpy.QtWidgets import QApplication, QMainWindow
+
+        app = QApplication([])
+        window = QMainWindow()
+        window.setWindowTitle("Pose Preview")
+        window.resize(1200, 800)
+
+        view = QWebEngineView()
+        view.setUrl(QUrl(url))
+        window.setCentralWidget(view)
+        window.show()
+
+        app.exec()
+        return
+
+    import webview
+
+    webview.create_window(
+        title="Pose Preview",
+        url=url,
+        width=1200,
+        height=800,
+        resizable=True,
+    )
+    webview.start()
+
+
 def main() -> None:
     # FastAPI runs in a daemon thread so it dies with the process when the
     # window (on the main thread) is closed.
     threading.Thread(target=_run_server, daemon=True).start()
     _wait_for_server()
 
-    webview.create_window(
-        title="Pose Preview",
-        url=f"http://{HOST}:{PORT}",
-        width=1200,
-        height=800,
-        resizable=True,
-    )
-    gui = "qt" if platform.system() == "Windows" else None
-    webview.start(gui=gui)
+    _show_window(f"http://{HOST}:{PORT}")
 
 
 if __name__ == "__main__":

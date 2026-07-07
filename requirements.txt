@@ -13,10 +13,12 @@ fastapi
 uvicorn
 
 # Desktop wrapper
-pywebview
-# Windows packaged builds use pywebview's Qt backend to avoid pythonnet/.NET
-# runtime failures in frozen executables.
-PySide6; platform_system == "Windows"
+pywebview; platform_system != "Windows"
+# Windows uses Qt directly to avoid pywebview's pythonnet/.NET layer in frozen
+# executables.
+PyQt6; platform_system == "Windows"
+PyQt6-WebEngine; platform_system == "Windows"
+qtpy; platform_system == "Windows"
 
 # Cross-platform per-user data directory (pose library / captured images)
 platformdirs
