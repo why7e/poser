@@ -8,10 +8,19 @@ PyInstaller-built executable (which also targets ``run_app.py``).
 
 from __future__ import annotations
 
+import os
 import platform
 import socket
 import threading
 import time
+
+# pywebview's Windows EdgeChromium renderer is hosted by the WinForms backend,
+# which imports pythonnet/clr. Configure pythonnet before webview can import it;
+# setting this after a failed clr import can leave pythonnet half-initialized in
+# frozen builds.
+if platform.system() == "Windows":
+    os.environ.setdefault("PYWEBVIEW_GUI", "edgechromium")
+    os.environ.setdefault("PYTHONNET_RUNTIME", "coreclr")
 
 import uvicorn
 import webview
