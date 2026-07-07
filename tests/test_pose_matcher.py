@@ -3,6 +3,7 @@ from app.landmarks import Landmark, WorldLandmark, PoseResult
 from app.config import MatcherConfig
 
 # region _angle_between tests
+
 def test_angle_between():
     # test with perpendicular unit vectors
     a = (0, 1, 0)
@@ -26,7 +27,8 @@ def test_angle_between():
 # endregion
 
 # region _bone_direction tests
-    # check determination of bone direction vectors from landmarks
+
+# check determination of bone direction vectors from landmarks
 def test_bone_directions_correct_unit_vector_in_one_dimension():
     matcher = PoseMatcher(connections=[(0, 1)])
 
@@ -39,7 +41,7 @@ def test_bone_directions_correct_unit_vector_in_one_dimension():
 
     assert directions[(0, 1)] == (1.0, 0.0, 0.0)
 
-    # check direction is normalised correctly
+# check direction is normalised correctly
 def test_bone_directions_correct_unit_vector_in_two_dimensions():
     matcher = PoseMatcher(connections=[(0, 1)])
 
@@ -55,7 +57,7 @@ def test_bone_directions_correct_unit_vector_in_two_dimensions():
     assert round(y, 4) == 0.7071
     assert round(z, 4) == 0.0
 
-    # check that bones are not calculated if one of the landmarks is below the minimum visibility threshold
+# check that bones are not calculated if one of the landmarks is below the minimum visibility threshold
 def test_bone_directions_do_not_calculate_with_one_invisible_landmark():
     matcher = PoseMatcher(connections=[(0, 1)])
 
@@ -71,7 +73,7 @@ def test_bone_directions_do_not_calculate_with_one_invisible_landmark():
 
     assert (0, 1) not in directions
 
-    # check that bones are not calculated if two of the landmarks are below the minimum visibility threshold
+# check that bones are not calculated if two of the landmarks are below the minimum visibility threshold
 def test_bone_directions_do_not_calculate_with_two_invisible_landmarks():
     matcher = PoseMatcher(connections=[(0, 1)])
 
@@ -87,7 +89,7 @@ def test_bone_directions_do_not_calculate_with_two_invisible_landmarks():
 
     assert (0, 1) not in directions
 
-    # check that bones are not calculated if the landmarks are too close together
+# check that bones are not calculated if the landmarks are too close together
 def test_bone_directions_do_not_calculate_with_landmarks_that_are_too_close():
     matcher = PoseMatcher(connections=[(0, 1)])
 

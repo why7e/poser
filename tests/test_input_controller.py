@@ -3,9 +3,12 @@ from pynput.keyboard import Key
 from app.pose_matcher import MatchResult
 from unittest.mock import patch
 
+# NOTE: comments in CAPITAL LETTERS describe the frame state being simulated
+# (e.g. pose detected, no pose, active key from previous frame). 
+
 # region _parse_key tests
 
-    # check that _parse_key correctly converts single characters to respective key inputs
+# check that _parse_key correctly converts single characters to respective key inputs
 def test_parse_key_single_character():
     assert _parse_key("w") == "w"
     assert _parse_key("a") == "a"
@@ -14,19 +17,19 @@ def test_parse_key_single_character():
     assert _parse_key("1") == "1"
     assert _parse_key("!") == "!"
 
-    # check that a literal space character is treated as its own key, not converted to Key.space
-    # this input path shouldn't be reachable via the frontend, but is here as a defensive test
+# check that a literal space character is treated as its own key, not converted to Key.space
+# this input path shouldn't be reachable via the frontend, but is here as a defensive test
 def test_parse_key_literal_space():
     assert _parse_key(" ") == " "
 
-    # check that _parse_key correctly converts special keys to respective key inputs
+# check that _parse_key correctly converts special keys to respective key inputs
 def test_parse_key_special_key():
     assert _parse_key("enter") == Key.enter
     assert _parse_key("space") == Key.space
     assert _parse_key("shift") == Key.shift
     assert _parse_key("ctrl") == Key.ctrl
 
-    # check that _parse_key returns None for invalid keys
+# check that _parse_key returns None for invalid keys
 def test_parse_key_invalid_key():
     assert _parse_key("invalid_key") is None
     assert _parse_key("123") is None
@@ -35,18 +38,18 @@ def test_parse_key_invalid_key():
 
 # region active_keystroke tests
 
-    # check that active_keystroke returns None when no key is active
+# check that active_keystroke returns None when no key is active
 def test_active_keystroke_when_none():
     controller = InputController()
     assert controller.active_keystroke is None
 
-    # check that active_keystroke returns the correct string for a single character key
+# check that active_keystroke returns the correct string for a single character key
 def test_active_keystroke_with_character():
     controller = InputController()
     controller._active_key = "w"
     assert controller.active_keystroke == "w"
 
-    # check that active_keystroke returns the correct string for a special key
+# check that active_keystroke returns the correct string for a special key
 def test_active_keystroke_with_special_key():
     controller = InputController()
     controller._active_key = Key.enter
@@ -55,7 +58,7 @@ def test_active_keystroke_with_special_key():
 
 # region update tests
 
-    # check that update does nothing when there is no pose and no active key
+# check that update does nothing when there is no pose and no active key
 def test_no_update_when_no_pose_detected():
     with patch("app.input_controller.Controller") as mock_keyboard:
         controller = InputController()
@@ -67,7 +70,7 @@ def test_no_update_when_no_pose_detected():
         mock_keyboard.return_value.press.assert_not_called()
         mock_keyboard.return_value.release.assert_not_called()
 
-    # check that pose with no bound key does not press or release anything
+# check that pose with no bound key does not press or release anything
 def test_no_update_when_pose_with_no_active_key_detected():
     with patch("app.input_controller.Controller") as mock_keyboard:
         controller = InputController()
@@ -89,7 +92,7 @@ def test_no_update_when_pose_with_no_active_key_detected():
         mock_keyboard.return_value.release.assert_not_called()
 
 
-    # check that update correctly presses a new key when there is no active key
+# check that update correctly presses a new key when there is no active key
 def test_correct_update_when_key_press_after_no_active_key():
     with patch("app.input_controller.Controller") as mock_keyboard:
         controller = InputController()
@@ -110,7 +113,7 @@ def test_correct_update_when_key_press_after_no_active_key():
         mock_keyboard.return_value.press.assert_called_once_with("w")
         mock_keyboard.return_value.release.assert_not_called()
 
-    # check that update correctly presses a new key when there is an active key and releases the previous key
+# check that update correctly presses a new key when there is an active key and releases the previous key
 def test_correct_update_when_key_press_after_existing_active_key():
     with patch("app.input_controller.Controller") as mock_keyboard:
         controller = InputController()
@@ -144,7 +147,7 @@ def test_correct_update_when_key_press_after_existing_active_key():
         mock_keyboard.return_value.release.assert_called_once_with("w")
         mock_keyboard.return_value.press.assert_called_with("a")
 
-    # check that update correctly releases the active key when no pose is inputted
+# check that update correctly releases the active key when no pose is inputted
 def test_correct_update_when_no_key_after_existing_active_key():
     with patch("app.input_controller.Controller") as mock_keyboard:
         controller = InputController()
@@ -171,7 +174,7 @@ def test_correct_update_when_no_key_after_existing_active_key():
 
 
 
-    # check that update correctly does nothing when the new key is the same as current active key
+# check that update correctly does nothing when the new key is the same as current active key
 def test_no_update_when_new_key_same_as_active_key():
     with patch("app.input_controller.Controller") as mock_keyboard:
         controller = InputController()
@@ -198,7 +201,7 @@ def test_no_update_when_new_key_same_as_active_key():
 
 # region release_all test
 
-    # check that release_all successfully releases keys
+# check that release_all successfully releases keys
 def test_correctly_release_all_with_active_pose():
     with patch("app.input_controller.Controller") as mock_keyboard:
         controller = InputController()
@@ -221,7 +224,7 @@ def test_correctly_release_all_with_active_pose():
         # check that active key is released
         mock_keyboard.return_value.release.assert_called_once_with("w")
 
-    # check that release_all does not release keys with no active key
+# check that release_all does not release keys with no active key
 def test_correctly_release_all_with_no_active_pose():
     with patch("app.input_controller.Controller") as mock_keyboard:
         controller = InputController()
