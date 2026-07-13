@@ -17,7 +17,8 @@ function DashboardPage() {
 
   // two views for patient profile "grid" (default) and "list" 
   const [profileView, setProfileView] = useState("grid");
-  const [searchTerm, setSearchTerm] = useState("");
+
+  // add patient modal 
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Retrieve the previously saved patients from backend on page load
@@ -81,56 +82,58 @@ function DashboardPage() {
       </div>
 
       <div className={styles.dashboardBody}>
-        {patients.length === 0 ? (
-            <div className={styles.emptyState}>No patients yet.</div>
-          ) : profileView === "grid" ? (
-            <div className={styles.gridView}>
+        {profileView === "grid" ? (
+          <div className={styles.gridView}>
+            {patients.map((patient) => (
+              <div
+                key={patient.name}
+                className={styles.card}
+                onClick={() => navigate(`/patient/${encodeURIComponent(patient.name)}`)}
+              >
+                <div className={styles.avatarFrame}>
+                  {patient.photoUrl ? (
+                    <img src={patient.photoUrl} alt={patient.name} />
+                  ) : (
+                    <span>{patient.name.charAt(0)}</span>
+                  )}
+                </div>
+                <p className={styles.patientName}>{patient.name}</p>
+                <p className={styles.patientType}>{patient.type}</p>
+              </div>
+            ))}
+
+            {/* Onboard new patient card to prompt clinician to add patient to dashboard */}
+            <div className={styles.addCard} onClick={() => setIsModalOpen(true)}>
+              <img className={styles.addIconGroup} src={addPersonIcn} alt="add patient" />
+              <span className={styles.addCardText}>Onboard New Patient</span>
+            </div>
+          </div>
+        ) : (
+          <table className={styles.listView}>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Rehabilitation Type</th>
+              </tr>
+            </thead>
+            <tbody>
               {patients.map((patient) => (
-                <div
+                <tr
                   key={patient.name}
-                  className={styles.card}
                   onClick={() => navigate(`/patient/${encodeURIComponent(patient.name)}`)}
                 >
-                  <div className={styles.avatarFrame}>
-                    {patient.photoUrl ? (
-                      <img src={patient.photoUrl} alt={patient.name} />
-                    ) : (
-                      <span>{patient.name.charAt(0)}</span>
-                    )}
-                  </div>
-                  <p className={styles.patientName}>{patient.name}</p>
-                  <p className={styles.patientType}>{patient.type}</p>
-                </div>
+                  <td>{patient.name}</td>
+                  <td>{patient.type}</td>
+                </tr>
               ))}
 
-              <div className={styles.addCard} onClick={() => setIsModalOpen(true)}>
-                <img className={styles.addIconGroup} src={addPersonIcn} alt="" />
-                <span className={styles.addCardText}>Onboard New Patient</span>
-              </div>
-            </div>
-          ) : (
-            // otherwise if in list view table like style with two columns
-            // name and rehabilitation type with each row being a new patient
-            <table className={styles.listView}>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Rehabilitation Type</th>
-                </tr>
-              </thead>
-              <tbody>
-                {patients.map((patient) => (
-                  <tr
-                    key={patient.name}
-                    onClick={() => navigate(`/patient/${encodeURIComponent(patient.name)}`)}
-                  >
-                    <td>{patient.name}</td>
-                    <td>{patient.type}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+              {/* Onboard new patient card to prompt clinician to add patient to dashboard */}
+              <tr className={styles.addRow} onClick={() => setIsModalOpen(true)}>
+                <td colSpan={2}>+ Onboard New Patient</td>
+              </tr>
+            </tbody>
+          </table>
+        )}
       </div>
 
       <div className={styles.dashboardFooter}>
