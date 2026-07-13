@@ -20,6 +20,10 @@ function WelcomePage() {
           <Link to="/session" className={styles.secondaryBtn}>
             Launch Session
           </Link>
+
+          <Link to="/dashboard" className={styles.secondaryBtn}>
+            Go to Dashboard
+          </Link>
         </div>
         <img
           className={styles.heroImg}

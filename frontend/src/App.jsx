@@ -3,6 +3,7 @@ import WelcomePage from './components/WelcomePage';
 import CalibrationPage from './components/CalibrationPage';
 import LaunchSessionPage from "./components/LaunchSessionPage";
 import SettingsPage from "./components/SettingsPage";
+import DashboardPage from "./components/DashboardPage";
 
 function App() {
   return (
@@ -11,6 +12,7 @@ function App() {
         <Route path="/calibration" element={<CalibrationPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/session" element={<LaunchSessionPage />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
       </Routes>
   );
 }
