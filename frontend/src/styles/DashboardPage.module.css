@@ -1,0 +1,132 @@
+.dashboardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6rem 2.5rem 1rem;
+}
+
+.dashboardHeader h1 {
+  font-size: 2rem;
+  margin: 0;
+}
+
+.dashboardViews {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.viewIconBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d7dbe3;
+  border-radius: 8px;
+  background: #fff;
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
+}
+
+.viewIcon {
+  width: 40px;
+  height: 40px;
+}
+
+.viewIcon:hover {
+  border: 1px solid #000000;
+}
+
+.dashboardBody {
+  padding: 1rem 2.5rem 6rem;
+}
+
+/* PATIENT LIST GRID VIEW */
+.gridView {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1.5rem;
+}
+
+/* profile cards */
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: #e6edf1;
+  border-radius: 10px;
+  padding: 1.5rem 1rem;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+  width: 200px;
+  height: 230px;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+}
+
+/* TO DO: add style for profile pic, name, type */
+
+.addCard {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  border: 2px dashed #adcee1;
+  border-radius: 10px;
+  display: flex;
+  cursor: pointer;
+  width: 14.5vw;
+  height: 30.5vh;
+}
+
+.addCard:hover,
+.addRow:hover {
+  background: #e5f0f2;
+  cursor: pointer;
+}
+
+.addIconGroup {
+  display: flex;
+  align-items: center;
+  width: 100px;
+}
+
+.addCardText {
+  color: #6E6E6E;
+  font-weight: 300;
+}
+
+/* PATIENT LIST ROW VIEW  */
+.listView {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.listTitle {
+  text-align: left;
+  padding: 0.75rem 1rem;
+  border-bottom: 2px solid #adcee1;
+
+}
+
+/* TO DO: cell styling  */
+
+.addRow {
+  color: #6E6E6E;
+  border: 2px dashed #adcee1;
+}
+
+.dashboardFooter {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 2.5rem;
+}
+
+.backBtn {
+  width: 40px;
+  cursor: pointer;
+}
+
+/* mobile responsiveness */
