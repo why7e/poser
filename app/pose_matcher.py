@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import json
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 
@@ -41,7 +41,7 @@ from .landmarks import (
 )
 
 #: This is to be updated on all BREAKING CHANGES which affect the on-disk schema
-LIBRARY_VERSION = 2
+LIBRARY_VERSION = 3
 
 #: Smallest bone length (in landmark units) we trust to define a direction;
 #: shorter than this and the unit vector is dominated by noise, so we skip it.
@@ -145,8 +145,8 @@ class SavedPose:
     keystroke: str | None = None
     enabled: bool = True
     image: str | None = None  # Base64 image or image filename
-    landmarks: tuple[Landmark, ...] = ()
-    world_landmarks: tuple[WorldLandmark, ...] = ()
+    landmarks: dict[int, Landmark] = field(default_factory=dict)
+    world_landmarks: dict[int, WorldLandmark] = field(default_factory=dict)
 
     # None means use all body landmarks.
     selected_landmarks: tuple[int, ...] | None = None
@@ -166,13 +166,32 @@ class SavedPose:
         tolerance_deg: float | None = None,
         min_match_ratio: float | None = None,
     ) -> "SavedPose":
+        selected = _normalise_selected_landmarks(selected_landmarks)
+
+        # None means use and store every available landmark.
+        if selected is None:
+            selected_indexes = tuple(range(len(result.landmarks)))
+        else:
+            selected_indexes = selected
+
+        landmarks = {
+            index: result.landmarks[index]
+            for index in selected_indexes
+            if index < len(result.landmarks)
+        }
+
+        world_landmarks = {
+            index: result.world_landmarks[index]
+            for index in selected_indexes
+            if index < len(result.world_landmarks)
+        }
         return cls(
             name=name,
             image=image,
             keystroke=keystroke,
-            landmarks=tuple(result.landmarks),
-            world_landmarks=tuple(result.world_landmarks),
-            selected_landmarks=_normalise_selected_landmarks(selected_landmarks),
+            landmarks=landmarks,
+            world_landmarks=world_landmarks,
+            selected_landmarks=selected,
             tolerance_deg=tolerance_deg,
             min_match_ratio=min_match_ratio,
         )
@@ -181,8 +200,20 @@ class SavedPose:
         data: dict = {
             "name": self.name,
             "enabled": self.enabled,
-            "landmarks": [_landmark_to_dict(lm) for lm in self.landmarks],
-            "world_landmarks": [_landmark_to_dict(lm) for lm in self.world_landmarks],
+            "landmarks": [
+                {
+                    "index": index,
+                    **_landmark_to_dict(landmark),
+                }
+                for index, landmark in self.landmarks.items()
+            ],
+            "world_landmarks": [
+                {
+                    "index": index,
+                    **_landmark_to_dict(landmark),
+                }
+                for index, landmark in self.world_landmarks.items()
+            ],
         }
         # Only persist optional fields when set, keeping the JSON clean.
         if self.keystroke is not None:
@@ -200,15 +231,26 @@ class SavedPose:
     @classmethod
     def from_dict(cls, data: dict) -> "SavedPose":
         selected_landmarks = data.get("selected_landmarks")
+        landmarks: dict[int, Landmark] = {}
+
+        for item in data.get("landmarks", ()):
+            landmark_data = dict(item)
+            index = int(landmark_data.pop("index"))
+            landmarks[index] = Landmark(**landmark_data)
+        world_landmarks: dict[int, WorldLandmark] = {}
+
+        for item in data.get("world_landmarks", ()):
+            landmark_data = dict(item)
+            index = int(landmark_data.pop("index"))
+            world_landmarks[index] = WorldLandmark(**landmark_data)
+
         return cls(
             name=data["name"],
             enabled=data.get("enabled", True),
             image=data.get("image"),
             keystroke=data.get("keystroke"),
-            landmarks=tuple(Landmark(**d) for d in data.get("landmarks", ())),
-            world_landmarks=tuple(
-                WorldLandmark(**d) for d in data.get("world_landmarks", ())
-            ),
+            landmarks=landmarks,
+            world_landmarks=world_landmarks,
             selected_landmarks=(
                 _normalise_selected_landmarks(selected_landmarks)
                 if selected_landmarks is not None
@@ -550,7 +592,7 @@ class PoseMatcher:
         )
 
     def _resolve_space(self, saved: SavedPose, result: PoseResult) -> tuple[
-        tuple[Landmark | WorldLandmark, ...],
+        dict[int, Landmark | WorldLandmark],
         tuple[Landmark | WorldLandmark, ...],
     ]:
         """
@@ -587,7 +629,7 @@ class PoseMatcher:
 
     def _bone_directions(
         self,
-        points: tuple[Landmark | WorldLandmark, ...],
+        points: dict[int, Landmark | WorldLandmark]|tuple[Landmark | WorldLandmark, ...],
         connections: Iterable[tuple[int, int]],
     ) -> dict[tuple[int, int], tuple[float, float, float]]:
         """
@@ -601,19 +643,28 @@ class PoseMatcher:
             return directions
 
         for start_index, end_index in connections:
-            if start_index >= len(points) or end_index >= len(points):
-                continue
+            if isinstance(points, dict):
+                start = points.get(start_index)
+                end = points.get(end_index)
 
-            start, end = points[start_index], points[end_index]
+                if start is None or end is None:
+                    continue
+            else:
+                if start_index >= len(points) or end_index >= len(points):
+                    continue
+                start, end = points[start_index], points[end_index]
             if (
                 start.visibility < cfg.min_visibility
                 or end.visibility < cfg.min_visibility
             ):
                 continue
+
             dx = end.x - start.x
             dy = end.y - start.y
             dz = end.z - start.z
+
             length = math.sqrt(dx * dx + dy * dy + dz * dz)
+
             if length < _MIN_BONE_LENGTH:
                 continue
             directions[(start_index, end_index)] = (
