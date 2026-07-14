@@ -6,6 +6,7 @@ from unittest.mock import patch
 # NOTE: comments in CAPITAL LETTERS describe the frame state being simulated
 # (e.g. pose detected, no pose, active key from previous frame). 
 
+# HELPER function to create a MatchResult object for testing
 def _make_match_result(keystroke, name="test_pose"):
     return MatchResult(
         name=name,
