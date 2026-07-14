@@ -86,7 +86,7 @@ def test_no_update_when_no_pose_detected():
 def test_no_update_when_pose_with_no_active_key_detected():
     with patch("app.input_controller.Controller") as mock_keyboard:
         controller = InputController()
-        pose = _make_match_result("w")
+        pose = _make_match_result(None)
 
         # POSE FOUND ON NEW FRAME, AND NO CURRENT POSE
         controller.update(pose)
@@ -114,7 +114,7 @@ def test_correct_update_when_key_press_after_existing_active_key():
     with patch("app.input_controller.Controller") as mock_keyboard:
         controller = InputController()
         pose = _make_match_result("w")
-        pose = _make_match_result("a", name="test_pose_2")
+        pose_2 = _make_match_result("a", name="test_pose_2")
 
         # POSE FOUND ON NEW FRAME, AND NO CURRENT POSE
         controller.update(pose)
