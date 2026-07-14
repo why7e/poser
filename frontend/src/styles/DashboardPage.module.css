@@ -111,7 +111,10 @@
 
 }
 
-/* TO DO: cell styling  */
+/* TO DO: row and cell styling  */
+.listCell{
+  padding: 0.5rem 0.5rem;
+}
 
 .addRow {
   color: #6E6E6E;
