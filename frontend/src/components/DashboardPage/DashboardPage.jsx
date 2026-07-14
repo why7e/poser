@@ -3,15 +3,15 @@ import { useNavigate } from "react-router-dom";
 import { BACKEND_PORT } from "../../constants.jsx";
 import Header from '../Header.jsx';
 import AddPatientModal from "./AddPatientModal/AddPatientModal.jsx";
-import styles from '../styles/DashboardPage.module.css';
-import listViewIcn from '../assets/list-view.png';
-import listViewSelectedIcn from '../assets/list-view-selected.png';
-import gridViewIcn from '../assets/grid-view.png';
-import gridViewSelectedIcn from '../assets/grid-view-selected.png';
-import backBtn from '../assets/back-icon.png';
-import searchIcn from '../assets/search-icon.png';
-import addPersonIcn from '../assets/add-person-icon.png';
-import moreActionsIcn from '../assets/more-actions-icon.png';
+import styles from '../../styles/DashboardPage.module.css';
+import listViewIcn from '../../assets/list-view.png';
+import listViewSelectedIcn from '../../assets/list-view-selected.png';
+import gridViewIcn from '../../assets/grid-view.png';
+import gridViewSelectedIcn from '../../assets/grid-view-selected.png';
+import backBtn from '../../assets/back-icon.png';
+import searchIcn from '../../assets/search-icon.png';
+import addPersonIcn from '../../assets/add-person-icon.png';
+import moreActionsIcn from '../../assets/more-actions-icon.png';
 
 function DashboardPage() {
   const navigate = useNavigate();
@@ -35,6 +35,7 @@ function DashboardPage() {
         const data = await res.json();
         setPatients(
           data.patients.map((p) => ({
+            // full name
             name: p.name,
             // date of birth 
             birthDate: p.birthDate,
@@ -47,15 +48,43 @@ function DashboardPage() {
           })),
         );
       } catch (err) {
-        console.error("Failed to load pose list:", err);
+        console.error("Failed to load patient list:", err);
       }
     };
     loadPatients();
   }, []);
 
-  // Handling Patient Details 
+  // Handling Patients in Patient List 
   // Add Patient 
-  
+  const handleAddPatient = async (newPatient) => {
+    try {
+      const res = await fetch(`http://localhost:${BACKEND_PORT}/patients`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(newPatient),
+      });
+      if (!res.ok) throw new Error("Failed to add patients");
+      const data = await res.json();
+
+      // update patient list with new patient 
+      setPatients((prev) => [
+        ...prev,
+        {
+          name: data.patient.name,
+          birthDate: data.patient.birthDate,
+          type: data.patient.type,
+          mrn: data.patient.mrn,
+          photoUrl: data.patient.photoUrl || null,
+        },
+      ]);
+      setIsAddModalOpen(false);
+    } catch (err) {
+      console.error("Failed to add patient:", err);
+    }
+  };
+
   // Delete Patient 
 
   // Edit Patient
@@ -127,7 +156,7 @@ function DashboardPage() {
               <img
                 className={styles.addIconGroup}
                 src={addPersonIcn}
-                alt="add patient"
+                alt="add a new patient"
               />
               <span className={styles.addCardText}>
                 Onboard New Patient
@@ -184,14 +213,16 @@ function DashboardPage() {
         />
         {/* add info icon */}
       </div>
-
+      
+      {/* Add Patient Modal */}
       {isAddModalOpen && (
         <AddPatientModal
           onClose={() => setIsAddModalOpen(false)}
           onAdd={handleAddPatient}
         />
       )}
-
+      
+      {/* Edit Patient Modal */}
       {isEditModalOpen && (
         <EditPatientModal
           onClose={() => setIsEditModalOpen(false)}
@@ -199,6 +230,7 @@ function DashboardPage() {
         />
       )}
 
+      {/* Delete Patient Modal */}
       {isDeleteModalOpen && (
         <DeletePatientModal
           onClose={() => setIsDeleteModalOpen(false)}
