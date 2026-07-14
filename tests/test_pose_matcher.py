@@ -11,18 +11,6 @@ def _make_pose_result(landmarks):
         landmarks=landmarks,
     )
 
-# HELPER function to create a MatchResult object for testing
-def _make_match_result(keystroke, name="test_pose"):
-    return MatchResult(
-        name=name,
-        keystroke=keystroke,
-        matched=True,
-        score=1.0,
-        mean_error_deg=0.0,
-        max_error_deg=0.0,
-        compared=10,
-    )
-
 # region _angle_between tests
 
 def test_angle_between():
