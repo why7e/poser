@@ -6,6 +6,17 @@ from unittest.mock import patch
 # NOTE: comments in CAPITAL LETTERS describe the frame state being simulated
 # (e.g. pose detected, no pose, active key from previous frame). 
 
+def _make_match_result(keystroke, name="test_pose"):
+    return MatchResult(
+        name=name,
+        keystroke=keystroke,
+        matched=True,
+        score=1.0,
+        mean_error_deg=0.0,
+        max_error_deg=0.0,
+        compared=10,
+    )
+
 # region _parse_key tests
 
 # check that _parse_key correctly converts single characters to respective key inputs
@@ -74,15 +85,7 @@ def test_no_update_when_no_pose_detected():
 def test_no_update_when_pose_with_no_active_key_detected():
     with patch("app.input_controller.Controller") as mock_keyboard:
         controller = InputController()
-        pose = MatchResult(
-            name="test_pose",
-            keystroke=None,
-            matched=True,
-            score=1.0,
-            mean_error_deg=0.0,
-            max_error_deg=0.0,
-            compared=10,
-        )
+        pose = _make_match_result("w")
 
         # POSE FOUND ON NEW FRAME, AND NO CURRENT POSE
         controller.update(pose)
@@ -96,15 +99,7 @@ def test_no_update_when_pose_with_no_active_key_detected():
 def test_correct_update_when_key_press_after_no_active_key():
     with patch("app.input_controller.Controller") as mock_keyboard:
         controller = InputController()
-        pose = MatchResult(
-            name="test_pose",
-            keystroke="w",
-            matched=True,
-            score=1.0,
-            mean_error_deg=0.0,
-            max_error_deg=0.0,
-            compared=10,
-        )
+        pose = _make_match_result("w")
 
         # POSE FOUND ON NEW FRAME, AND NO CURRENT POSE
         controller.update(pose)
@@ -117,24 +112,8 @@ def test_correct_update_when_key_press_after_no_active_key():
 def test_correct_update_when_key_press_after_existing_active_key():
     with patch("app.input_controller.Controller") as mock_keyboard:
         controller = InputController()
-        pose = MatchResult(
-            name="test_pose",
-            keystroke="w",
-            matched=True,
-            score=1.0,
-            mean_error_deg=0.0,
-            max_error_deg=0.0,
-            compared=10,
-        )
-        pose_2 = MatchResult(
-            name="test_pose_2",
-            keystroke="a",
-            matched=True,
-            score=1.0,
-            mean_error_deg=0.0,
-            max_error_deg=0.0,
-            compared=10,
-        )
+        pose = _make_match_result("w")
+        pose = _make_match_result("a", name="test_pose_2")
 
         # POSE FOUND ON NEW FRAME, AND NO CURRENT POSE
         controller.update(pose)
@@ -151,15 +130,7 @@ def test_correct_update_when_key_press_after_existing_active_key():
 def test_correct_update_when_no_key_after_existing_active_key():
     with patch("app.input_controller.Controller") as mock_keyboard:
         controller = InputController()
-        pose = MatchResult(
-            name="test_pose",
-            keystroke="w",
-            matched=True,
-            score=1.0,
-            mean_error_deg=0.0,
-            max_error_deg=0.0,
-            compared=10,
-        )
+        pose = _make_match_result("w")
 
         # POSE FOUND ON NEW FRAME, AND NO CURRENT POSE
         controller.update(pose)
@@ -178,15 +149,7 @@ def test_correct_update_when_no_key_after_existing_active_key():
 def test_no_update_when_new_key_same_as_active_key():
     with patch("app.input_controller.Controller") as mock_keyboard:
         controller = InputController()
-        pose = MatchResult(
-            name="test_pose",
-            keystroke="w",
-            matched=True,
-            score=1.0,
-            mean_error_deg=0.0,
-            max_error_deg=0.0,
-            compared=10,
-        )
+        pose = _make_match_result("w")
 
         # POSE FOUND ON NEW FRAME, AND NO CURRENT POSE
         controller.update(pose)
@@ -205,15 +168,7 @@ def test_no_update_when_new_key_same_as_active_key():
 def test_correctly_release_all_with_active_pose():
     with patch("app.input_controller.Controller") as mock_keyboard:
         controller = InputController()
-        pose = MatchResult(
-            name="test_pose",
-            keystroke="w",
-            matched=True,
-            score=1.0,
-            mean_error_deg=0.0,
-            max_error_deg=0.0,
-            compared=10,
-        )
+        pose = _make_match_result("w")
 
         # POSE FOUND ON NEW FRAME, AND NO CURRENT POSE
         controller.update(pose)
