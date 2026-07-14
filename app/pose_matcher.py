@@ -77,6 +77,47 @@ class IncompatibleLibraryError(ValueError):
         )
 
 
+def _normalise_selected_landmarks(
+    selected_landmarks: Iterable[int | PoseLandmark] | None,
+) -> tuple[int, ...] | None:
+    """
+    Validate and normalise selected landmark indexes.
+    None means that all landmarks should be used.
+    """
+    if selected_landmarks is None:
+        return None
+
+    selected = tuple(dict.fromkeys(int(landmark) for landmark in selected_landmarks))
+
+    if not selected:
+        raise ValueError("At least one landmark must be selected.")
+
+    valid_indexes = {int(landmark) for landmark in PoseLandmark}
+    invalid = [index for index in selected if index not in valid_indexes]
+
+    if invalid:
+        raise ValueError(
+            f"Invalid landmark indexes: {invalid}. "
+            f"Expected values between 0 and {len(PoseLandmark) - 1}."
+        )
+
+    # Matching uses bone directions, so at least one connected pair is required.
+    selected_set = set(selected)
+    usable_connections = [
+        (start, end)
+        for start, end in DEFAULT_MATCH_CONNECTIONS
+        if start in selected_set and end in selected_set
+    ]
+
+    if not usable_connections:
+        raise ValueError(
+            "The selected landmarks do not form any connected bones. "
+            "Select at least two directly connected joints."
+        )
+
+    return selected
+
+
 @dataclass(slots=True)
 class SavedPose:
     """
@@ -93,7 +134,7 @@ class SavedPose:
             "up", "left", "shift", "ctrl") for special keys. ``None`` leaves the
             pose unbound.
             For reference if confused: https://speedsheet.io/s/pynput#FvcD
-            
+
         landmarks: Image-space keypoints.
         world_landmarks: Metric world-space keypoints.
         tolerance_deg: Angular tolerance for pose to be matched.
@@ -103,9 +144,13 @@ class SavedPose:
     name: str
     keystroke: str | None = None
     enabled: bool = True
-    image: str | None = None      # Base64 image or image filename
+    image: str | None = None  # Base64 image or image filename
     landmarks: tuple[Landmark, ...] = ()
     world_landmarks: tuple[WorldLandmark, ...] = ()
+
+    # None means use all body landmarks.
+    selected_landmarks: tuple[int, ...] | None = None
+
     tolerance_deg: float | None = None
     min_match_ratio: float | None = None
 
@@ -117,6 +162,7 @@ class SavedPose:
         *,
         image: str | None = None,
         keystroke: str | None = None,
+        selected_landmarks: Iterable[int | PoseLandmark] | None = None,
         tolerance_deg: float | None = None,
         min_match_ratio: float | None = None,
     ) -> "SavedPose":
@@ -126,6 +172,7 @@ class SavedPose:
             keystroke=keystroke,
             landmarks=tuple(result.landmarks),
             world_landmarks=tuple(result.world_landmarks),
+            selected_landmarks=_normalise_selected_landmarks(selected_landmarks),
             tolerance_deg=tolerance_deg,
             min_match_ratio=min_match_ratio,
         )
@@ -146,10 +193,13 @@ class SavedPose:
             data["min_match_ratio"] = self.min_match_ratio
         if self.image is not None:
             data["image"] = self.image
+        if self.selected_landmarks is not None:
+            data["selected_landmarks"] = list(self.selected_landmarks)
         return data
 
     @classmethod
     def from_dict(cls, data: dict) -> "SavedPose":
+        selected_landmarks = data.get("selected_landmarks")
         return cls(
             name=data["name"],
             enabled=data.get("enabled", True),
@@ -158,6 +208,11 @@ class SavedPose:
             landmarks=tuple(Landmark(**d) for d in data.get("landmarks", ())),
             world_landmarks=tuple(
                 WorldLandmark(**d) for d in data.get("world_landmarks", ())
+            ),
+            selected_landmarks=(
+                _normalise_selected_landmarks(selected_landmarks)
+                if selected_landmarks is not None
+                else None
             ),
             tolerance_deg=data.get("tolerance_deg"),
             min_match_ratio=data.get("min_match_ratio"),
@@ -234,9 +289,7 @@ class PoseMatcher:
     ) -> None:
         self._config = config or MatcherConfig()
         self._connections: tuple[tuple[int, int], ...] = (
-            tuple(connections)
-            if connections is not None
-            else DEFAULT_MATCH_CONNECTIONS
+            tuple(connections) if connections is not None else DEFAULT_MATCH_CONNECTIONS
         )
         self._poses: dict[str, SavedPose] = {}
 
@@ -265,6 +318,7 @@ class PoseMatcher:
         *,
         image: str | None = None,
         keystroke: str | None = None,
+        selected_landmarks: Iterable[int | PoseLandmark] | None = None,
         tolerance_deg: float | None = None,
         min_match_ratio: float | None = None,
         overwrite: bool = False,
@@ -288,13 +342,14 @@ class PoseMatcher:
             result,
             image=image,
             keystroke=keystroke,
+            selected_landmarks=selected_landmarks,
             tolerance_deg=tolerance_deg,
             min_match_ratio=min_match_ratio,
         )
         self._poses[name] = pose
         return pose
 
-    def get_pose(self, name:str) -> SavedPose:
+    def get_pose(self, name: str) -> SavedPose:
         """
         Gets info on an existing pose, useful for the frontend to show what has
         currently been set
@@ -303,13 +358,14 @@ class PoseMatcher:
             raise ValueError(f"Pose with name {name!r} does not exist.")
         return self._poses[name]
 
-    
     def edit_pose(
-            self,
-            name:str,
-            tolerance_deg: float | None = None,
-            min_match_ratio: float | None = None
-        ) -> SavedPose:
+        self,
+        name: str,
+        tolerance_deg: float | None = None,
+        min_match_ratio: float | None = None,
+        selected_landmarks: Iterable[int | PoseLandmark] | None = None,
+        update_selected_landmarks: bool = False,
+    ) -> SavedPose:
         """
         Edit the details of an existing pose, using the unique name of the pose.
         This does not change the pose itself, but related parameters.
@@ -319,11 +375,15 @@ class PoseMatcher:
         _validate_overrides(tolerance_deg, min_match_ratio)
         if name not in self._poses:
             raise ValueError(f"Pose with name {name!r} does not exist.")
+
         pose = self._poses[name]
+
         if tolerance_deg is not None:
             pose.tolerance_deg = tolerance_deg
         if min_match_ratio is not None:
             pose.min_match_ratio = min_match_ratio
+        if update_selected_landmarks:
+            pose.selected_landmarks = _normalise_selected_landmarks(selected_landmarks)
         return pose
 
     def rename_pose(self, old_name: str, new_name: str) -> SavedPose:
@@ -400,8 +460,7 @@ class PoseMatcher:
             raise IncompatibleLibraryError(version)
 
         loaded = {
-            data["name"]: SavedPose.from_dict(data)
-            for data in payload.get("poses", ())
+            data["name"]: SavedPose.from_dict(data) for data in payload.get("poses", ())
         }
         if replace:
             self._poses = loaded
@@ -440,7 +499,11 @@ class PoseMatcher:
 
     def _evaluate(self, saved: SavedPose, result: PoseResult) -> MatchResult:
         cfg = self._config
-        tolerance = saved.tolerance_deg if saved.tolerance_deg is not None else cfg.tolerance_deg
+        tolerance = (
+            saved.tolerance_deg
+            if saved.tolerance_deg is not None
+            else cfg.tolerance_deg
+        )
         ratio = (
             saved.min_match_ratio
             if saved.min_match_ratio is not None
@@ -448,20 +511,33 @@ class PoseMatcher:
         )
 
         saved_pts, live_pts = self._resolve_space(saved, result)
-        saved_dirs = self._bone_directions(saved_pts)
-        live_dirs = self._bone_directions(live_pts)
+        connections = self._connections_for_pose(saved)
+
+        saved_dirs = self._bone_directions(saved_pts, connections)
+        live_dirs = self._bone_directions(live_pts, connections)
 
         shared = saved_dirs.keys() & live_dirs.keys()
         if not shared:
             return MatchResult(saved.name, saved.keystroke, False, 0.0, 180.0, 180.0, 0)
 
         errors = [
-            _angle_between(saved_dirs[bone], live_dirs[bone]) for bone in shared
+            _angle_between(saved_dirs[connection], live_dirs[connection])
+            for connection in shared
         ]
         compared = len(errors)
         within = sum(1 for e in errors if e <= tolerance)
         score = within / compared
-        matched = compared >= cfg.min_connections and score >= ratio
+
+        # A pose using only a few selected bones should not be forced to meet
+        # the global minimum connection count.
+
+        available_connections = len(connections)
+        required_connections = min(
+            cfg.min_connections,
+            available_connections,
+        )
+
+        matched = compared >= required_connections and score >= ratio
 
         return MatchResult(
             name=saved.name,
@@ -473,9 +549,7 @@ class PoseMatcher:
             compared=compared,
         )
 
-    def _resolve_space(
-        self, saved: SavedPose, result: PoseResult
-    ) -> tuple[
+    def _resolve_space(self, saved: SavedPose, result: PoseResult) -> tuple[
         tuple[Landmark | WorldLandmark, ...],
         tuple[Landmark | WorldLandmark, ...],
     ]:
@@ -491,8 +565,30 @@ class PoseMatcher:
             return saved.world_landmarks, result.world_landmarks
         return saved.landmarks, result.landmarks
 
+    def _connections_for_pose(
+        self,
+        pose: SavedPose,
+    ) -> tuple[tuple[int, int], ...]:
+        """
+        Return only connections whose two endpoints were selected.
+
+        If no selection was stored, use all configured matching connections.
+        """
+        if pose.selected_landmarks is None:
+            return self._connections
+
+        selected = set(pose.selected_landmarks)
+
+        return tuple(
+            (start, end)
+            for start, end in self._connections
+            if start in selected and end in selected
+        )
+
     def _bone_directions(
-        self, points: tuple[Landmark | WorldLandmark, ...]
+        self,
+        points: tuple[Landmark | WorldLandmark, ...],
+        connections: Iterable[tuple[int, int]],
     ) -> dict[tuple[int, int], tuple[float, float, float]]:
         """
         Unit direction vector of each usable bone, keyed by its connection.
@@ -504,8 +600,11 @@ class PoseMatcher:
         if not points:
             return directions
 
-        for a, b in self._connections:
-            start, end = points[a], points[b]
+        for start_index, end_index in connections:
+            if start_index >= len(points) or end_index >= len(points):
+                continue
+
+            start, end = points[start_index], points[end_index]
             if (
                 start.visibility < cfg.min_visibility
                 or end.visibility < cfg.min_visibility
@@ -517,7 +616,11 @@ class PoseMatcher:
             length = math.sqrt(dx * dx + dy * dy + dz * dz)
             if length < _MIN_BONE_LENGTH:
                 continue
-            directions[(a, b)] = (dx / length, dy / length, dz / length)
+            directions[(start_index, end_index)] = (
+                dx / length,
+                dy / length,
+                dz / length,
+            )
         return directions
 
 
