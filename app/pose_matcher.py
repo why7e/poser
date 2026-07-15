@@ -425,7 +425,12 @@ class PoseMatcher:
         if min_match_ratio is not None:
             pose.min_match_ratio = min_match_ratio
         if update_selected_landmarks:
-            pose.selected_landmarks = _normalise_selected_landmarks(selected_landmarks)
+            normalised = _normalise_selected_landmarks(selected_landmarks)
+            if normalised != pose.selected_landmarks:
+                raise ValueError(
+                    "Changing landmark selection requires recalibration. "
+                    "Please record the pose again."
+                )
         return pose
 
     def rename_pose(self, old_name: str, new_name: str) -> SavedPose:
@@ -562,11 +567,14 @@ class PoseMatcher:
         if not shared:
             return MatchResult(saved.name, saved.keystroke, False, 0.0, 180.0, 180.0, 0)
 
+        # Computes the angular error for every selected bone
         errors = [
             _angle_between(saved_dirs[connection], live_dirs[connection])
             for connection in shared
         ]
         compared = len(errors)
+
+        # Compare each error against tolerance_deg
         within = sum(1 for e in errors if e <= tolerance)
         score = within / compared
 
@@ -616,10 +624,10 @@ class PoseMatcher:
 
         If no selection was stored, use all configured matching connections.
         """
-        if pose.selected_landmarks is None:
-            return self._connections
-
-        selected = set(pose.selected_landmarks)
+        if pose.selected_landmarks is not None:
+            selected = set(pose.selected_landmarks)
+        else:
+            selected = set(pose.landmarks)
 
         return tuple(
             (start, end)

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import styles from "../styles/CalibrationPage.module.css";
 import Header from "./Header.jsx";
@@ -16,6 +16,25 @@ import timer5Icon from "../assets/5secsTimerIcon.png";
 import timer10Icon from "../assets/10secsTimerIcon.png";
 import completedRecordingIcon from "../assets/completedRecordingIcon.png";
 import savePosesIcon from "../assets/savePosesIcon.png";
+
+function GroupCheckbox({ checked, indeterminate, onChange }) {
+  const checkboxRef = useRef(null);
+
+  useEffect(() => {
+    if (checkboxRef.current) {
+      checkboxRef.current.indeterminate = indeterminate;
+    }
+  }, [indeterminate]);
+
+  return (
+    <input
+      ref={checkboxRef}
+      type="checkbox"
+      checked={checked}
+      onChange={onChange}
+    />
+  );
+}
 
 function CalibrationPage() {
   const navigate = useNavigate();
@@ -89,6 +108,11 @@ function CalibrationPage() {
       return;
     }
 
+    if (selectedLandmarks !== null && selectedLandmarks.length < 1) {
+      setMessage("Please select at least two connected joints or select all.");
+      return;
+    }
+
     try {
       setRecording(true);
       if (seconds > 0) {
@@ -111,6 +135,7 @@ function CalibrationPage() {
             overwrite: true,
             tolerance_deg: TOLERANCE_DEGREE,
             min_match_ratio: MIN_MATCH_RATIO,
+            selected_landmarks: selectedLandmarks,
           }),
         },
       );
@@ -147,26 +172,157 @@ function CalibrationPage() {
         throw new Error(data.error || `Server error: ${response.status}`);
       }
       setMessage("Pose saved successfully!");
-      navigate(`/settings?pose=${encodeURIComponent(poseName.trim())}`);
+      // navigate(`/settings?pose=${encodeURIComponent(poseName.trim())}`);
+      navigate(`/`);
     } catch (err) {
       console.error("Failed to save poses:", err);
       setMessage(err.message);
     }
   };
 
-  const quitApp = async () => {
-    try {
-      const response = await fetch(`http://localhost:${BACKEND_PORT}/quit`, {
-        method: "POST",
-      });
+  //////// Individual landmark selection implementation /////////////
 
-      if (!response.ok) {
-        throw new Error("Server returned an error.");
-      }
-    } catch (err) {
-      console.error("Failed to quit application:", err);
-    }
+  // A list of dropdowns for display
+  const landmarkGroups = [
+    { id: "left_upper", label: "Left Upper Limb" },
+    { id: "right_upper", label: "Right Upper Limb" },
+    { id: "left_lower", label: "Left Lower Limb" },
+    { id: "right_lower", label: "Right Lower Limb" },
+  ];
+
+  // Returns all landmarks belonging to one group
+  const getGroupLandmarks = (groupId) => {
+    return landmarks.filter((landmark) => landmark.group === groupId);
   };
+
+  // Determine whether the group checkbox should appear checked
+  const isGroupSelected = (groupId) => {
+    // If full body is checked (selectedLandmarks=null)
+    // -> All group checkboxes appear checked
+    if (selectedLandmarks === null) {
+      return true;
+    }
+
+    const groupIds = getGroupLandmarks(groupId).map((landmark) => landmark.id);
+    // If all landmarks within a group are checked -> Check group checkbox
+    return (
+      groupIds.length > 0 &&
+      groupIds.every((id) => selectedLandmarks.includes(id))
+    );
+  };
+
+  // Determine whether the group checkbox should appear indeterminate
+  const isGroupPartiallySelected = (groupId) => {
+    if (selectedLandmarks === null) {
+      return false;
+    }
+
+    const groupIds = getGroupLandmarks(groupId).map((landmark) => landmark.id);
+
+    // Determine the total number of checked boxes within the group
+    const selectedCount = groupIds.filter((id) =>
+      selectedLandmarks.includes(id),
+    ).length;
+
+    // Appear indeterminate if the number of checked boxes is < total and > 0
+    return selectedCount > 0 && selectedCount < groupIds.length;
+  };
+
+  // Runs when the user clicks the group checkbox
+  const handleGroupChange = (groupId) => {
+    // Get a list of all the landmark ids within the group
+    const groupIds = getGroupLandmarks(groupId).map((landmark) => landmark.id);
+
+    setSelectedLandmarks((current) => {
+      // If full body is selected
+      if (current === null) {
+        // Convert null into all landmark ids
+        // Then remove every ID belongs to the selected group
+        const allIds = landmarks.map((landmark) => landmark.id);
+        return allIds.filter((id) => !groupIds.includes(id));
+      }
+      // Check if every ID in this group are already checked
+      const groupFullySelected = groupIds.every((id) => current.includes(id));
+
+      // Deselect the whole group if already fully selected
+      if (groupFullySelected) {
+        return current.filter((id) => !groupIds.includes(id));
+      }
+      // Add the entire group for none selected and partly selected case
+      // Set automatically removes duplicates
+      return [...new Set([...current, ...groupIds])];
+    });
+  };
+
+  // Add landmark ID when a checkbox is checked and vice versa
+  // Add all landmarks if selectedLandmarks is null ie. select all
+  function handleLandmarkChange(landmarkId) {
+    setSelectedLandmarks((current) => {
+      // If originally fully selected- add all IDs and remove the one that is clicked
+      if (current === null) {
+        return landmarks
+          .map((landmark) => landmark.id)
+          .filter((id) => id !== landmarkId);
+      }
+
+      // If already selected, remove the check
+      if (current.includes(landmarkId)) {
+        return current.filter((id) => id !== landmarkId);
+      }
+
+      // Append the checkedID if not selected
+      return [...current, landmarkId];
+    });
+  }
+
+  const [landmarks, setLandmarks] = useState([]);
+  // Contain landmark IDs for custom landmark selection
+  // null -> select all landmarks and [] for no landmarks selected
+  const [selectedLandmarks, setSelectedLandmarks] = useState(null);
+
+  // Fetches the available landmarks from the backend when the page loads
+  useEffect(() => {
+    async function fetchLandmarks() {
+      try {
+        const response = await fetch(
+          `http://localhost:${BACKEND_PORT}/landmarks`,
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to load joints.");
+        }
+
+        const data = await response.json();
+        setLandmarks(data.landmarks);
+      } catch (error) {
+        console.error("Failed to load landmarks:", error);
+      }
+    }
+
+    fetchLandmarks();
+  }, []);
+
+  function handleSelectAllChange(event) {
+    if (event.target.checked) {
+      setSelectedLandmarks(null);
+    } else {
+      setSelectedLandmarks([]);
+    }
+  }
+
+  // const quitApp = async () => {
+  //   try {
+  //     const response = await fetch(`http://localhost:${BACKEND_PORT}/quit`, {
+  //       method: "POST",
+  //     });
+
+  //     if (!response.ok) {
+  //       throw new Error("Server returned an error.");
+  //     }
+  //   } catch (err) {
+  //     console.error("Failed to quit application:", err);
+  //   }
+  // };
   return (
     <>
       {!videoFullScreen && <Header />}
@@ -244,7 +400,7 @@ function CalibrationPage() {
                       onClick={() => {
                         setDetectedKey("");
                         setDetectingKey(true);
-                        setMessage("Press any key...");
+                        setMessage("Press anys key...");
                       }}
                       disabled={recording}
                     >
@@ -254,8 +410,82 @@ function CalibrationPage() {
                           ? `Detected Key: ${detectedKey}`
                           : "Click To Start Detecting Key"}
                     </button>
+                    <section className={styles.jointSelection}>
+                      <p className={styles.stepTitle}>
+                        3. Select joints to track
+                      </p>
+                      <p className={styles.jointDescription}>
+                        Select connected joints that should be used when
+                        matching this pose.
+                      </p>
+                      <label
+                        className={`${styles.jointCheckbox} ${styles.selectAllCheckbox}`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedLandmarks === null}
+                          onChange={handleSelectAllChange}
+                        />
+                        <span>Full Body</span>
+                      </label>
+
+                      <div className={styles.jointGroups}>
+                        {landmarkGroups.map((group) => {
+                          const groupLandmarks = getGroupLandmarks(group.id);
+
+                          return (
+                            <details
+                              key={group.id}
+                              className={styles.jointDropdown}
+                            >
+                              <summary className={styles.jointDropdownSummary}>
+                                <label
+                                  className={styles.groupCheckbox}
+                                  // Doesn't open and close the dropdown when clicked
+                                  onClick={(event) => event.stopPropagation()}
+                                >
+                                  <GroupCheckbox
+                                    checked={isGroupSelected(group.id)}
+                                    indeterminate={isGroupPartiallySelected(
+                                      group.id,
+                                    )}
+                                    onChange={() => handleGroupChange(group.id)}
+                                  />
+
+                                  <span>{group.label}</span>
+                                </label>
+
+                                <span className={styles.dropdownArrow}>⌄</span>
+                              </summary>
+
+                              <div className={styles.jointCheckboxGrid}>
+                                {groupLandmarks.map((landmark) => (
+                                  <label
+                                    key={landmark.id}
+                                    className={styles.jointCheckbox}
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={
+                                        selectedLandmarks === null ||
+                                        selectedLandmarks.includes(landmark.id)
+                                      }
+                                      onChange={() =>
+                                        handleLandmarkChange(landmark.id)
+                                      }
+                                    />
+
+                                    <span>{landmark.label}</span>
+                                  </label>
+                                ))}
+                              </div>
+                            </details>
+                          );
+                        })}
+                      </div>
+                    </section>
                     <p className={styles.stepTitle}>
-                      3. Choose a timer to capture target pose
+                      4. Choose a timer to capture target pose
                     </p>
                     <div className={styles.poseMenu}>
                       <button className={styles.targetBtn}>Target Pose</button>
@@ -340,12 +570,12 @@ function CalibrationPage() {
                       </button>
                     </>
                   )}
-                  <button
+                  {/* <button
                     className={`${styles.btn} ${styles.quit}`}
                     onClick={quitApp}
                   >
                     ⏻ Quit
-                  </button>
+                  </button> */}
                 </div>
               </div>
             </div>
