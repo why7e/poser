@@ -1,8 +1,8 @@
-import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
-import { BACKEND_PORT } from "../../constants.jsx";
+import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { BACKEND_PORT } from '../../constants.jsx';
 import Header from '../Header.jsx';
-import AddPatientModal from "./AddPatientModal/AddPatientModal.jsx";
+import AddPatientModal from './AddPatientModal/AddPatientModal.jsx';
 import styles from '../../styles/DashboardPage.module.css';
 import listViewIcn from '../../assets/list-view.png';
 import listViewSelectedIcn from '../../assets/list-view-selected.png';
@@ -17,7 +17,7 @@ function DashboardPage() {
   const navigate = useNavigate();
   const [patients, setPatients] = useState([]);
   // two views for patient profile "grid" (default) and "list" 
-  const [profileView, setProfileView] = useState("grid");
+  const [profileView, setProfileView] = useState('grid');
   // add patient modal 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   // edit patient modal 
@@ -31,24 +31,22 @@ function DashboardPage() {
     const loadPatients = async () => {
       try {
         const res = await fetch(`http://localhost:${BACKEND_PORT}/patients`);
-        if (!res.ok) throw new Error("Failed to load patients");
+        if (!res.ok) throw new Error('Failed to load patients');
         const data = await res.json();
         setPatients(
           data.patients.map((p) => ({
-            // full name
-            name: p.name,
+            firstName: p.firstName,
+            lastName: p.lastName,
             // date of birth 
             birthDate: p.birthDate,
             // type of rehabilitation 
             type: p.type,
             // medical record number 
             mrn: p.mrn,
-            // profile picture
-            photoUrl: p.photoUrl || null,
           })),
         );
       } catch (err) {
-        console.error("Failed to load patient list:", err);
+        console.error('Failed to load patient list:', err);
       }
     };
     loadPatients();
@@ -59,13 +57,13 @@ function DashboardPage() {
   const handleAddPatient = async (newPatient) => {
     try {
       const res = await fetch(`http://localhost:${BACKEND_PORT}/patients`, {
-        method: "POST",
+        method: 'POST',
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": 'application/json'
         },
         body: JSON.stringify(newPatient),
       });
-      if (!res.ok) throw new Error("Failed to add patients");
+      if (!res.ok) throw new Error('Failed to add patients');
       const data = await res.json();
 
       // update patient list with new patient 
@@ -81,7 +79,7 @@ function DashboardPage() {
       ]);
       setIsAddModalOpen(false);
     } catch (err) {
-      console.error("Failed to add patient:", err);
+      console.error('Failed to add patient:', err);
     }
   };
 
@@ -136,14 +134,10 @@ function DashboardPage() {
                 className={styles.card}
                 onClick={() => navigate(`/patient/${encodeURIComponent(patient.name)}`)}
               >
-                <div className={styles.avatarFrame}>
-                  {patient.photoUrl ? (
-                    <img src={patient.photoUrl} alt={patient.name} />
-                  ) : (
-                    <span>{patient.name.charAt(0)}</span>
-                  )}
+                <div className={styles.patientName}>
+                  <p>{patient.firstName}</p>
+                  <p>{patient.lastName}</p>
                 </div>
-                <p className={styles.patientName}>{patient.name}</p>
                 <p className={styles.patientType}>{patient.type}</p>
               </div>
             ))}
@@ -167,7 +161,8 @@ function DashboardPage() {
           <table className={styles.listView}>
             <thead>
               <tr>
-                <th className={styles.listTitle}>Name</th>
+                <th className={styles.listTitle}>First Name</th>
+                <th className={styles.listTitle}>Last Name</th>
                 <th className={styles.listTitle}>D.O.B</th>
                 <th className={styles.listTitle}>MRN</th>
                 <th className={styles.listTitle}>Rehabilitation Type</th>
@@ -180,7 +175,8 @@ function DashboardPage() {
                   key={patient.name}
                   onClick={() => navigate(`/patient/${encodeURIComponent(patient.name)}`)}
                 >
-                  <td className={styles.listCell}>{patient.name}</td>
+                  <td className={styles.listCell}>{patient.firstName}</td>
+                  <td className={styles.listCell}>{patient.lastName}</td>
                   <td className={styles.listCell}>{patient.birthDate}</td>
                   <td className={styles.listCell}>{patient.mrn}</td>
                   <td className={styles.listCell}>{patient.type}</td>
@@ -194,7 +190,7 @@ function DashboardPage() {
               >
                 <td 
                   className={styles.listCell}
-                  colSpan={4}
+                  colSpan={5}
                 >
                   + Onboard New Patient
                 </td>

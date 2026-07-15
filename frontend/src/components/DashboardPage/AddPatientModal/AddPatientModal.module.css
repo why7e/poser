@@ -59,10 +59,6 @@
   background-color: #F0F4F5;
 }
 
-.hiddenInput {
-  display: none;
-}
-
 .row {
   display: flex;
   gap: 1rem;
@@ -141,4 +137,14 @@
 .cancelBtn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.errorText {
+  font-size: 0.78rem;
+  color: #d64545;
+}
+
+.inputError {
+  border-color: #d64545;
+  background-color: #fdf0f0;
 }

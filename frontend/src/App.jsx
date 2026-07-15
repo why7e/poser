@@ -3,7 +3,7 @@ import WelcomePage from './components/WelcomePage';
 import CalibrationPage from './components/CalibrationPage';
 import LaunchSessionPage from "./components/LaunchSessionPage";
 import SettingsPage from "./components/SettingsPage";
-import DashboardPage from "./components/DashboardPage";
+import DashboardPage from "./components/DashboardPage/DashboardPage.jsx";
 
 function App() {
   return (
