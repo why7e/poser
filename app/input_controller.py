@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import math
+import time
+
 from pynput.keyboard import Controller, Key
 
+from .config import InputConfig
 from .pose_matcher import MatchResult
 
 def _parse_key(keystroke: str) -> str | Key | None:
@@ -17,15 +21,24 @@ class InputController:
     """
     Holds a single key down while a pose is matched, releases it when it isn't.
 
+    New presses are debounced: after a key is pressed, another press within
+    ``InputConfig.debounce_seconds`` is deferred until the window has elapsed.
+    Releases are never debounced, so keys can't get stuck.
+
     Call update() once per frame with the best MatchResult (or None).
     Call release_all() on shutdown to avoid stuck keys.
     """
-    def __init__(self) -> None:
+    def __init__(self, config: InputConfig | None = None) -> None:
+        self._config = config or InputConfig()
+
         # pynput controller that handles the actual keypress simulation
         self._keyboard = Controller()
 
         # The key currently being held down, or None if nothing is active
         self._active_key: str | Key | None = None
+
+        # Time of the last press
+        self._last_press_time: float = -math.inf
 
     @property
     def active_keystroke(self) -> str | None:
@@ -60,13 +73,20 @@ class InputController:
         # If the active key is not None, release it before pressing the new key
         if self._active_key is not None:
             self._keyboard.release(self._active_key)
+            self._active_key = None
 
-        # Set the new key as the active key
+        if new_key is None:
+            return
+
+        # Debounce: leave the key unpressed while the window is still open.
+        # update() runs every frame, so the press happens once it elapses.
+        now = time.monotonic()
+        if now - self._last_press_time < self._config.debounce_seconds:
+            return
+
         self._active_key = new_key
-
-        # If the new key is not None, press it
-        if new_key is not None:
-            self._keyboard.press(new_key)
+        self._last_press_time = now
+        self._keyboard.press(new_key)
 
     # Release all keys and reset the active key to None
     def release_all(self) -> None:

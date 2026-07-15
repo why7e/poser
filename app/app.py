@@ -31,7 +31,7 @@ def run(config: AppConfig | None = None) -> None:
     except FileNotFoundError:
         print(f"[{APP_NAME}] No pose library found, starting fresh.")
     renderer = SkeletonRenderer(config.render)
-    controller = InputController()
+    controller = InputController(config.input)
 
 
 
