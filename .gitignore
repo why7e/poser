@@ -12,3 +12,5 @@ models/*.part
 *dist
 poses.json
 *data
+
+build/
