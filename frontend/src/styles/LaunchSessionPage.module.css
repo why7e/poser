@@ -94,6 +94,30 @@
   letter-spacing: 0.02em;
 }
 
+.editBtn {
+  display: block;
+  width: fit-content;
+  margin: 0.15rem auto 0;
+  border: none;
+  border-radius: 8px;
+  background: #a0b2c5;
+  color: #ffffff;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.12);
+}
+
+.editBtn:hover:not(:disabled) {
+  background: #8fa3b8;
+}
+
+.editBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .pose input[type="checkbox"] {
   appearance: none;
   -webkit-appearance: none;

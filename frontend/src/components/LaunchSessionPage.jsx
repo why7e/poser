@@ -154,6 +154,19 @@ function LaunchSessionPage() {
                         <h3>{pose.name}</h3>
                         <p>KEY: {pose.keystroke ?? "—"}</p>
 
+                        <button
+                          type="button"
+                          className={styles.editBtn}
+                          onClick={() =>
+                            navigate(
+                              `/settings?pose=${encodeURIComponent(pose.name)}`,
+                            )
+                          }
+                          disabled={started}
+                        >
+                          Edit Exercise Mapping
+                        </button>
+
                         <input
                           className={
                             started && !pose.enabled
