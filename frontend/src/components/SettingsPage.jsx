@@ -6,6 +6,45 @@ import savePosesIcon from "../assets/savePosesIcon.png";
 import backIcon from "../assets/back-icon.png";
 import styles from "../styles/SettingsPage.module.css";
 
+const DETECTION_GROUPS = [
+  {
+    id: "left_upper",
+    label: "Upper Left Limb",
+    joints: [
+      { id: 11, label: "Left Shoulder" },
+      { id: 13, label: "Left Elbow" },
+      { id: 15, label: "Left Wrist" },
+    ],
+  },
+  {
+    id: "right_upper",
+    label: "Upper Right Limb",
+    joints: [
+      { id: 12, label: "Right Shoulder" },
+      { id: 14, label: "Right Elbow" },
+      { id: 16, label: "Right Wrist" },
+    ],
+  },
+  {
+    id: "left_lower",
+    label: "Lower Left Limb",
+    joints: [
+      { id: 23, label: "Left Hip" },
+      { id: 25, label: "Left Knee" },
+      { id: 27, label: "Left Ankle" },
+    ],
+  },
+  {
+    id: "right_lower",
+    label: "Lower Right Limb",
+    joints: [
+      { id: 24, label: "Right Hip" },
+      { id: 26, label: "Right Knee" },
+      { id: 28, label: "Right Ankle" },
+    ],
+  },
+];
+
 function SettingsPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -20,6 +59,8 @@ function SettingsPage() {
   const [message, setMessage] = useState("");
   const [detectingKey, setDetectingKey] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [selectedJoints, setSelectedJoints] = useState([]);
+  const [openGroups, setOpenGroups] = useState(() => new Set());
 
   async function loadPose(poseHint) {
     setLoading(true);
@@ -120,6 +161,45 @@ function SettingsPage() {
   const toleranceFill = `${(toleranceDeg / 45) * 100}%`;
   const ratioFill = `${((minMatchRatio - 0.5) / 0.5) * 100}%`;
 
+  function toggleGroupOpen(groupId) {
+    setOpenGroups((current) => {
+      const next = new Set(current);
+      if (next.has(groupId)) {
+        next.delete(groupId);
+      } else {
+        next.add(groupId);
+      }
+      return next;
+    });
+  }
+
+  function getGroupSelectedCount(group) {
+    return group.joints.filter((joint) => selectedJoints.includes(joint.id))
+      .length;
+  }
+
+  function isGroupFullySelected(group) {
+    return group.joints.every((joint) => selectedJoints.includes(joint.id));
+  }
+
+  function toggleJoint(jointId) {
+    setSelectedJoints((current) =>
+      current.includes(jointId)
+        ? current.filter((id) => id !== jointId)
+        : [...current, jointId],
+    );
+  }
+
+  function toggleGroupSelectAll(group) {
+    const jointIds = group.joints.map((joint) => joint.id);
+    setSelectedJoints((current) => {
+      if (jointIds.every((id) => current.includes(id))) {
+        return current.filter((id) => !jointIds.includes(id));
+      }
+      return [...new Set([...current, ...jointIds])];
+    });
+  }
+
   return (
     <div className={styles.page}>
       <Header variant="blue" />
@@ -188,6 +268,69 @@ function SettingsPage() {
           </div>
 
           <div className={styles.rightLower}>
+            <div className={`${styles.box} ${styles.detectionBox}`}>
+              <h2 className={styles.boxTitle}>Detection Area</h2>
+              <div className={styles.detectionGrid}>
+                {DETECTION_GROUPS.map((group) => {
+                  const selectedCount = getGroupSelectedCount(group);
+                  const isOpen = openGroups.has(group.id);
+
+                  return (
+                    <div
+                      key={group.id}
+                      className={`${styles.limbCard} ${
+                        isOpen ? styles.limbCardOpen : ""
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        className={styles.limbHeader}
+                        onClick={() => toggleGroupOpen(group.id)}
+                        disabled={!poseId}
+                        aria-expanded={isOpen}
+                      >
+                        <span className={styles.limbTitle}>
+                          {selectedCount}/{group.joints.length} {group.label}
+                        </span>
+                        <svg
+                          className={styles.limbArrow}
+                          viewBox="0 0 10 6"
+                          width="10"
+                          height="6"
+                          aria-hidden="true"
+                        >
+                          <path d="M0 0l5 6 5-6z" fill="currentColor" />
+                        </svg>
+                      </button>
+
+                      <div className={styles.limbOptions}>
+                        <label className={styles.jointOption}>
+                          <input
+                            type="checkbox"
+                            checked={isGroupFullySelected(group)}
+                            onChange={() => toggleGroupSelectAll(group)}
+                            disabled={!poseId}
+                          />
+                          <span>Select All</span>
+                        </label>
+                        {group.joints.map((joint) => (
+                          <label key={joint.id} className={styles.jointOption}>
+                            <input
+                              type="checkbox"
+                              checked={selectedJoints.includes(joint.id)}
+                              onChange={() => toggleJoint(joint.id)}
+                              disabled={!poseId}
+                            />
+                            <span>{joint.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className={styles.box}>
               <h2 className={styles.boxTitle}>Sensitivity Thresholds</h2>
 
