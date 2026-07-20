@@ -1,6 +1,16 @@
+import json
+
 import pytest
 
-from app.pose_matcher import PoseMatcher, MatchResult, SavedPose, _angle_between, _MIN_BONE_LENGTH
+from app.pose_matcher import (
+    PoseMatcher,
+    MatchResult,
+    SavedPose,
+    IncompatibleLibraryError,
+    LIBRARY_VERSION,
+    _angle_between,
+    _MIN_BONE_LENGTH,
+)
 from app.landmarks import Landmark, WorldLandmark, PoseResult
 from app.config import MatcherConfig
 
@@ -114,6 +124,14 @@ def test_bone_directions_do_not_calculate_with_landmarks_that_are_too_close():
     directions = matcher._bone_directions(points)
 
     assert (0, 1) not in directions
+
+# check that bone direction calculation returns an empty dict when given no points
+def test_bone_directions_returns_empty_dict_when_no_points():
+    matcher = PoseMatcher(connections=[(0, 1)])
+
+    directions = matcher._bone_directions(())
+
+    assert directions == {}
 # endregion
 
 # helper for tests that just need any valid, detected two-point pose
@@ -411,9 +429,96 @@ def test_match_returns_no_match_when_vectors_are_opposite():
     match_result = matcher.match(live_pose_result)
 
     assert match_result is None
+
+# check that evaluate reports no match when saved and live poses share no comparable bones
+def test_match_returns_no_match_when_no_shared_bones():
+    matcher = PoseMatcher(connections=[(0, 1)])
+
+    saved_points = (
+        Landmark(0.0, 0.0, 0.0, 1.0, 1.0),
+        Landmark(1.0, 0.0, 0.0, 1.0, 1.0),
+    )
+    target_pose_result = _make_pose_result(saved_points)
+    matcher.add_pose("test_pose", target_pose_result)
+
+    # same landmark count, but the bone's endpoint is now invisible, so no
+    # bones can be compared between saved and live
+    config = MatcherConfig()
+    below_min_visibility = config.min_visibility / 2
+    live_points = (
+        Landmark(0.0, 0.0, 0.0, 1.0, 1.0),
+        Landmark(1.0, 0.0, 0.0, below_min_visibility, 1.0),
+    )
+    live_pose_result = _make_pose_result(live_points)
+
+    ranked_results = matcher.rank(live_pose_result)
+
+    assert len(ranked_results) == 1
+    assert ranked_results[0].matched is False
+    assert ranked_results[0].compared == 0
+    assert ranked_results[0].score == 0.0
+    assert ranked_results[0].mean_error_deg == 180.0
+    assert ranked_results[0].max_error_deg == 180.0
+
+# check that world landmarks are used for matching when configured and available
+def test_match_uses_world_landmarks_when_configured():
+    config = MatcherConfig(use_world_landmarks=True)
+    matcher = PoseMatcher(config=config, connections=[(0, 1), (1, 2), (2, 3)])
+
+    # image-space landmarks are deliberately opposite directions, but
+    # world-space landmarks are identical, so a match confirms world space
+    # was actually used
+    image_points_a = (
+        Landmark(0.0, 0.0, 0.0, 1.0, 1.0),
+        Landmark(0.5, 0.5, 0.0, 1.0, 1.0),
+        Landmark(1.0, 1.0, 0.0, 1.0, 1.0),
+        Landmark(1.5, 1.5, 0.0, 1.0, 1.0),
+    )
+    image_points_b = (
+        Landmark(1.5, 1.5, 2.0, 1.0, 1.0),
+        Landmark(1.0, 1.0, 2.5, 1.0, 1.0),
+        Landmark(0.5, 0.5, 3.0, 1.0, 1.0),
+        Landmark(0.0, 0.0, 3.5, 1.0, 1.0),
+    )
+    world_points = (
+        WorldLandmark(0.0, 0.0, 0.0, 1.0, 1.0),
+        WorldLandmark(0.5, 0.5, 0.0, 1.0, 1.0),
+        WorldLandmark(1.0, 1.0, 0.0, 1.0, 1.0),
+        WorldLandmark(1.5, 1.5, 0.0, 1.0, 1.0),
+    )
+
+    target_pose_result = PoseResult(
+        timestamp_ms=0,
+        image_width=100,
+        image_height=100,
+        landmarks=image_points_a,
+        world_landmarks=world_points,
+    )
+    matcher.add_pose("test_pose", target_pose_result)
+
+    live_pose_result = PoseResult(
+        timestamp_ms=0,
+        image_width=100,
+        image_height=100,
+        landmarks=image_points_b,
+        world_landmarks=world_points,
+    )
+
+    match_result = matcher.match(live_pose_result)
+
+    assert match_result is not None
+    assert match_result.name == "test_pose"
+    assert match_result.matched is True
 # endregion
 
 # region rank tests
+
+# check that rank returns an empty list when the live pose has no detected body
+def test_rank_returns_empty_list_when_not_detected():
+    matcher = PoseMatcher(connections=[(0, 1)])
+    result = _make_pose_result(())
+
+    assert matcher.rank(result) == []
 
 # check that rank returns poses in the correct order based on similarity to the live pose
 def test_rank_outputs_correctly_ranked_poses():
@@ -475,3 +580,134 @@ def test_rank_does_not_return_disabled_poses():
     assert ranked_results[0].name == "enabled_pose"
 # endregion
 
+# region SavedPose to_dict / from_dict tests
+
+# check that optional fields are omitted from the dict when unset, keeping the JSON clean
+def test_saved_pose_to_dict_omits_unset_optional_fields():
+    pose = SavedPose(name="test_pose", landmarks=_detected_points())
+
+    data = pose.to_dict()
+
+    assert "keystroke" not in data
+    assert "tolerance_deg" not in data
+    assert "min_match_ratio" not in data
+    assert "image" not in data
+
+# check that optional fields are included in the dict when set
+def test_saved_pose_to_dict_includes_set_optional_fields():
+    pose = SavedPose(
+        name="test_pose",
+        keystroke="a",
+        image="some_image.png",
+        tolerance_deg=10.0,
+        min_match_ratio=0.5,
+        landmarks=_detected_points(),
+    )
+
+    data = pose.to_dict()
+
+    assert data["keystroke"] == "a"
+    assert data["image"] == "some_image.png"
+    assert data["tolerance_deg"] == 10.0
+    assert data["min_match_ratio"] == 0.5
+
+# check that a pose survives a to_dict / from_dict round trip unchanged
+def test_saved_pose_to_dict_from_dict_round_trip():
+    original = SavedPose(
+        name="test_pose",
+        keystroke="a",
+        enabled=False,
+        image="some_image.png",
+        tolerance_deg=10.0,
+        min_match_ratio=0.5,
+        landmarks=_detected_points(),
+    )
+
+    restored = SavedPose.from_dict(original.to_dict())
+
+    assert restored == original
+# endregion
+
+# region persistence (save / load) tests
+
+# check that save followed by load on a new matcher restores the saved poses
+def test_save_and_load_round_trip_restores_poses(tmp_path):
+    library_path = tmp_path / "poses.json"
+    matcher = PoseMatcher(connections=[(0, 1)])
+    result = _make_pose_result(_detected_points())
+    matcher.add_pose(
+        "test_pose",
+        result,
+        keystroke="a",
+        tolerance_deg=10.0,
+        min_match_ratio=0.5,
+    )
+
+    matcher.save(library_path)
+
+    reloaded = PoseMatcher(connections=[(0, 1)])
+    loaded_names = reloaded.load(library_path)
+
+    assert loaded_names == ("test_pose",)
+    restored = reloaded.get("test_pose")
+    assert restored.keystroke == "a"
+    assert restored.tolerance_deg == 10.0
+    assert restored.min_match_ratio == 0.5
+    assert restored.landmarks == _detected_points()
+
+# check that load(replace=True), the default, discards poses not present in the file
+def test_load_with_replace_true_discards_existing_poses(tmp_path):
+    library_path = tmp_path / "poses.json"
+    result = _make_pose_result(_detected_points())
+
+    saver = PoseMatcher(connections=[(0, 1)])
+    saver.add_pose("saved_pose", result)
+    saver.save(library_path)
+
+    matcher = PoseMatcher(connections=[(0, 1)])
+    matcher.add_pose("pre_existing_pose", result)
+
+    matcher.load(library_path)
+
+    assert "pre_existing_pose" not in matcher
+    assert "saved_pose" in matcher
+
+# check that load(replace=False) merges the file's poses into the existing library
+def test_load_with_replace_false_merges_poses(tmp_path):
+    library_path = tmp_path / "poses.json"
+    result = _make_pose_result(_detected_points())
+
+    saver = PoseMatcher(connections=[(0, 1)])
+    saver.add_pose("saved_pose", result)
+    saver.save(library_path)
+
+    matcher = PoseMatcher(connections=[(0, 1)])
+    matcher.add_pose("pre_existing_pose", result)
+
+    matcher.load(library_path, replace=False)
+
+    assert "pre_existing_pose" in matcher
+    assert "saved_pose" in matcher
+
+# check that loading a library file with a mismatched schema version raises
+def test_load_raises_incompatible_library_error_on_version_mismatch(tmp_path):
+    library_path = tmp_path / "poses.json"
+    library_path.write_text(json.dumps({"version": LIBRARY_VERSION + 1, "poses": []}))
+
+    matcher = PoseMatcher(connections=[(0, 1)])
+
+    with pytest.raises(IncompatibleLibraryError):
+        matcher.load(library_path)
+
+# check the hint given when the library file is older than this build understands
+def test_incompatible_library_error_hint_for_older_version():
+    error = IncompatibleLibraryError(LIBRARY_VERSION - 1)
+
+    assert "older" in error.hint
+
+# check the hint given when the library file is newer than this build understands
+def test_incompatible_library_error_hint_for_newer_version():
+    error = IncompatibleLibraryError(LIBRARY_VERSION + 1)
+
+    assert "newer" in error.hint
+# endregion
