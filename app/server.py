@@ -462,6 +462,7 @@ _LANDMARK_GROUPS = {
     PoseLandmark.RIGHT_FOOT_INDEX: "right_lower",
 }
 
+
 @app.get("/landmarks")
 def list_landmarks():
     return {
@@ -478,6 +479,14 @@ def list_landmarks():
             # Exclude hand finger landmarks
             and landmark not in _EXCLUDED_LANDMARKS
         ]
+    }
+
+
+@app.get("/exercises/exists")
+def exercise_exists(name: str):
+    exercise_name = name.strip()
+    return {
+        "exists": exercise_name in matcher.names,
     }
 
 
