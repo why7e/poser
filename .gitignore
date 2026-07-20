@@ -12,3 +12,8 @@ models/*.part
 *dist
 poses.json
 *data
+
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
