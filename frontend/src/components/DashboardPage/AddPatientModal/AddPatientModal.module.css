@@ -93,6 +93,83 @@
   background-color: white;
 }
 
+/* upload patient profile picture row */
+.photoField {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.photoRow {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.photoPreview,
+.photoPlaceholder {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  /* no border-radius = square */
+}
+
+.photoPreview {
+  object-fit: cover;
+  border: 1px solid #CDCBCB;
+}
+
+.photoPlaceholder {
+  background: #e5e9ef;
+  color: #9a9a9a;
+  font-size: 0.7rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.photoUploadActions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.photoInput {
+  /* visually hidden but accessible, label acts as the visible button */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+.photoUploadBtn {
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  background: #9cb3c7;
+  color: #fff;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.photoUploadBtn:hover {
+  background: #5667A8;
+}
+
+.photoRemoveBtn {
+  background: none;
+  border: none;
+  color: black;
+  font-size: 0.85rem;
+  cursor: pointer;
+  padding: 0;
+}
+
+.photoRemoveBtn:hover {
+  color: #d64545;
+}
+
 .modalFooter {
   display: flex;
   justify-content: space-between;
