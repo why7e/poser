@@ -324,6 +324,19 @@ input.fieldInput {
   height: 20px;
 }
 
+.playIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+.playIcon svg {
+  display: block;
+  width: 14px;
+  height: 16px;
+}
+
 /* Same back button as Launch Session page */
 .backBtn {
   display: inline-flex;

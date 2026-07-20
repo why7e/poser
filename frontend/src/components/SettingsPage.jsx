@@ -242,7 +242,12 @@ function SettingsPage() {
                 onClick={() => navigate("/calibration")}
                 disabled={!poseId}
               >
-                ↺ Redo Calibration
+                <span className={styles.playIcon} aria-hidden="true">
+                  <svg viewBox="0 0 12 14" width="14" height="16" fill="currentColor">
+                    <path d="M0 0v14l12-7z" />
+                  </svg>
+                </span>
+                Start Calibration
               </button>
               <button
                 type="button"
