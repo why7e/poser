@@ -466,13 +466,16 @@ class PoseMatcher:
             payload = json.load(f)
 
         version = payload.get("version")
-        if version != LIBRARY_VERSION:
+        if version not in SUPPORTED_LOAD_VERSIONS:
             raise IncompatibleLibraryError(version)
 
         loaded = {
             data["name"]: SavedPose.from_dict(data)
             for data in payload.get("poses", ())
         }
+        for pose in loaded.values():
+            if pose.start_pose is not None and pose.start_pose not in loaded:
+                pose.start_pose = None
         if replace:
             self._poses = loaded
         else:
@@ -523,7 +526,16 @@ class PoseMatcher:
 
         shared = saved_dirs.keys() & live_dirs.keys()
         if not shared:
-            return MatchResult(saved.name, saved.keystroke, False, 0.0, 180.0, 180.0, 0)
+            return MatchResult(
+                saved.name,
+                saved.keystroke,
+                False,
+                0.0,
+                180.0,
+                180.0,
+                0,
+                start_pose=saved.start_pose,
+            )
 
         errors = [
             _angle_between(saved_dirs[bone], live_dirs[bone]) for bone in shared
@@ -541,6 +553,7 @@ class PoseMatcher:
             mean_error_deg=sum(errors) / compared,
             max_error_deg=max(errors),
             compared=compared,
+            start_pose=saved.start_pose,
         )
 
     def _resolve_space(
