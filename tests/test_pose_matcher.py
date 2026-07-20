@@ -23,6 +23,14 @@ def _make_pose_result(landmarks):
         landmarks=landmarks,
     )
 
+
+# HELPER function for tests that just need any valid, detected two-point pose
+def _detected_points():
+    return (
+        Landmark(0.0, 0.0, 0.0, 1.0, 1.0),
+        Landmark(0.5, 0.5, 0.0, 1.0, 1.0),
+    )
+
 # region _angle_between tests
 
 def test_angle_between():
@@ -133,13 +141,6 @@ def test_bone_directions_returns_empty_dict_when_no_points():
 
     assert directions == {}
 # endregion
-
-# helper for tests that just need any valid, detected two-point pose
-def _detected_points():
-    return (
-        Landmark(0.0, 0.0, 0.0, 1.0, 1.0),
-        Landmark(0.5, 0.5, 0.0, 1.0, 1.0),
-    )
 
 # region add_pose tests
 

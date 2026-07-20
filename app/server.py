@@ -67,6 +67,7 @@ def _pose_settings(pose: SavedPose) -> dict:
         "keystroke": pose.keystroke,
         "tolerance_deg": tolerance,
         "min_match_ratio": ratio,
+        "enabled": pose.enabled,
         "image": pose.image,
     }
 
