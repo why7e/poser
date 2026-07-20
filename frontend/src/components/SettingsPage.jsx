@@ -173,6 +173,12 @@ function SettingsPage() {
 
           <div className={styles.calibrationSection}>
             <h2 className={styles.sectionTitle}>Current Calibration</h2>
+
+            <div className={styles.posePlaceholderBox} aria-label="Start pose not recorded">
+              <span>Not recorded</span>
+            </div>
+            <p className={styles.poseLabel}>Start Pose</p>
+
             {imageUrl ? (
               <img className={styles.poseImage} src={imageUrl} alt="Target pose" />
             ) : (
