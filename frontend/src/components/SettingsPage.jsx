@@ -55,6 +55,7 @@ function SettingsPage() {
   const [keystroke, setKeystroke] = useState("");
   const [toleranceDeg, setToleranceDeg] = useState(20);
   const [minMatchRatio, setMinMatchRatio] = useState(0.85);
+  const [holdDuration, setHoldDuration] = useState(5);
   const [imageUrl, setImageUrl] = useState("");
   const [message, setMessage] = useState("");
   const [detectingKey, setDetectingKey] = useState(false);
@@ -160,6 +161,7 @@ function SettingsPage() {
 
   const toleranceFill = `${(toleranceDeg / 45) * 100}%`;
   const ratioFill = `${((minMatchRatio - 0.5) / 0.5) * 100}%`;
+  const holdFill = `${((holdDuration - 1) / 9) * 100}%`;
 
   function toggleGroupOpen(groupId) {
     setOpenGroups((current) => {
@@ -254,9 +256,13 @@ function SettingsPage() {
           <div className={styles.calibrationSection}>
             <h2 className={styles.sectionTitle}>Current Calibration</h2>
 
-            <div className={styles.posePlaceholderBox} aria-label="Start pose not recorded">
-              <span>Not recorded</span>
-            </div>
+            {imageUrl ? (
+              <img className={styles.poseImage} src={imageUrl} alt="Start pose" />
+            ) : (
+              <div className={styles.posePlaceholderBox} aria-label="Start pose not recorded">
+                <span>Not recorded</span>
+              </div>
+            )}
             <p className={styles.poseLabel}>Start Pose</p>
 
             {imageUrl ? (
@@ -331,7 +337,7 @@ function SettingsPage() {
               </div>
             </div>
 
-            <div className={styles.box}>
+            <div className={`${styles.box} ${styles.sensitivityBox}`}>
               <h2 className={styles.boxTitle}>Sensitivity Thresholds</h2>
 
               <div className={styles.sliderBlock}>
@@ -373,6 +379,28 @@ function SettingsPage() {
                     <span>50%</span>
                     <span>{Math.round(minMatchRatio * 100)}%</span>
                     <span>100%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className={styles.sliderBlock}>
+                <div className={styles.sliderGroup}>
+                  <p className={styles.sliderLabel}>Hold Duration (Seconds)</p>
+                  <input
+                    className={styles.slider}
+                    type="range"
+                    min="1"
+                    max="10"
+                    step="1"
+                    value={holdDuration}
+                    onChange={(e) => setHoldDuration(Number(e.target.value))}
+                    disabled={!poseId}
+                    style={{ "--fill": holdFill }}
+                  />
+                  <div className={styles.sliderTicks}>
+                    <span>1</span>
+                    <span>{holdDuration}</span>
+                    <span>10</span>
                   </div>
                 </div>
               </div>
