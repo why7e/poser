@@ -1,14 +1,15 @@
 import pytest
 
 from app.landmarks import Landmark, PoseResult
-from app.pose_matcher import PoseMatcher
 from unittest.mock import patch
 
 from app import server
 
 @pytest.fixture(autouse=True)
-def clear_matcher():
+def reset_server_state():
     server.matcher.clear()
+    with patch.object(server.matcher, "save", return_value=None):
+        yield
 
 # HELPER function to create a PoseResult object for testing
 def _make_pose_result(landmarks):
@@ -174,3 +175,206 @@ def test_get_pose_settings_returns_404_for_nonexistent_pose(client):
 
     assert response.status_code == 404
     assert data["detail"] == f"Pose with name {name!r} does not exist."
+
+# check that /match returns no match when session is inactive
+def test_match_returns_no_match_when_session_inactive(client):
+    server.session_active = False
+
+    response = client.get("/match")
+    data = response.json()
+
+    assert response.status_code == 200
+    assert data["matched"] is False
+    assert data["name"] is None
+
+# check that /match returns no match when there is no latest result
+def test_match_returns_no_match_when_no_result(client):
+    server.session_active = True
+    server.latest_result = None
+
+    response = client.get("/match")
+    data = response.json()
+
+    assert response.status_code == 200
+    assert data["matched"] is False
+    assert data["name"] is None
+
+# check that /match returns no match when no pose matches the latest result
+def test_match_returns_no_match_when_no_pose_matches(client):
+    server.session_active = True
+    server.latest_result = _make_pose_result(_detected_points())
+
+    response = client.get("/match")
+    data = response.json()
+
+    assert response.status_code == 200
+    assert data["matched"] is False
+    assert data["name"] is None
+
+# check that /match returns a match when a pose matches the latest result
+def test_match_returns_match_when_pose_matches(client):
+    from app.pose_matcher import MatchResult
+
+    server.session_active = True
+    server.latest_result = _make_pose_result(_detected_points())
+
+    fake_match = MatchResult(
+        name="test_pose",
+        keystroke="w",
+        matched=True,
+        score=1.0,
+        mean_error_deg=0.0,
+        max_error_deg=0.0,
+        compared=3,
+    )
+
+    with patch.object(server.matcher, "match", return_value=fake_match):
+        response = client.get("/match")
+        data = response.json()
+
+    assert response.status_code == 200
+    assert data["matched"] is True
+    assert data["name"] == "test_pose"
+
+# check that /poses/save saves the pose library and returns the correct response
+def test_save_poses_saves_library(client):
+    from pathlib import Path
+
+    server.pending_pose_image = None
+
+    with patch.object(server.matcher, "save", return_value=Path("poses.json")) as mock_save:
+        response = client.post("/poses/save")
+        data = response.json()
+
+        mock_save.assert_called_once()
+
+    assert response.status_code == 200
+    assert data["message"] == "Pose library saved"
+    assert data["path"] == "poses.json"
+    assert "poses" in data
+
+# check that /poses/load loads the pose library and returns the correct response
+def test_load_poses_loads_library(client):
+    with patch.object(server.matcher, "load", return_value=("test_pose",)) as mock_load:
+        response = client.post("/poses/load")
+        data = response.json()
+
+        mock_load.assert_called_once()
+
+    assert response.status_code == 200
+    assert data["message"] == "Pose library loaded"
+    assert data["poses"] == ["test_pose"]
+
+# check that /poses/load returns an empty list when no pose library is found
+def test_load_poses_returns_empty_when_no_library(client):
+    with patch.object(server.matcher, "load", side_effect=FileNotFoundError):
+        response = client.post("/poses/load")
+        data = response.json()
+
+    assert response.status_code == 200
+    assert data["message"] == "No saved pose library found"
+    assert data["poses"] == []
+
+# check that /poses/{name} PATCH updates keystroke and tolerance settings without renaming
+def test_update_pose_settings_updates_without_rename(client):
+    result = _make_pose_result(_detected_points())
+    server.matcher.add_pose("test_pose", result, keystroke="w")
+
+    response = client.patch("/poses/test_pose", json={
+        "keystroke": "a",
+        "tolerance_deg": 20.0,
+        "min_match_ratio": 0.8,
+    })
+    data = response.json()
+
+    assert response.status_code == 200
+    assert data["keystroke"] == "a"
+    assert data["tolerance_deg"] == 20.0
+    assert data["min_match_ratio"] == 0.8
+    assert data["name"] == "test_pose"
+
+# check that /poses/{name} PATCH renames the pose when new_name is provided
+def test_update_pose_settings_renames_pose(client):
+    result = _make_pose_result(_detected_points())
+    server.matcher.add_pose("old_name", result, keystroke="w")
+
+    response = client.patch("/poses/old_name", json={
+        "new_name": "new_name",
+        "keystroke": "w",
+    })
+    data = response.json()
+
+    assert response.status_code == 200
+    assert data["name"] == "new_name"
+    assert server.matcher.get("new_name") is not None
+    assert server.matcher.get("old_name") is None
+
+# check that /poses/{name} PATCH returns 400 for an invalid tolerance_deg override
+def test_update_pose_settings_returns_400_for_invalid_tolerance(client):
+    result = _make_pose_result(_detected_points())
+    server.matcher.add_pose("test_pose", result, keystroke="w")
+
+    response = client.patch("/poses/test_pose", json={
+        "tolerance_deg": 91.0,
+    })
+    data = response.json()
+
+    assert response.status_code == 400
+    assert "detail" in data
+
+# check that /poses/{name} PATCH returns 400 for a nonexistent pose
+def test_update_pose_settings_returns_400_for_nonexistent_pose(client):
+    response = client.patch("/poses/nonexistent_pose", json={
+        "keystroke": "w",
+    })
+    data = response.json()
+
+    assert response.status_code == 400
+    assert "detail" in data
+
+# check that /poses/add returns 400 when no name is provided
+def test_add_pose_returns_400_when_no_name(client):
+    response = client.post("/poses/add", json={})
+    data = response.json()
+
+    assert response.status_code == 400
+    assert data["error"] == "Pose name is required"
+
+# check that /poses/add returns 400 when no pose is detected
+def test_add_pose_returns_400_when_no_pose_detected(client):
+    server.latest_result = None
+
+    response = client.post("/poses/add", json={"name": "test_pose"})
+    data = response.json()
+
+    assert response.status_code == 400
+    assert data["error"] == "No pose detected. Please stand in front of the camera."
+
+# check that /poses/add successfully adds a pose when a valid pose is detected
+def test_add_pose_successfully_adds_pose(client):
+    server.latest_result = _make_pose_result(_detected_points())
+    server.latest_frame = None  # no frame, skips image saving branch
+
+    response = client.post("/poses/add", json={
+        "name": "test_pose",
+        "keystroke": "w",
+    })
+    data = response.json()
+
+    assert response.status_code == 200
+    assert data["name"] == "test_pose"
+    assert data["keystroke"] == "w"
+    assert "test_pose" in server.matcher.names
+
+# check that /poses/add returns 400 when a pose with the same name already exists
+def test_add_pose_returns_400_on_duplicate_name(client):
+    result = _make_pose_result(_detected_points())
+    server.latest_result = result
+    server.latest_frame = None
+    server.matcher.add_pose("test_pose", result)
+
+    response = client.post("/poses/add", json={"name": "test_pose"})
+    data = response.json()
+
+    assert response.status_code == 400
+    assert "error" in data
