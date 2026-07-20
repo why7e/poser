@@ -1,14 +1,10 @@
-import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect, useMemo } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import styles from "../styles/CalibrationPage.module.css";
 import Header from "./Header.jsx";
 import VideoStream from "./VideoStream.jsx";
 import { toPynputKey } from "../utils/pynputKey.js";
-import {
-  BACKEND_PORT,
-  TOLERANCE_DEGREE,
-  MIN_MATCH_RATIO,
-} from "../constants.jsx";
+import { BACKEND_PORT } from "../constants.jsx";
 
 import captureNowIcon from "../assets/captureNowIcon.png";
 import timer3Icon from "../assets/3secsTimerIcon.png";
@@ -17,40 +13,67 @@ import timer10Icon from "../assets/10secsTimerIcon.png";
 import completedRecordingIcon from "../assets/completedRecordingIcon.png";
 import savePosesIcon from "../assets/savePosesIcon.png";
 
-function GroupCheckbox({ checked, indeterminate, onChange }) {
-  const checkboxRef = useRef(null);
-
-  useEffect(() => {
-    if (checkboxRef.current) {
-      checkboxRef.current.indeterminate = indeterminate;
-    }
-  }, [indeterminate]);
-
-  return (
-    <input
-      ref={checkboxRef}
-      type="checkbox"
-      checked={checked}
-      onChange={onChange}
-    />
-  );
-}
-
 function CalibrationPage() {
   const navigate = useNavigate();
-  const [poseName, setPoseName] = useState("");
+  const location = useLocation();
+  const exerciseConfig = location.state?.exerciseConfig;
+
+  const {
+    name: poseName = "",
+    keystroke: detectedKey = "",
+    toleranceDeg = 20,
+    minMatchRatio = 0.85,
+    selectedLandmarks = null,
+    recordStartPose = false,
+    recordTargetPose = true,
+    overwrite = false,
+  } = exerciseConfig || {};
+
   const [recording, setRecording] = useState(false);
-  const [recorded, setRecorded] = useState(false);
   const [message, setMessage] = useState("");
   const [streamError, setStreamError] = useState(false);
 
   const [countdownSeconds] = useState(5);
   const [countdown, setCountdown] = useState(null);
 
-  const [detectingKey, setDetectingKey] = useState(false);
-  const [detectedKey, setDetectedKey] = useState("");
-
   const [videoFullScreen, setVideoFullScreen] = useState(false);
+
+  const [currentPoseType, setCurrentPoseType] = useState(
+    recordStartPose ? "start" : "target",
+  );
+
+  const [recordedPoses, setRecordedPoses] = useState({
+    start: false,
+    target: false,
+  });
+
+  const requiredPoseTypes = useMemo(() => {
+    const poses = [];
+
+    if (recordStartPose) {
+      poses.push("start");
+    }
+
+    if (recordTargetPose) {
+      poses.push("target");
+    }
+
+    return poses;
+  }, [recordStartPose, recordTargetPose]);
+
+  const allRequiredPosesRecorded = requiredPoseTypes.every(
+    (poseType) => recordedPoses[poseType],
+  );
+
+  const currentPoseRecorded = recordedPoses[currentPoseType];
+  const currentPoseLabel =
+    currentPoseType === "start" ? "Start Pose" : "Target Pose";
+
+  useEffect(() => {
+    if (!exerciseConfig) {
+      navigate("/add-exercise", { replace: true });
+    }
+  }, [exerciseConfig, navigate]);
 
   const startCountdown = (seconds) => {
     return new Promise((resolve) => {
@@ -70,45 +93,34 @@ function CalibrationPage() {
     });
   };
 
-  // Key input listener, and covert key to pynput format before storing to state 'detectedKey'
-  useEffect(() => {
-    if (!detectingKey) return;
-
-    const handleKeyDown = (e) => {
-      if (e.target.tagName === "INPUT") return;
-
-      const pynputKey = toPynputKey(e);
-
-      if (!pynputKey) {
-        setMessage(`Unsupported key: ${e.key}`);
-        return;
-      }
-
-      setDetectedKey(pynputKey);
-      setDetectingKey(false);
-      setMessage(`Choose a timer`);
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [detectingKey]);
-
   // Function to record pose and add pose name, keystroke and default tolerance degree & min match ratio
   const recordPose = async (seconds = countdownSeconds) => {
+    if (!exerciseConfig) {
+      setMessage("Exercise configuration is missing.");
+      return;
+    }
+
     if (!poseName.trim()) {
-      setMessage("Please enter a pose name.");
+      setMessage("Exercise name is missing");
       return;
     }
 
     if (!detectedKey) {
-      setMessage("Please assign a key before recording pose.");
+      setMessage("Key binding is missing");
       return;
     }
 
-    if (selectedLandmarks !== null && selectedLandmarks.length < 1) {
+    if (!recordStartPose && !recordTargetPose) {
+      setMessage("No calibration pose was selected.");
+      return;
+    }
+
+    if (!requiredPoseTypes.includes(currentPoseType)) {
+      setMessage("This pose type was not selected for calibration.");
+      return;
+    }
+
+    if (selectedLandmarks !== null && selectedLandmarks.length < 2) {
       setMessage("Please select at least two connected joints or select all.");
       return;
     }
@@ -116,11 +128,13 @@ function CalibrationPage() {
     try {
       setRecording(true);
       if (seconds > 0) {
+        setMessage(`Prepare to record the ${currentPoseLabel.toLowerCase()}.`);
         await startCountdown(seconds);
       }
 
-      setMessage("Recording pose...");
+      setMessage(`Recording ${currentPoseLabel.toLowerCase()}...`);
 
+      // Update this part once backend is done
       const response = await fetch(
         `http://localhost:${BACKEND_PORT}/poses/add`,
         {
@@ -132,9 +146,10 @@ function CalibrationPage() {
           body: JSON.stringify({
             name: poseName.trim(),
             keystroke: detectedKey || null,
-            overwrite: true,
-            tolerance_deg: TOLERANCE_DEGREE,
-            min_match_ratio: MIN_MATCH_RATIO,
+            pose_type: currentPoseType,
+            overwrite,
+            tolerance_deg: toleranceDeg,
+            min_match_ratio: minMatchRatio,
             selected_landmarks: selectedLandmarks,
           }),
         },
@@ -145,8 +160,12 @@ function CalibrationPage() {
         throw new Error(data.error || `Server error: ${response.status}`);
       }
 
-      setMessage(`Pose "${data.name}" recorded successfully.`);
-      setRecorded(true);
+      setRecordedPoses((current) => ({
+        ...current,
+        [currentPoseType]: true,
+      }));
+
+      setMessage(`${currentPoseLabel} recorded successfully.`);
     } catch (err) {
       console.error("Failed to record pose:", err);
       setMessage(err.message);
@@ -156,194 +175,78 @@ function CalibrationPage() {
     }
   };
 
-  // Save poses to database
   const savePoses = async () => {
+    if (!allRequiredPosesRecorded) {
+      setMessage("Please record all selected poses before saving.");
+      return;
+    }
     try {
-      setMessage("Saving poses...");
+      setMessage("Saving exercise poses...");
       const response = await fetch(
         `http://localhost:${BACKEND_PORT}/poses/save`,
         {
           method: "POST",
         },
       );
-
       const data = await response.json();
       if (!response.ok) {
         throw new Error(data.error || `Server error: ${response.status}`);
       }
-      setMessage("Pose saved successfully!");
-      // navigate(`/settings?pose=${encodeURIComponent(poseName.trim())}`);
-      navigate(`/`);
-    } catch (err) {
-      console.error("Failed to save poses:", err);
-      setMessage(err.message);
+      setMessage("Exercise poses saved successfully.");
+      navigate("/");
+    } catch (error) {
+      setMessage(error.message);
     }
   };
 
-  //////// Individual landmark selection implementation /////////////
-
-  // A list of dropdowns for display
-  const landmarkGroups = [
-    { id: "left_upper", label: "Left Upper Limb" },
-    { id: "right_upper", label: "Right Upper Limb" },
-    { id: "left_lower", label: "Left Lower Limb" },
-    { id: "right_lower", label: "Right Lower Limb" },
-  ];
-
-  // Returns all landmarks belonging to one group
-  const getGroupLandmarks = (groupId) => {
-    return landmarks.filter((landmark) => landmark.group === groupId);
-  };
-
-  // Determine whether the group checkbox should appear checked
-  const isGroupSelected = (groupId) => {
-    // If full body is checked (selectedLandmarks=null)
-    // -> All group checkboxes appear checked
-    if (selectedLandmarks === null) {
-      return true;
-    }
-
-    const groupIds = getGroupLandmarks(groupId).map((landmark) => landmark.id);
-    // If all landmarks within a group are checked -> Check group checkbox
-    return (
-      groupIds.length > 0 &&
-      groupIds.every((id) => selectedLandmarks.includes(id))
+  const resetPose = (poseType) => {
+    setRecordedPoses((current) => ({
+      ...current,
+      [poseType]: false,
+    }));
+    setCurrentPoseType(poseType);
+    setCountdown(null);
+    setMessage(
+      `Record the ${poseType === "start" ? "start pose" : "target pose"} again.`,
     );
+    setStreamError(false);
   };
 
-  // Determine whether the group checkbox should appear indeterminate
-  const isGroupPartiallySelected = (groupId) => {
-    if (selectedLandmarks === null) {
-      return false;
-    }
-
-    const groupIds = getGroupLandmarks(groupId).map((landmark) => landmark.id);
-
-    // Determine the total number of checked boxes within the group
-    const selectedCount = groupIds.filter((id) =>
-      selectedLandmarks.includes(id),
-    ).length;
-
-    // Appear indeterminate if the number of checked boxes is < total and > 0
-    return selectedCount > 0 && selectedCount < groupIds.length;
+  const moveToTargetPose = () => {
+    setCurrentPoseType("target");
+    setMessage("Choose a timer to record the target pose.");
+    setCountdown(null);
+    setStreamError(false);
   };
 
-  // Runs when the user clicks the group checkbox
-  const handleGroupChange = (groupId) => {
-    // Get a list of all the landmark ids within the group
-    const groupIds = getGroupLandmarks(groupId).map((landmark) => landmark.id);
-
-    setSelectedLandmarks((current) => {
-      // If full body is selected
-      if (current === null) {
-        // Convert null into all landmark ids
-        // Then remove every ID belongs to the selected group
-        const allIds = landmarks.map((landmark) => landmark.id);
-        return allIds.filter((id) => !groupIds.includes(id));
-      }
-      // Check if every ID in this group are already checked
-      const groupFullySelected = groupIds.every((id) => current.includes(id));
-
-      // Deselect the whole group if already fully selected
-      if (groupFullySelected) {
-        return current.filter((id) => !groupIds.includes(id));
-      }
-      // Add the entire group for none selected and partly selected case
-      // Set automatically removes duplicates
-      return [...new Set([...current, ...groupIds])];
-    });
-  };
-
-  // Add landmark ID when a checkbox is checked and vice versa
-  // Add all landmarks if selectedLandmarks is null ie. select all
-  function handleLandmarkChange(landmarkId) {
-    setSelectedLandmarks((current) => {
-      // If originally fully selected- add all IDs and remove the one that is clicked
-      if (current === null) {
-        return landmarks
-          .map((landmark) => landmark.id)
-          .filter((id) => id !== landmarkId);
-      }
-
-      // If already selected, remove the check
-      if (current.includes(landmarkId)) {
-        return current.filter((id) => id !== landmarkId);
-      }
-
-      // Append the checkedID if not selected
-      return [...current, landmarkId];
-    });
-  }
-
-  const [landmarks, setLandmarks] = useState([]);
-  // Contain landmark IDs for custom landmark selection
-  // null -> select all landmarks and [] for no landmarks selected
-  const [selectedLandmarks, setSelectedLandmarks] = useState(null);
-
-  // Fetches the available landmarks from the backend when the page loads
-  useEffect(() => {
-    async function fetchLandmarks() {
-      try {
-        const response = await fetch(
-          `http://localhost:${BACKEND_PORT}/landmarks`,
-        );
-
-        if (!response.ok) {
-          throw new Error("Failed to load joints.");
-        }
-
-        const data = await response.json();
-        setLandmarks(data.landmarks);
-      } catch (error) {
-        console.error("Failed to load landmarks:", error);
-      }
-    }
-
-    fetchLandmarks();
-  }, []);
-
-  function handleSelectAllChange(event) {
-    if (event.target.checked) {
-      setSelectedLandmarks(null);
-    } else {
-      setSelectedLandmarks([]);
-    }
-  }
-
-  // const quitApp = async () => {
-  //   try {
-  //     const response = await fetch(`http://localhost:${BACKEND_PORT}/quit`, {
-  //       method: "POST",
-  //     });
-
-  //     if (!response.ok) {
-  //       throw new Error("Server returned an error.");
-  //     }
-  //   } catch (err) {
-  //     console.error("Failed to quit application:", err);
-  //   }
-  // };
   return (
     <>
       {!videoFullScreen && <Header />}
 
       <div className={videoFullScreen ? styles.mainFullScreen : styles.main}>
         {/* Display video stream when no poses are recorded yet */}
-        {!recorded && (
+        {!currentPoseRecorded && (
           <VideoStream
-            title="Record Target Pose"
+            title={`Record ${currentPoseLabel}`}
             showHeader={!videoFullScreen}
             headerContent={
               <div className={styles.statusBar}>
-                <p>{recording ? `Capturing in ${countdown}...` : ""}</p>
+                <p>
+                  {recording && countdown != null
+                    ? `Capturing in ${countdown}...`
+                    : message}
+                </p>
               </div>
             }
             onLoadFailed={() => {
-              setMessage("Load failed");
+              setMessage("Video stream failed to load");
               setStreamError(true);
             }}
             onFullScreenChange={setVideoFullScreen}
-            onReconnect={() => setStreamError(false)}
+            onReconnect={() => {
+              setStreamError(false);
+              setMessage("Video stream connected.");
+            }}
           >
             {/* Display countdown overlay when recording countdown starts */}
             {countdown !== null && (
@@ -355,228 +258,173 @@ function CalibrationPage() {
         {!videoFullScreen && (
           <>
             {/* Display completed page when a pose is recorded */}
-            {recorded && (
+            {currentPoseRecorded && (
               <div className={styles.completedDisplay}>
                 <img
                   className={styles.completedIcon}
                   src={completedRecordingIcon}
                   alt="Completed Recording Icon"
                 />
-                <p className={styles.completedText}>Recording Completed!</p>
+                <p className={styles.completedText}>
+                  {" "}
+                  {currentPoseLabel} Recording Completed!
+                </p>
               </div>
             )}
-            {/* Display sidebar content with status display for both recording and completed pages */}
             <div className={styles.sideBar}>
-              <div className={styles.sideBarContent}>
-                <button className={styles.status}>
-                  <p className={styles.message}>
-                    <span
-                      className={`${styles.dot} ${
-                        message === "Load failed"
-                          ? styles.redDot
-                          : styles.greenDot
-                      }`}
-                    >
-                      ●
-                    </span>
-                    {recording
-                      ? "Recording..."
-                      : message || "Record Target Pose"}
-                  </p>
-                </button>
-                {/* Display input fields and timer options at pre-recording stage */}
-                {!recorded && (
-                  <>
-                    <p className={styles.stepTitle}>1. Enter pose name</p>
-                    <input
-                      className={styles.input}
-                      value={poseName}
-                      onChange={(e) => setPoseName(e.target.value)}
-                      placeholder="Pose name"
-                    />
-                    <p className={styles.stepTitle}>2. Choose control key</p>
+              <p className={styles.stepTitle}>
+                {currentPoseRecorded
+                  ? `${currentPoseLabel} recorded successfully`
+                  : `Choose a timer to capture the ${currentPoseLabel.toLowerCase()}`}
+              </p>
+              <div className={styles.poseMenu}>
+                <div className={styles.poseTypeButtons}>
+                  {currentPoseType === "start" && !recordedPoses.start && (
                     <button
-                      className={styles.btn}
-                      onClick={() => {
-                        setDetectedKey("");
-                        setDetectingKey(true);
-                        setMessage("Press anys key...");
-                      }}
+                      type="button"
+                      className={styles.poseTypeBtn}
+                      onClick={() => setCurrentPoseType("start")}
                       disabled={recording}
                     >
-                      {detectingKey
-                        ? "Detecting..."
-                        : detectedKey
-                          ? `Detected Key: ${detectedKey}`
-                          : "Click To Start Detecting Key"}
+                      Start Pose
                     </button>
-                    <section className={styles.jointSelection}>
-                      <p className={styles.stepTitle}>
-                        3. Select joints to track
-                      </p>
-                      <p className={styles.jointDescription}>
-                        Select connected joints that should be used when
-                        matching this pose.
-                      </p>
-                      <label
-                        className={`${styles.jointCheckbox} ${styles.selectAllCheckbox}`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={selectedLandmarks === null}
-                          onChange={handleSelectAllChange}
-                        />
-                        <span>Full Body</span>
-                      </label>
+                  )}
 
-                      <div className={styles.jointGroups}>
-                        {landmarkGroups.map((group) => {
-                          const groupLandmarks = getGroupLandmarks(group.id);
+                  {currentPoseType === "target" && !recordedPoses.target && (
+                    <button
+                      type="button"
+                      className={styles.poseTypeBtn}
+                      onClick={() => setCurrentPoseType("target")}
+                      disabled={recording}
+                    >
+                      Target Pose
+                    </button>
+                  )}
+                </div>
+                {!currentPoseRecorded && (
+                  <div className={styles.timerMenuCard}>
+                    <button
+                      className={styles.timerMenuItem}
+                      onClick={() => recordPose(0)}
+                      disabled={recording || streamError}
+                    >
+                      <img
+                        className={styles.icon}
+                        src={captureNowIcon}
+                        alt="Capture Now Icon"
+                      />
+                      <span>Capture Now</span>
+                    </button>
+                    <button
+                      className={styles.timerMenuItem}
+                      onClick={() => recordPose(3)}
+                      disabled={recording || streamError}
+                    >
+                      <img
+                        className={styles.icon}
+                        src={timer3Icon}
+                        alt="3secs Timer Icon"
+                      />
+                      <span>Start 3s Timer</span>
+                    </button>
+                    <button
+                      className={`${styles.timerMenuItem} ${styles.active}`}
+                      onClick={() => recordPose(5)}
+                      disabled={recording || streamError}
+                    >
+                      <img
+                        className={styles.icon}
+                        src={timer5Icon}
+                        alt="5secsTimerIcon"
+                      />
 
-                          return (
-                            <details
-                              key={group.id}
-                              className={styles.jointDropdown}
-                            >
-                              <summary className={styles.jointDropdownSummary}>
-                                <label
-                                  className={styles.groupCheckbox}
-                                  // Doesn't open and close the dropdown when clicked
-                                  onClick={(event) => event.stopPropagation()}
-                                >
-                                  <GroupCheckbox
-                                    checked={isGroupSelected(group.id)}
-                                    indeterminate={isGroupPartiallySelected(
-                                      group.id,
-                                    )}
-                                    onChange={() => handleGroupChange(group.id)}
-                                  />
+                      <span>Start 5s Timer</span>
+                    </button>
 
-                                  <span>{group.label}</span>
-                                </label>
+                    <button
+                      className={styles.timerMenuItem}
+                      onClick={() => recordPose(10)}
+                      disabled={recording || streamError}
+                    >
+                      <img
+                        className={styles.icon}
+                        src={timer10Icon}
+                        alt="10secsTimerIcon"
+                      />
 
-                                <span className={styles.dropdownArrow}>⌄</span>
-                              </summary>
-
-                              <div className={styles.jointCheckboxGrid}>
-                                {groupLandmarks.map((landmark) => (
-                                  <label
-                                    key={landmark.id}
-                                    className={styles.jointCheckbox}
-                                  >
-                                    <input
-                                      type="checkbox"
-                                      checked={
-                                        selectedLandmarks === null ||
-                                        selectedLandmarks.includes(landmark.id)
-                                      }
-                                      onChange={() =>
-                                        handleLandmarkChange(landmark.id)
-                                      }
-                                    />
-
-                                    <span>{landmark.label}</span>
-                                  </label>
-                                ))}
-                              </div>
-                            </details>
-                          );
-                        })}
-                      </div>
-                    </section>
-                    <p className={styles.stepTitle}>
-                      4. Choose a timer to capture target pose
-                    </p>
-                    <div className={styles.poseMenu}>
-                      <button className={styles.targetBtn}>Target Pose</button>
-                      <div className={styles.timerMenuCard}>
-                        <button
-                          className={styles.timerMenuItem}
-                          onClick={() => recordPose(0)}
-                          disabled={recording || streamError}
-                        >
-                          <img
-                            className={styles.icon}
-                            src={captureNowIcon}
-                            alt="Capture Now Icon"
-                          />
-                          <span>Capture Now</span>
-                        </button>
-                        <button
-                          className={styles.timerMenuItem}
-                          onClick={() => recordPose(3)}
-                          disabled={recording || streamError}
-                        >
-                          <img
-                            className={styles.icon}
-                            src={timer3Icon}
-                            alt="3secs Timer Icon"
-                          />
-                          <span>Start 3s Timer</span>
-                        </button>
-                        <button
-                          className={`${styles.timerMenuItem} ${styles.active}`}
-                          onClick={() => recordPose(5)}
-                          disabled={recording || streamError}
-                        >
-                          <img
-                            className={styles.icon}
-                            src={timer5Icon}
-                            alt="5secsTimerIcon"
-                          />
-
-                          <span>Start 5s Timer</span>
-                        </button>
-
-                        <button
-                          className={styles.timerMenuItem}
-                          onClick={() => recordPose(10)}
-                          disabled={recording || streamError}
-                        >
-                          <img
-                            className={styles.icon}
-                            src={timer10Icon}
-                            alt="10secsTimerIcon"
-                          />
-
-                          <span>Start 10s Timer</span>
-                        </button>
-                      </div>
-                    </div>
-                  </>
+                      <span>Start 10s Timer</span>
+                    </button>
+                  </div>
                 )}
-                <div className={styles.bottomBtns}>
-                  {/* Display save and reset calibration buttons after a pose is recorded */}
-                  {recorded && (
-                    <>
-                      <button className={styles.btn} onClick={savePoses}>
+              </div>
+
+              <div className={styles.bottomBtns}>
+                {currentPoseType === "start" && recordedPoses.start && (
+                  <>
+                    <button
+                      type="button"
+                      className={styles.btn}
+                      onClick={() => resetPose("start")}
+                      disabled={recording}
+                    >
+                      ↺ Redo Start Pose
+                    </button>
+
+                    {recordTargetPose ? (
+                      <button
+                        type="button"
+                        className={styles.btn}
+                        onClick={moveToTargetPose}
+                        disabled={recording}
+                      >
+                        Continue to Target Pose →
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className={styles.btn}
+                        onClick={savePoses}
+                        disabled={recording}
+                      >
                         <img
                           className={styles.saveIcon}
                           src={savePosesIcon}
-                          alt="Save Poses Icon"
+                          alt="Save Exercise"
                         />
-                        Save Pose
+                        Save Exercise
                       </button>
+                    )}
+                  </>
+                )}
+
+                {currentPoseType === "target" && recordedPoses.target && (
+                  <>
+                    <button
+                      type="button"
+                      className={styles.btn}
+                      onClick={() => resetPose("target")}
+                      disabled={recording}
+                    >
+                      ↺ Redo Target Pose
+                    </button>
+
+                    {allRequiredPosesRecorded && (
                       <button
+                        type="button"
                         className={styles.btn}
-                        onClick={() => {
-                          setRecorded(false);
-                          setCountdown(null);
-                          setMessage("");
-                          setStreamError(false);
-                        }}
+                        onClick={savePoses}
+                        disabled={recording}
                       >
-                        ↺ Reset Calibration
+                        <img
+                          className={styles.saveIcon}
+                          src={savePosesIcon}
+                          alt="Save Exercise"
+                        />
+                        Save Exercise
                       </button>
-                    </>
-                  )}
-                  {/* <button
-                    className={`${styles.btn} ${styles.quit}`}
-                    onClick={quitApp}
-                  >
-                    ⏻ Quit
-                  </button> */}
-                </div>
+                    )}
+                  </>
+                )}
               </div>
             </div>
           </>
