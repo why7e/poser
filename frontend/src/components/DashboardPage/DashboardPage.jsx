@@ -9,6 +9,7 @@ import Header from '../Header.jsx';
 import AddPatientModal from './AddPatientModal/AddPatientModal.jsx';
 import MoreActionsMenu from './MoreActionsMenu/MoreActionsMenu.jsx';
 import styles from '../../styles/DashboardPage.module.css';
+import mockPatiens from '../../mockData/mockPatients.json';
 
 // icons
 import listViewIcn from '../../assets/list-view.png';
@@ -60,6 +61,7 @@ function DashboardPage() {
         );
       } catch (err) {
         console.error('Failed to load patient list:', err);
+        setPatients(mockPatients.patients);
       }
     };
     loadPatients();
