@@ -16,13 +16,15 @@ from .pipeline import PosePipeline
 from .renderer import SkeletonRenderer
 
 from pathlib import Path
-from .pose_matcher import PoseMatcher, SavedPose
+from .pose_matcher import PoseMatcher
 from .pose_sequencer import PoseSequencer
 from .input_controller import InputController
 
 import re
 
 from .landmarks import PoseLandmark
+
+from .exercise import Exercise, ExerciseLibrary
 
 # Create FastAPI app to communicate with the frontend
 app = FastAPI()
@@ -36,68 +38,76 @@ app.add_middleware(
 
 config = AppConfig()
 pipeline = PosePipeline(config)
-matcher = PoseMatcher(config.matcher)
+exercise_library = ExerciseLibrary("data/exercises.json")
 
 try:
-    matcher.load()
+    exercise_library.load()
 except FileNotFoundError:
-    print("No existing pose library found. Starting with an empty library.")
+    print("No existing exercise library found. Starting with an empty library.")
+except ValueError as error:
+    print(f"Failed to load exercise library: {error}")
 
+matcher = PoseMatcher(exercise_library, config.matcher)
 renderer = SkeletonRenderer(config.render)
 
 controller = InputController(config.input)
 sequencer = PoseSequencer(config.sequencer)
 
-try:
-    matcher.load()
-except FileNotFoundError:
-    print(f"No pose library found, starting fresh.")
+
+class ExerciseCreate(BaseModel):
+    name: str
+    keystroke: str | None = None
+    tolerance_deg: float | None = None
+    min_match_ratio: float | None = None
+    selected_landmarks: list[int] | None = None
+    enabled: bool = True
+    overwrite: bool = False
 
 
-class PoseUpdate(BaseModel):
+class ExerciseUpdate(BaseModel):
     new_name: str | None = None
     keystroke: str | None = None
     tolerance_deg: float | None = None
     min_match_ratio: float | None = None
     selected_landmarks: list[int] | None = None
-    start_pose: str | None = None
+    enabled: bool | None = None
 
 
-def _pose_settings(pose: SavedPose) -> dict:
+class PoseRecord(BaseModel):
+    pose_name: str | None = None
+
+
+def _exercise_settings(exercise: Exercise) -> dict:
     """Fields the settings page needs (no skeleton landmarks)."""
     defaults = config.matcher
     tolerance = (
-        pose.tolerance_deg if pose.tolerance_deg is not None else defaults.tolerance_deg
+        exercise.tolerance_deg
+        if exercise.tolerance_deg is not None
+        else defaults.tolerance_deg
     )
     ratio = (
-        pose.min_match_ratio
-        if pose.min_match_ratio is not None
+        exercise.min_match_ratio
+        if exercise.min_match_ratio is not None
         else defaults.min_match_ratio
     )
     return {
-        "name": pose.name,
-        "keystroke": pose.keystroke,
+        "name": exercise.name,
+        "keystroke": exercise.keystroke,
         "tolerance_deg": tolerance,
         "min_match_ratio": ratio,
-        "image": pose.image,
+        "enabled": exercise.enabled,
         "selected_landmarks": (
-            list(pose.selected_landmarks)
-            if pose.selected_landmarks is not None
+            list(exercise.selected_landmarks)
+            if exercise.selected_landmarks is not None
             else None
         ),
-        "start_pose": pose.start_pose,
+        "start_pose": (
+            exercise.start_pose.to_dict() if exercise.start_pose is not None else None
+        ),
+        "target_pose": (
+            exercise.target_pose.to_dict() if exercise.target_pose is not None else None
+        ),
     }
-
-
-class PoseCreate(BaseModel):
-    name: str
-    keystroke: str | None = None
-    overwrite: bool = False
-    tolerance_deg: float | None = None
-    min_match_ratio: float | None = None
-    selected_landmarks: list[int] | None = None
-    start_pose: str | None = None
-
 
 # Smooth FPS over a short window of recent frame intervals.
 frame_times: deque[float] = deque(maxlen=30)
@@ -114,7 +124,7 @@ latest_result = None
 session_active = False
 
 # Temporarily stores only the latest captured pose image in memory.
-pending_pose_image: tuple[str, bytes] | None = None
+pending_pose_images: dict[str, bytes] = {}
 
 
 @app.post("/session/start")
@@ -194,19 +204,36 @@ def safe_filename(name: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_-]", "_", name)
 
 
-def _rename_pose_image(pose: SavedPose, old_name: str, new_name: str) -> None:
-    """Rename the .jpg on disk when the user renames a pose on the settings page."""
-    old_file = POSE_IMAGE_DIR / f"{safe_filename(old_name)}.jpg"
-    new_file = POSE_IMAGE_DIR / f"{safe_filename(new_name)}.jpg"
-    new_rel = f"target_pose_images/{safe_filename(new_name)}.jpg"
+def _rename_exercise_pose_images(
+    exercise: Exercise, new_exercise_name: str
+) -> None:
+    """Rename the .jpg on disk when the user renames an exercise on the settings page."""
+    poses = (
+        ("startPose", exercise.start_pose),
+        ("targetPose", exercise.target_pose),
+    )
 
-    if old_file.exists() and old_file != new_file:
-        if new_file.exists():
-            new_file.unlink()
-        old_file.rename(new_file)
+    for suffix, pose in poses:
+        if pose is None:
+            continue
 
-    if pose.image is not None:
-        pose.image = new_rel
+        old_pose_name = pose.pose_name
+        new_pose_name = f"{new_exercise_name}_{suffix}"
+        old_file = POSE_IMAGE_DIR / f"{safe_filename(old_pose_name)}.jpg"
+        new_file = POSE_IMAGE_DIR / f"{safe_filename(new_pose_name)}.jpg"
+
+        if old_file.exists() and old_file != new_file:
+            if new_file.exists():
+                new_file.unlink()
+            old_file.rename(new_file)
+
+        # Rename an image that has been captured but not saved yet.
+        if old_pose_name in pending_pose_images:
+            pending_pose_images[new_pose_name] = pending_pose_images.pop(old_pose_name)
+
+        pose.pose_name = new_pose_name
+        if pose.image is not None:
+            pose.image = "target_pose_images/" f"{safe_filename(new_pose_name)}.jpg"
 
 
 ### Endpoints to connect to frontend ###
@@ -241,6 +268,46 @@ def get_status():
     )
 
 
+# Create an exercise
+@app.post("/exercises")
+def create_exercise(
+    data: ExerciseCreate,
+):
+    tolerance_deg = (
+        data.tolerance_deg
+        if data.tolerance_deg is not None
+        else config.matcher.tolerance_deg
+    )
+
+    min_match_ratio = (
+        data.min_match_ratio
+        if data.min_match_ratio is not None
+        else config.matcher.min_match_ratio
+    )
+
+    try:
+        exercise = exercise_library.create_exercise(
+            name=data.name,
+            keystroke=data.keystroke,
+            tolerance_deg=tolerance_deg,
+            min_match_ratio=min_match_ratio,
+            selected_landmarks=(data.selected_landmarks),
+            enabled=data.enabled,
+            overwrite=data.overwrite,
+        )
+
+        return {
+            "message": ("Exercise created. " "Record its target pose before saving."),
+            "exercise": _exercise_settings(exercise),
+        }
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error),
+        ) from error
+
+
 # Quit the app
 @app.post("/quit")
 def quit_app(background_tasks: BackgroundTasks):
@@ -248,16 +315,13 @@ def quit_app(background_tasks: BackgroundTasks):
     return {"status": "ok", "message": "Application shutting down."}
 
 
-@app.post("/poses/add")
+# Add pose
+@app.post("/exercises/{exercise_name}/poses/{pose_type}")
 # Save the current detected pose as a new target pose
 # Reads the request body send by the frontend as JSON and converts into a Python dictionary
-def add_pose(data: PoseCreate):
-    global pending_pose_image
-
-    name = data.name.strip()
-
-    if not name:
-        return JSONResponse({"error": "Pose name is required"}, status_code=400)
+def record_exercise_pose(exercise_name: str, pose_type: str, data: PoseRecord):
+    global pending_pose_images
+    exercise = exercise_library.get_exercise(exercise_name)
 
     with frame_lock:
         result = latest_result
@@ -268,143 +332,178 @@ def add_pose(data: PoseCreate):
             {"error": "No pose detected. Please stand in front of the camera."},
             status_code=400,
         )
+    if pose_type not in {"start", "target"}:
+        raise HTTPException(
+            status_code=400,
+            detail="pose_type must be either 'start' or 'target'.",
+        )
+    
+    default_pose_name = (
+        f"{exercise.name}_startPose"
+        if pose_type == "start"
+        else f"{exercise.name}_targetPose"
+    )
+
+    pose_name = (
+        data.pose_name.strip()
+        if (data.pose_name is not None and data.pose_name.strip())
+        else default_pose_name
+    )
     image_path = None
 
     # Temporarily stores the captured image
     if frame is not None:
-        pending_pose_image = (name, frame)
-        image_path = f"target_pose_images/{safe_filename(name)}.jpg"
+        pending_pose_images[pose_name] = frame
+        image_path = f"target_pose_images/{safe_filename(pose_name)}.jpg"
 
     try:
-        pose = matcher.add_pose(
-            name=name,
+        pose = exercise_library.record_pose(
+            exercise_name=exercise_name,
+            pose_type=pose_type,
             result=result,
+            pose_name=pose_name,
             image=image_path,
-            keystroke=data.keystroke,
-            overwrite=data.overwrite,
-            tolerance_deg=data.tolerance_deg,
-            min_match_ratio=data.min_match_ratio,
-            selected_landmarks=data.selected_landmarks,
-            start_pose=data.start_pose,
         )
-        return JSONResponse({
-            "message": "Pose recorded successfully, press save button to save this pose",
-            "name": pose.name,
-            "image": pose.image,
-            "keystroke": pose.keystroke,
-            "tolerance_deg": pose.tolerance_deg,
-            "min_match_ratio": pose.min_match_ratio,
-            "start_pose": pose.start_pose,
-            "selected_landmarks": (
-                    list(pose.selected_landmarks)
-                    if pose.selected_landmarks is not None
-                    else None
-                ),
-            "poses": matcher.names,
-        })
+        return JSONResponse(
+            {
+                "message": "Pose recorded successfully, press save button to save this pose",
+                "pose": pose.to_dict(),
+                "exercise": _exercise_settings(exercise),
+            }
+        )
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
 
 
-# Save the current pose library to JSON.
-@app.post("/poses/save")
-def save_poses():
-    global pending_pose_image
-    # Save only the latest pending captured pose image
-    if pending_pose_image is not None:
-        name, frame_bytes = pending_pose_image
+# Remove an optional start pose
+@app.delete("/exercises/{exercise_name}/poses/start")
+def remove_exercise_start_pose(exercise_name: str):
+    try:
+        exercise = exercise_library.get_exercise(exercise_name)
+        old_start_pose = exercise.start_pose
 
-        filename = f"{safe_filename(name)}.jpg"
+        exercise_library.remove_start_pose(exercise_name)
+
+        if old_start_pose is not None:
+            pending_pose_images.pop(old_start_pose.pose_name, None)
+
+            image_file = (
+                POSE_IMAGE_DIR
+                / f"{safe_filename(old_start_pose.pose_name)}.jpg"
+            )
+
+            if image_file.exists():
+                image_file.unlink()
+
+        return {
+            "message": "Start pose removed.",
+            "exercise": _exercise_settings(exercise),
+        }
+
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+
+
+# Save the current exercise library to JSON.
+@app.post("/exercises/save")
+def save_exercises():
+    path = exercise_library.save()
+    # Save only the latest pending captured pose image
+    for pose_name, frame_bytes in pending_pose_images.items():
+        filename = f"{safe_filename(pose_name)}.jpg"
         full_path = POSE_IMAGE_DIR / filename
 
         with full_path.open("wb") as f:
             f.write(frame_bytes)
 
-        pending_pose_image = None
-
-    path = matcher.save()
+    pending_pose_images.clear()
 
     return JSONResponse(
         {
-            "message": "Pose library saved",
+            "message": "Exercise library saved",
             "path": str(path),
-            "poses": matcher.names,
+            "exercises": exercise_library.names,
         }
     )
 
 
-# Load saved poses from JSON.
-@app.post("/poses/load")
-def load_poses():
+# Load exercises from JSON.
+@app.post("/exercises/load")
+def load_exercises():
     try:
-        loaded = matcher.load()
+        loaded = exercise_library.load()
+        sequencer.reset()
+        controller.release_all()
         return JSONResponse(
             {
-                "message": "Pose library loaded",
-                "poses": loaded,
+                "message": "Exercises library loaded",
+                "exercises": loaded,
             }
         )
     except FileNotFoundError:
         return JSONResponse(
             {
-                "message": "No saved pose library found",
-                "poses": [],
+                "message": "No saved exercises library found",
+                "exercises": [],
             }
         )
 
 
-# Returns the names and keystrokes of all currently saved poses
-@app.get("/poses")
-def list_poses():
-    poses = []
-    for name in matcher.names:
-        pose = matcher.get(name)
-        if pose is None:
-            continue
-        poses.append({
-            "name": name,
-            "keystroke": pose.keystroke,
-            "start_pose": pose.start_pose,
-        })
-    return JSONResponse({"poses": poses})
+# Returns a list of exercises
+@app.get("/exercises")
+def list_exercises():
+    return {
+        "exercises": [
+            _exercise_settings(exercise) for exercise in exercise_library.exercises
+        ]
+    }
 
-@app.get("/poses/{name}")
-def get_pose_settings(name: str):
+@app.get("/exercises/exists")
+def exercise_exists(name: str):
+    exercise_name = name.strip()
+    return {
+        "exists": exercise_name in exercise_library.names,
+    }
+
+
+# Get an exercise
+@app.get("/exercises/{name}")
+def get_exercise_settings(name: str):
     try:
-        pose = matcher.get_pose(name)
+        exercise = exercise_library.remove_start_pose(name)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    return _pose_settings(pose)
+    return _exercise_settings(exercise)
 
 
-@app.patch("/poses/{name}")
-def update_pose_settings(name: str, body: PoseUpdate):
+@app.patch("/exercises/{name}")
+def update_exercise_settings(name: str, body: ExerciseUpdate):
     try:
         current_name = name
         if body.new_name and body.new_name.strip() and body.new_name != name:
-            old_name = name
-            new_name = body.new_name.strip()
-            matcher.rename_pose(old_name, new_name)
+            new_name = body.current_name.strip()
+            exercise = exercise_library.get_exercise(name)
+            exercise_library.rename_exercise(new_name, current_name)
+            _rename_exercise_pose_images(exercise, new_exercise_name=name)
             current_name = new_name
-            pose = matcher.get_pose(current_name)
-            _rename_pose_image(pose, old_name, new_name)
-        selected_was_provided = "selected_landmarks" in body.model_fields_set
-        pose = matcher.edit_pose(
+        exercise = exercise_library.edit_exercise(
             current_name,
+            keystroke=body.keystroke,
+            update_keystroke=("keystroke" in body.model_fields_set),
             tolerance_deg=body.tolerance_deg,
             min_match_ratio=body.min_match_ratio,
-            selected_landmarks=body.selected_landmarks,
-            update_selected_landmarks=selected_was_provided,
+            enabled=body.enabled,
         )
-        # Added for backwards compatibility, so it doesn't overwrite previous Nones
-        if "keystroke" in body.model_fields_set:
-            pose.keystroke = body.keystroke
-        if "start_pose" in body.model_fields_set:
-            matcher.set_start_pose(current_name, body.start_pose)
-        matcher.save()
+        if "selected_landmarks" in body.model_fields_set:
+            exercise = exercise_library.set_selected_landmarks(
+                current_name,
+                body.selected_landmarks,
+            )
+
+        exercise_library.save()
+        return _exercise_settings(exercise)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return _pose_settings(pose)
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -430,21 +529,33 @@ def get_match():
     with frame_lock:
         result = latest_result
     if result is None:
-        return JSONResponse({"matched": False, "name": None})
+        return JSONResponse(
+            {"matched": False, "name": None, "exercise_name": None, "pose_type": None}
+        )
     hit = matcher.match(result)
     if hit is None:
-        return JSONResponse({"matched": False, "name": None})
-    return JSONResponse({"matched": True, "name": hit.name})
+        return JSONResponse(
+            {"matched": False, "name": None, "exercise_name": None, "pose_type": None}
+        )
+    return JSONResponse(
+        {
+            "matched": True,
+            "name": hit.name,
+            "exercise_name": hit.exercise_name,
+            "pose_type": hit.pose_type,
+        }
+    )
 
 
 # Toggle the 'enabled' state of a saved pose
-@app.post("/poses/{name}/toggle")
+@app.post("/exercises/{name}/toggle")
 def toggle_pose(name: str):
-    pose = matcher.get(name)
-    if pose is None:
-        return JSONResponse({"error": "pose not found"}, status_code=404)
-    pose.enabled = not pose.enabled
-    return JSONResponse({"name": name, "enabled": pose.enabled})
+    exercise = exercise_library.get_exercise(name)
+    if exercise is None:
+        return JSONResponse({"error": "exercise not found"}, status_code=404)
+    exercise.enabled = not exercise.enabled
+    exercise_library.save()
+    return JSONResponse({"name": name, "enabled": exercise.enabled})
 
 
 # Exclude fingers landmark
@@ -494,15 +605,6 @@ def list_landmarks():
             and landmark not in _EXCLUDED_LANDMARKS
         ]
     }
-
-
-@app.get("/exercises/exists")
-def exercise_exists(name: str):
-    exercise_name = name.strip()
-    return {
-        "exists": exercise_name in matcher.names,
-    }
-
 
 # Configures FastAPI to serve React application
 @app.get("/{full_path:path}")
