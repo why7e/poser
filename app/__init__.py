@@ -7,7 +7,6 @@ from .config import (
     RenderConfig,
 )
 from .landmarks import Landmark, PoseLandmark, PoseResult, WorldLandmark
-from .pipeline import PosePipeline
 from .pose_matcher import MatchResult, PoseMatcher
 
 __all__ = [
@@ -21,8 +20,6 @@ __all__ = [
     "PoseLandmark",
     "PoseResult",
     "WorldLandmark",
-    "PosePipeline",
     "PoseMatcher",
     "MatchResult",
-    "SavedPose",
 ]
