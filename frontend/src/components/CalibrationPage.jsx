@@ -26,11 +26,7 @@ function CalibrationPage() {
   } = exerciseConfig || {};
 
   const [recording, setRecording] = useState(false);
-  const [message, setMessage] = useState(
-    recordStartPose
-      ? "Choose a timer to record the start pose."
-      : "Choose a timer to record the target pose.",
-  );
+  const [message, setMessage] = useState("")
   const [streamError, setStreamError] = useState(false);
 
   const [countdownSeconds] = useState(5);
@@ -195,7 +191,6 @@ function CalibrationPage() {
 
   const moveToTargetPose = () => {
     setCurrentPoseType("target");
-    setMessage("Choose a timer to record the target pose.");
     setCountdown(null);
     setStreamError(false);
   };
