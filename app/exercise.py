@@ -130,6 +130,7 @@ class ExercisePose:
 
     pose_name: str
     landmarks: dict[int, Landmark] = field(default_factory=dict)
+    world_landmarks: dict[int, WorldLandmark] = field(default_factory=dict)
     image: str | None = None
 
     @classmethod
@@ -164,12 +165,23 @@ class ExercisePose:
             if index < len(result.landmarks)
         }
 
+        # Capture the metric world-space landmarks for the same indices, so
+        # matching can compare camera-independent 3D bone directions. May be
+        # empty if the model produced no world landmarks for this frame; the
+        # matcher then falls back to image space.
+        world_landmarks = {
+            index: result.world_landmarks[index]
+            for index in indexes
+            if index < len(result.world_landmarks)
+        }
+
         if not landmarks:
             raise ValueError("No usable landmarks were captured.")
 
         return cls(
             pose_name=pose_name,
             landmarks=landmarks,
+            world_landmarks=world_landmarks,
             image=image,
         )
 
@@ -182,6 +194,13 @@ class ExercisePose:
                     **_landmark_to_dict(landmark),
                 }
                 for index, landmark in self.landmarks.items()
+            ],
+            "world_landmarks": [
+                {
+                    "index": index,
+                    **_landmark_to_dict(landmark),
+                }
+                for index, landmark in self.world_landmarks.items()
             ],
             "image": self.image,
         }
@@ -207,9 +226,18 @@ class ExercisePose:
         if not landmarks:
             raise ValueError(f"Pose {pose_name!r} has no landmarks.")
 
+        world_landmarks: dict[int, WorldLandmark] = {}
+
+        for item in data.get("world_landmarks", ()):
+            landmark_data = dict(item)
+            index = int(landmark_data.pop("index"))
+
+            world_landmarks[index] = WorldLandmark(**landmark_data)
+
         return cls(
             pose_name=pose_name,
             landmarks=landmarks,
+            world_landmarks=world_landmarks,
             image=data.get("image"),
         )
 
@@ -488,7 +516,7 @@ class ExerciseLibrary:
             exercise.tolerance_deg = tolerance_deg
         if min_match_ratio is not None:
             exercise.min_match_ratio = min_match_ratio
-        if update_keystroke is not None:
+        if update_keystroke:
             exercise.keystroke = keystroke
         if enabled is not None:
             exercise.enabled = enabled

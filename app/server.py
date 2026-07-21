@@ -2,6 +2,7 @@ from __future__ import annotations
 import threading
 import time
 from collections import deque
+from typing import cast
 import os, signal
 
 import cv2
@@ -24,7 +25,7 @@ import re
 
 from .landmarks import PoseLandmark
 
-from .exercise import Exercise, ExerciseLibrary
+from .exercise import Exercise, ExerciseLibrary, PoseType
 
 # Create FastAPI app to communicate with the frontend
 app = FastAPI()
@@ -337,7 +338,9 @@ def record_exercise_pose(exercise_name: str, pose_type: str, data: PoseRecord):
             status_code=400,
             detail="pose_type must be either 'start' or 'target'.",
         )
-    
+    # Validated above, so it is one of the two literals record_pose expects.
+    pose_type = cast(PoseType, pose_type)
+
     default_pose_name = (
         f"{exercise.name}_startPose"
         if pose_type == "start"
@@ -470,7 +473,7 @@ def exercise_exists(name: str):
 @app.get("/exercises/{name}")
 def get_exercise_settings(name: str):
     try:
-        exercise = exercise_library.remove_start_pose(name)
+        exercise = exercise_library.get_exercise(name)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return _exercise_settings(exercise)
@@ -481,10 +484,9 @@ def update_exercise_settings(name: str, body: ExerciseUpdate):
     try:
         current_name = name
         if body.new_name and body.new_name.strip() and body.new_name != name:
-            new_name = body.current_name.strip()
-            exercise = exercise_library.get_exercise(name)
-            exercise_library.rename_exercise(new_name, current_name)
-            _rename_exercise_pose_images(exercise, new_exercise_name=name)
+            new_name = body.new_name.strip()
+            exercise = exercise_library.rename_exercise(name, new_name)
+            _rename_exercise_pose_images(exercise, new_exercise_name=new_name)
             current_name = new_name
         exercise = exercise_library.edit_exercise(
             current_name,
@@ -550,8 +552,9 @@ def get_match():
 # Toggle the 'enabled' state of a saved pose
 @app.post("/exercises/{name}/toggle")
 def toggle_pose(name: str):
-    exercise = exercise_library.get_exercise(name)
-    if exercise is None:
+    try:
+        exercise = exercise_library.get_exercise(name)
+    except ValueError:
         return JSONResponse({"error": "exercise not found"}, status_code=404)
     exercise.enabled = not exercise.enabled
     exercise_library.save()

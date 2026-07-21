@@ -28,7 +28,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterable, Literal
+from typing import Iterable, Literal, Mapping
 
 from .config import MatcherConfig
 from .landmarks import (
@@ -152,8 +152,9 @@ class PoseMatcher:
     def _evaluate(self, exercise: Exercise, saved_pose: ExercisePose, result: PoseResult, pose_type: PoseType) -> MatchResult:
         connections = self._connections_for_exercise(exercise, saved_pose)
 
-        saved_dirs = self._bone_directions(saved_pose.landmarks, connections)
-        live_dirs = self._bone_directions(result.landmarks, connections)
+        saved_pts, live_pts = self._resolve_space(saved_pose, result)
+        saved_dirs = self._bone_directions(saved_pts, connections)
+        live_dirs = self._bone_directions(live_pts, connections)
 
         shared = saved_dirs.keys() & live_dirs.keys()
 
@@ -213,6 +214,25 @@ class PoseMatcher:
             pose_type=pose_type,
         )
 
+    def _resolve_space(
+        self, saved_pose: ExercisePose, result: PoseResult
+    ) -> tuple[
+        Mapping[int, Landmark | WorldLandmark] | tuple[Landmark | WorldLandmark, ...],
+        Mapping[int, Landmark | WorldLandmark] | tuple[Landmark | WorldLandmark, ...],
+    ]:
+        """
+        Choose the coordinate space that both the saved and live poses are
+        defined in, preferring metric world space (camera-independent) when it
+        is available on both sides, and falling back to normalized image space.
+        """
+        if (
+            self._config.use_world_landmarks
+            and saved_pose.world_landmarks
+            and result.world_landmarks
+        ):
+            return saved_pose.world_landmarks, result.world_landmarks
+        return saved_pose.landmarks, result.landmarks
+
     def _connections_for_exercise(
         self,
         exercise: Exercise,
@@ -236,7 +256,7 @@ class PoseMatcher:
 
     def _bone_directions(
         self,
-        points: dict[int, Landmark | WorldLandmark]|tuple[Landmark | WorldLandmark, ...],
+        points: Mapping[int, Landmark | WorldLandmark]|tuple[Landmark | WorldLandmark, ...],
         connections: Iterable[tuple[int, int]],
     ) -> dict[tuple[int, int], tuple[float, float, float]]:
         """
