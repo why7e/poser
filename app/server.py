@@ -42,7 +42,7 @@ except FileNotFoundError:
 
 renderer = SkeletonRenderer(config.render)
 
-controller = InputController()
+controller = InputController(config.input)
 
 try:
     matcher.load()

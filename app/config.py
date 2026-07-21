@@ -85,11 +85,24 @@ class MatcherConfig:
 
 
 @dataclass(slots=True)
+class InputConfig:
+    """
+    Settings for keystroke simulation (see InputController).
+    """
+
+    # Minimum seconds between successive key presses. A new press requested
+    # sooner than this after the previous one is deferred until the window
+    # has elapsed, so pose flicker can't hammer the key.
+    debounce_seconds: float = 0.5
+
+
+@dataclass(slots=True)
 class AppConfig:
     camera: CameraConfig = field(default_factory=CameraConfig)
     model: ModelConfig = field(default_factory=ModelConfig)
     render: RenderConfig = field(default_factory=RenderConfig)
     matcher: MatcherConfig = field(default_factory=MatcherConfig)
+    input: InputConfig = field(default_factory=InputConfig)
     #: Flip the frame horizontally so the preview behaves like a mirror.
     mirror: bool = True
     window_name: str = APP_NAME
