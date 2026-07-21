@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import Header from "./Header.jsx";
 import { toPynputKey, formatKeyDisplay } from "../utils/pynputKey.js";
-import savePosesIcon from "../assets/savePosesIcon.png";
+import saveExercisesIcon from "../assets/saveExercisesIcon.png";
 import backIcon from "../assets/back-icon.png";
 import styles from "../styles/SettingsPage.module.css";
 
@@ -244,7 +244,7 @@ function SettingsPage() {
                 onClick={handleSave}
                 disabled={!poseId}
               >
-                <img src={savePosesIcon} alt="" className={styles.saveIcon} />
+                <img src={saveExercisesIcon} alt="" className={styles.saveIcon} />
                 Save Edits
               </button>
             </div>
