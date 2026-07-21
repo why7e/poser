@@ -26,7 +26,7 @@ function GroupCheckbox({ checked, indeterminate, onChange }) {
 
 function AddNewExercisePage() {
   const navigate = useNavigate();
-  const [poseName, setPoseName] = useState("");
+  const [exerciseName, setExerciseName] = useState("");
 
   const [detectingKey, setDetectingKey] = useState(false);
   const [detectedKey, setDetectedKey] = useState("");
@@ -39,6 +39,42 @@ function AddNewExercisePage() {
   const [showOverwriteModal, setShowOverwriteModal] = useState(false);
   const [checkingExerciseName, setCheckingExerciseName] = useState(false);
 
+  const [toleranceDeg, setToleranceDeg] = useState(20);
+  const [minMatchRatio, setMinMatchRatio] = useState(0.85);
+  const toleranceFill = `${(toleranceDeg / 45) * 100}%`;
+  const ratioFill = `${((minMatchRatio - 0.5) / 0.5) * 100}%`;
+
+  const [recordStartPose, setRecordStartPose] = useState(true);
+
+  const createExercise = async (overwrite = false) => {
+    const trimmedName = exerciseName.trim();
+
+    const response = await fetch(`http://localhost:${BACKEND_PORT}/exercises`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        name: trimmedName,
+        keystroke: detectedKey,
+        tolerance_deg: toleranceDeg,
+        min_match_ratio: minMatchRatio,
+        selected_landmarks: selectedLandmarks,
+        enabled: false,
+        overwrite,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.detail || data.error || `Server error: ${response.status}`,
+      );
+    }
+
+    return data.exercise;
+  };
   // Key input listener, and covert key to pynput format before storing to state 'detectedKey'
   useEffect(() => {
     if (!detectingKey) return;
@@ -68,9 +104,9 @@ function AddNewExercisePage() {
   }, [detectingKey]);
 
   const startCalibration = async () => {
-    const exerciseName = poseName.trim();
+    const trimmedName = exerciseName.trim();
 
-    if (!exerciseName) {
+    if (!trimmedName) {
       setMessage("Please enter an exercise name.");
       setRedStatus(true);
       return;
@@ -88,22 +124,14 @@ function AddNewExercisePage() {
       return;
     }
 
-    if (!recordStartPose && !recordTargetPose) {
-      setMessage("Please select at least one pose to record.");
-      setRedStatus(true);
-      return;
-    }
-
     try {
       setCheckingExerciseName(true);
       setMessage("Checking exercise name...");
       setRedStatus(false);
 
-      const targetPoseName = `${exerciseName}_targetPose`;
-
       const response = await fetch(
         `http://localhost:${BACKEND_PORT}/exercises/exists?name=${encodeURIComponent(
-          targetPoseName,
+          trimmedName,
         )}`,
       );
 
@@ -121,7 +149,7 @@ function AddNewExercisePage() {
         setRedStatus(true);
         return;
       }
-
+      await createExercise(false);
       navigateToCalibration(false);
     } catch (error) {
       setMessage(error.message);
@@ -130,9 +158,26 @@ function AddNewExercisePage() {
       setCheckingExerciseName(false);
     }
   };
-  const confirmOverwrite = () => {
-    setShowOverwriteModal(false);
-    navigateToCalibration(true);
+  const confirmOverwrite = async () => {
+    try {
+      setShowOverwriteModal(false);
+      setCheckingExerciseName(true);
+      setMessage("Overwriting exercise...");
+      setRedStatus(false);
+
+      await createExercise(true);
+
+      navigateToCalibration();
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Failed to overwrite exercise.",
+      );
+      setRedStatus(true);
+    } finally {
+      setCheckingExerciseName(false);
+    }
   };
 
   const cancelOverwrite = () => {
@@ -142,19 +187,14 @@ function AddNewExercisePage() {
   };
 
   const navigateToCalibration = (overwrite = false) => {
+    const trimmedName = exerciseName.trim();
     navigate("/calibration", {
       state: {
         exerciseConfig: {
-            exerciseName,
-          targetPoseName: `${exerciseName}_targetPose`,
-          startPoseName: `${exerciseName}_startPose`,
-          keystroke: detectedKey,
-          toleranceDeg,
-          minMatchRatio,
-          selectedLandmarks,
+          exerciseName: trimmedName,
+          targetPoseName: `${trimmedName}_targetPose`,
+          startPoseName: `${trimmedName}_startPose`,
           recordStartPose,
-          recordTargetPose,
-          overwrite,
         },
       },
     });
@@ -288,13 +328,6 @@ function AddNewExercisePage() {
       setSelectedLandmarks([]);
     }
   }
-  const [toleranceDeg, setToleranceDeg] = useState(20);
-  const [minMatchRatio, setMinMatchRatio] = useState(0.85);
-  const toleranceFill = `${(toleranceDeg / 45) * 100}%`;
-  const ratioFill = `${((minMatchRatio - 0.5) / 0.5) * 100}%`;
-
-  const [recordStartPose, setRecordStartPose] = useState(true);
-  const [recordTargetPose, setRecordTargetPose] = useState(true);
 
   return (
     <>
@@ -316,9 +349,9 @@ function AddNewExercisePage() {
           <div className={styles.box}>
             <p className={styles.stepTitle}>Exercise Name</p>
             <input
-              className={styles.poseNameInput}
-              value={poseName}
-              onChange={(e) => setPoseName(e.target.value)}
+              className={styles.exerciseNameInput}
+              value={exerciseName}
+              onChange={(e) => setExerciseName(e.target.value)}
               placeholder="Type your new exercise name here"
             />
           </div>
@@ -482,7 +515,7 @@ function AddNewExercisePage() {
             </label>
 
             <label className={styles.poseOption}>
-              <input type="checkbox" checked={recordTargetPose} disabled />
+              <input type="checkbox" checked disabled readOnly />
 
               <span>Target Pose (Required)</span>
             </label>
@@ -521,7 +554,7 @@ function AddNewExercisePage() {
             </h2>
 
             <p className={styles.modalDescription}>
-              An exercise named <strong>{poseName.trim()}</strong> already
+              An exercise named <strong>{exerciseName.trim()}</strong> already
               exists. Would you like to overwrite the existing exercise?
             </p>
 
@@ -530,6 +563,7 @@ function AddNewExercisePage() {
                 type="button"
                 className={styles.cancelButton}
                 onClick={cancelOverwrite}
+                disabled={checkingExerciseName}
               >
                 Cancel
               </button>
@@ -538,6 +572,7 @@ function AddNewExercisePage() {
                 type="button"
                 className={styles.overwriteButton}
                 onClick={confirmOverwrite}
+                disabled={checkingExerciseName}
               >
                 Overwrite Exercise
               </button>
