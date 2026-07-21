@@ -1,15 +1,13 @@
 import { BACKEND_PORT } from '../../constants.jsx';
-
-// react hooks
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-
-// components
 import Header from '../Header.jsx';
 import AddPatientModal from './AddPatientModal/AddPatientModal.jsx';
+import EditPatientModal from './EditPatientModal/EditPatientModal.jsx';
+import DeletePatientModal from './DeletePatientModal/DeletePatientModal.jsx';
 import MoreActionsMenu from './MoreActionsMenu/MoreActionsMenu.jsx';
 import styles from '../../styles/DashboardPage.module.css';
-import mockPatiens from '../../mockData/mockPatients.json';
+import mockPatients from '../../mockData/mockPatients.json';
 
 // icons
 import listViewIcn from '../../assets/list-view.png';
@@ -28,10 +26,8 @@ function DashboardPage() {
   const [profileView, setProfileView] = useState('grid');
   // add patient modal 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-
-  // 
+  // keep track of current patient
   const [selectedPatient, setSelectedPatient] = useState(null);
-  
   // edit patient modal 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   // delete patient modal 
@@ -97,6 +93,61 @@ function DashboardPage() {
     } catch (err) {
       console.error('Failed to add patient:', err);
     }
+  };
+
+  // Edit Patient 
+  const handleEditPatient = async (updatedPatient) => {
+    try {
+      const res = await fetch(
+        `http://localhost:${BACKEND_PORT}/patients/${encodeURIComponent(updatedPatient.originalMrn)}`,
+        {
+          method: 'PUT',
+          headers: { "Content-Type": 'application/json' },
+          body: JSON.stringify(updatedPatient),
+        },
+      );
+
+      if (!res.ok) throw new Error('Failed to update patient details');
+      const data = await res.json();
+
+      setPatients((prev) =>
+        prev.map((p) => 
+          p.mrn === updatedPatient.originalMrn
+            ? {
+                firstName: data.patient.firstName,
+                lastName: data.patient.lastName,
+                birthDate: data.patient.birthDate,
+                type: data.patient.type,
+                mrn: data.patient.mrn,
+                photoUrl: data.patient.photoUrl || null,
+              }
+            : p, 
+        ),
+      );
+
+      // on submission close edit patient modal
+      setIsEditModalOpen(false);
+      setSelectedPatient(null);
+    } catch (err) {
+      console.error('Failed to edit patient details:', err);
+    }
+  };
+
+  // Delete Patient
+  const handleDeletePatient = async (mrn) => {
+    try {
+      const res = await fetch(`http://localhost:${BACKEND_PORT}/patients/${encodeURIComponent(mrn)}`, {
+      method: 'DELETE',
+    });
+
+    if (!res.ok) throw new Error('Failed to delete patient');
+    
+    setPatients((prev) => prev.filter((p) => p.mrn !== mrn));
+    setIsDeleteModalOpen(false);
+    setSelectedPatient(null);
+  } catch (err) {
+    console.error('Failed to delete patient:', err);
+  }
   };
 
   // Search functionality 
@@ -287,17 +338,25 @@ function DashboardPage() {
       )}
       
       {/* Edit Patient Details Modal */}
-      {isEditModalOpen && (
+      {isEditModalOpen && selectedPatient && (
         <EditPatientModal
-          onClose={() => setIsEditModalOpen(false)}
+          patient={selectedPatient}
+          onClose={() => {
+            setIsEditModalOpen(false);
+            setSelectedPatient(null);
+          }}
           onEdit={handleEditPatient}
         />
       )}
 
       {/* Delete Patient Modal */}
-      {isDeleteModalOpen && (
+      {isDeleteModalOpen && selectedPatient && (
         <DeletePatientModal
-          onClose={() => setIsDeleteModalOpen(false)}
+          patient={selectedPatient}
+          onClose={() => {
+            setIsEditModalOpen(false);
+            setSelectedPatient(null);
+          }}
           onDelete={handleDeletePatient}
         />
       )}
