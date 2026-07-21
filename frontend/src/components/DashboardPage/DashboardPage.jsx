@@ -1,9 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BACKEND_PORT } from '../../constants.jsx';
+
+// components
 import Header from '../Header.jsx';
 import AddPatientModal from './AddPatientModal/AddPatientModal.jsx';
+import MoreActionsMenu from './MoreActionsMenu/MoreActionsMenu.jsx';
 import styles from '../../styles/DashboardPage.module.css';
+
+// icons
 import listViewIcn from '../../assets/list-view.png';
 import listViewSelectedIcn from '../../assets/list-view-selected.png';
 import gridViewIcn from '../../assets/grid-view.png';
@@ -11,7 +16,7 @@ import gridViewSelectedIcn from '../../assets/grid-view-selected.png';
 import backBtn from '../../assets/back-icon.png';
 import searchIcn from '../../assets/search-icon.png';
 import addPersonIcn from '../../assets/add-person-icon.png';
-import moreActionsIcn from '../../assets/more-actions-icon.png';
+import defaultProfileIcn from '../../assets/default-profile-icon.png';
 
 function DashboardPage() {
   const navigate = useNavigate();
@@ -43,6 +48,8 @@ function DashboardPage() {
             type: p.type,
             // medical record number 
             mrn: p.mrn,
+            // profile photo
+            photoUrl: p.photoUrl || null,
           })),
         );
       } catch (err) {
@@ -70,7 +77,8 @@ function DashboardPage() {
       setPatients((prev) => [
         ...prev,
         {
-          name: data.patient.name,
+          firstName: data.patient.firstName,
+          lastName: data.patient.lastName,
           birthDate: data.patient.birthDate,
           type: data.patient.type,
           mrn: data.patient.mrn,
@@ -83,11 +91,13 @@ function DashboardPage() {
     }
   };
 
-  // Delete Patient 
-
-  // Edit Patient
-
   // Search functionality 
+
+  // Helper functions 
+  const getDisplayName = (firstName, lastName) => {
+    const fullName = `${firstName} ${lastName}`;
+    return fullName.length > 14 ? `${firstName.charAt(0)}. ${lastName}` : fullName;
+  };
 
   return (
     <div>
@@ -130,14 +140,40 @@ function DashboardPage() {
           <div className={styles.gridView}>
             {patients.map((patient) => (
               <div
-                key={patient.name}
+                // make mrn as key since it is unique
+                key={patient.mrn}
                 className={styles.card}
-                onClick={() => navigate(`/patient/${encodeURIComponent(patient.name)}`)}
+                // navigate to patient details page using their unique mrn 
+                onClick={() => navigate(`/patient/${encodeURIComponent(patient.mrn)}`)}
               >
-                <div className={styles.patientName}>
-                  <p>{patient.firstName}</p>
-                  <p>{patient.lastName}</p>
+                {/* display patient's profile photo */}
+                {patient.photoUrl ? (
+                  <img
+                    src={patient.photoUrl}
+                    alt={`${patient.firstName} ${patient.lastName}`}
+                    className={styles.cardPhoto}
+                  />
+                ) : (
+                  <img
+                    src={defaultProfileIcn}
+                    alt="default profile icon"
+                    className={styles.cardPhotoPlaceholder}
+                  />
+                )}
+
+                {/* show patient's full name */}
+                <div className={styles.cardNameRow}>
+                  <p className={styles.cardName}>
+                    {getDisplayName(patient.firstName, patient.lastName)}
+                  </p>
+                  <MoreActionsMenu
+                    onLaunchSession={() => navigate(`/session?patient=${encodeURIComponent(patient.mrn)}`)}
+                    onEdit={() => setIsEditModalOpen(true)}
+                    onDelete={() => setIsDeleteModalOpen(true)}
+                  />
                 </div>
+
+                {/* show patient's rehabilitation type */}
                 <p className={styles.patientType}>{patient.type}</p>
               </div>
             ))}
@@ -166,20 +202,32 @@ function DashboardPage() {
                 <th className={styles.listTitle}>D.O.B</th>
                 <th className={styles.listTitle}>MRN</th>
                 <th className={styles.listTitle}>Rehabilitation Type</th>
+                {/* no title needed for more actions icon */}
+                <th className={styles.listTitle}></th>
               </tr>
             </thead>
             <tbody>
               {patients.map((patient) => (
                 <tr
                   className={styles.listRow}
-                  key={patient.name}
-                  onClick={() => navigate(`/patient/${encodeURIComponent(patient.name)}`)}
+                  key={patient.mrn}
+                  onClick={() => navigate(`/patient/${encodeURIComponent(patient.mrn)}`)}
                 >
                   <td className={styles.listCell}>{patient.firstName}</td>
                   <td className={styles.listCell}>{patient.lastName}</td>
                   <td className={styles.listCell}>{patient.birthDate}</td>
                   <td className={styles.listCell}>{patient.mrn}</td>
                   <td className={styles.listCell}>{patient.type}</td>
+                  <td
+                    className={styles.listCellActions}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <MoreActionsMenu
+                      onLaunchSession={() => navigate(`/session?patient=${encodeURIComponent(patient.mrn)}`)}
+                      onEdit={() => setIsEditModalOpen(true)}
+                      onDelete={() => setIsDeleteModalOpen(true)}
+                    />
+                  </td>
                 </tr>
               ))}
 
@@ -190,7 +238,7 @@ function DashboardPage() {
               >
                 <td 
                   className={styles.listCell}
-                  colSpan={5}
+                  colSpan={6}
                 >
                   + Onboard New Patient
                 </td>

@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6rem 2.5rem 1rem;
+  padding: 6rem 2.5rem 0.5rem;
 }
 
 .dashboardHeader h1 {
@@ -67,6 +67,47 @@
 }
 
 /* TO DO: add style for profile pic, name, type */
+.cardNameRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 0.5rem;
+}
+
+.cardName {
+  font-weight: 600;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.listCellActions {
+  padding: 0.5rem 0.5rem;
+  text-align: right;
+  width: 40px;
+}
+
+.cardPhoto,
+.cardPhotoPlaceholder {
+  width: 72px;
+  height: 72px;
+  margin-bottom: 0.5rem;
+  object-fit: cover;
+}
+
+.cardPhotoPlaceholder {
+  background: #d7dbe3;
+  color: #6E6E6E;
+  font-size: 0.65rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+
 
 .addCard {
   flex-direction: column;
@@ -85,6 +126,8 @@
 .addRow:hover {
   background: #e5f0f2;
   cursor: pointer;
+  border: 2px solid #adcee1;
+  box-shadow: 0px 4px 4px rgb(0,0,0,0.25);
 }
 
 .addIconGroup {
