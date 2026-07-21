@@ -62,8 +62,8 @@ function MoreActionsMenu({ onLaunchSession, onEdit, onDelete }) {
             onClick={() => handleAction(onEdit)}
           >
             <img 
-              className={styles.editDetailsIcn}
-              src={launchIcn}
+              className={styles.actionIcn}
+              src={editDetailsIcn}
               alt=""
             />
             Edit Patient Details
@@ -74,8 +74,8 @@ function MoreActionsMenu({ onLaunchSession, onEdit, onDelete }) {
             onClick={() => handleAction(onDelete)}
           >
             <img 
-              className={styles.deleteIcn}
-              src={launchIcn}
+              className={styles.actionIcn}
+              src={deleteIcn}
               alt=""
             />
             Delete Patient

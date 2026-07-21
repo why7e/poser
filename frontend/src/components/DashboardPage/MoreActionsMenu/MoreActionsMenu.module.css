@@ -4,12 +4,14 @@
 }
 
 .moreActionsBtn {
+  display: flex;
+  justify-content: center;
   background: none;
   border: none;
   cursor: pointer;
-  padding: 0.15rem 0.3rem;
-  border-radius: 4px;
-  display: flex;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
   align-items: center;
 }
 
@@ -18,8 +20,9 @@
 }
 
 .moreActionsIcon {
-  width: 18px;
-  height: 18px;
+  max-width: 90%;
+  max-height: 90%;
+  object-fit: contain;
 }
 
 /* custom tooltip */
@@ -54,46 +57,54 @@
 .actionsMenu {
   position: absolute;
   top: 110%;
-  right: 0;
   background: #ffffff;
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
   display: flex;
   flex-direction: column;
   min-width: 180px;
-  padding: 0.4rem;
+  padding: 0.6rem;
   z-index: 10;
+  gap: 0.4rem;
+  left: 50%;
+  transform: translateX(-50%)
 }
 
 .actionIcn {
-  width: 30px;
+  width: 20px;
+  height: 20px
 }
 
 .actionsMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 9px;
   color: #ffffff;
   border: none;
   border-radius: 6px;
   padding: 0.6rem 0.75rem;
   margin: 0.15rem 0;
   text-align: left;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   cursor: pointer;
+  font-weight: bold;
+  min-width: 180px;
 }
 
 .actionsMenuItemLaunch {
-  background: #B3CDDF;
-}
-
-.actionsMenuItemLaunch:hover {
   background: #526882;
 }
 
+.actionsMenuItemLaunch:hover {
+  background: #2b4162;
+}
+
 .actionsMenuItemEdit {
-  background: #A0B2C5;
+  background: #adcee1;
 }
 
 .actionsMenuItemEdit:hover {
-  background: #2b4162;
+  background: #A0B2C5;
 }
 
 .actionsMenuItemDelete {

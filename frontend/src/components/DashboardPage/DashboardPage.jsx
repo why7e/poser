@@ -159,7 +159,7 @@ function DashboardPage() {
   };
 
   return (
-    <div>
+    <div className={styles.dashboardPage}>
       <Header/>
       {/* TO DO: Search bar in the right side of header */}
       <div className={styles.dashboardHeader}>
@@ -288,6 +288,7 @@ function DashboardPage() {
                     onClick={(e) => e.stopPropagation()}
                   >
                     <MoreActionsMenu
+                      className={styles.menuListView}
                       onLaunchSession={() => navigate(`/session?patient=${encodeURIComponent(patient.mrn)}`)}
                       onEdit={() => {
                         setSelectedPatient(patient);
