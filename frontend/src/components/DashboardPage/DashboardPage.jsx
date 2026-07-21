@@ -1,6 +1,8 @@
+import { BACKEND_PORT } from '../../constants.jsx';
+
+// react hooks
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BACKEND_PORT } from '../../constants.jsx';
 
 // components
 import Header from '../Header.jsx';
@@ -25,6 +27,10 @@ function DashboardPage() {
   const [profileView, setProfileView] = useState('grid');
   // add patient modal 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+  // 
+  const [selectedPatient, setSelectedPatient] = useState(null);
+  
   // edit patient modal 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   // delete patient modal 
@@ -168,8 +174,14 @@ function DashboardPage() {
                   </p>
                   <MoreActionsMenu
                     onLaunchSession={() => navigate(`/session?patient=${encodeURIComponent(patient.mrn)}`)}
-                    onEdit={() => setIsEditModalOpen(true)}
-                    onDelete={() => setIsDeleteModalOpen(true)}
+                    onEdit={() => {
+                      setSelectedPatient(patient);
+                      setIsEditModalOpen(true);
+                    }}
+                    onDelete={() => {
+                      setSelectedPatient(patient);
+                      setIsDeleteModalOpen(true);
+                    }}
                   />
                 </div>
 
@@ -224,8 +236,14 @@ function DashboardPage() {
                   >
                     <MoreActionsMenu
                       onLaunchSession={() => navigate(`/session?patient=${encodeURIComponent(patient.mrn)}`)}
-                      onEdit={() => setIsEditModalOpen(true)}
-                      onDelete={() => setIsDeleteModalOpen(true)}
+                      onEdit={() => {
+                        setSelectedPatient(patient);
+                        setIsEditModalOpen(true);
+                      }}
+                      onDelete={() => {
+                        setSelectedPatient(patient);
+                        setIsDeleteModalOpen(true);
+                      }}
                     />
                   </td>
                 </tr>
@@ -266,7 +284,7 @@ function DashboardPage() {
         />
       )}
       
-      {/* Edit Patient Modal */}
+      {/* Edit Patient Details Modal */}
       {isEditModalOpen && (
         <EditPatientModal
           onClose={() => setIsEditModalOpen(false)}
@@ -281,7 +299,6 @@ function DashboardPage() {
           onDelete={handleDeletePatient}
         />
       )}
-
     </div>
   )
 }
