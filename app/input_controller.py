@@ -19,25 +19,38 @@ def _parse_key(keystroke: str) -> str | Key | None:
 
 class InputController:
     """
-    Holds a single key down while a pose is matched, releases it when it isn't.
+    Holds a single key down while a pose is matched, releases it when it isn't,
+    and can fire one-shot taps for completed pose sequences (see PoseSequencer).
 
     New presses are debounced: after a key is pressed, another press within
     ``InputConfig.debounce_seconds`` is deferred until the window has elapsed.
-    Releases are never debounced, so keys can't get stuck.
+    Taps and holds share one press rate limit. Releases are never debounced, so
+    keys can't get stuck.
 
-    Call update() once per frame with the best MatchResult (or None).
-    Call release_all() on shutdown to avoid stuck keys.
+    Call update() once per frame with the best held MatchResult (or None), and
+    tap() whenever a sequence completes. Call release_all() on shutdown to avoid
+    stuck keys.
     """
-    def __init__(self, config: InputConfig | None = None) -> None:
+    def __init__(
+        self,
+        config: InputConfig | None = None,
+        *,
+        keyboard: Controller | None = None,
+    ) -> None:
         self._config = config or InputConfig()
 
-        # pynput controller that handles the actual keypress simulation
-        self._keyboard = Controller()
+        # pynput controller that handles the actual keypress simulation.
+        # Injectable so tests can pass a fake instead of driving a real keyboard.
+        self._keyboard = keyboard or Controller()
 
         # The key currently being held down, or None if nothing is active
         self._active_key: str | Key | None = None
 
-        # Time of the last press
+        # A one-shot tap deferred by the debounce window, executed once it opens,
+        # or None if none is pending. A newer tap replaces an older pending one.
+        self._pending_tap: str | Key | None = None
+
+        # Time of the last press (hold or tap)
         self._last_press_time: float = -math.inf
 
     @property
@@ -52,13 +65,53 @@ class InputController:
         # Already a plain character string, return as-is
         return self._active_key
 
+    def tap(self, keystroke: str | None) -> None:
+        """
+        Fire a one-shot press+release, e.g. when a pose sequence completes.
+
+        Executed immediately if the debounce window is open, otherwise deferred
+        and flushed by the next update() once the window elapses (so a rep
+        landing inside the window is delayed, never dropped). ``None`` or an
+        unrecognised keystroke is a no-op.
+        """
+        key = _parse_key(keystroke) if keystroke is not None else None
+        if key is None:
+            return
+        # A newer tap supersedes any still-pending one; reps are far slower than
+        # the debounce window, so at most one can ever be usefully queued.
+        self._pending_tap = key
+        self._flush_tap()
+
+    def _flush_tap(self) -> None:
+        """Execute the pending tap if one is queued and debounce allows."""
+        if self._pending_tap is None:
+            return
+        # Never tap a key we're physically holding: the release would lift it
+        # while update() still believes it is held, desyncing the two.
+        if self._pending_tap == self._active_key:
+            self._pending_tap = None
+            return
+        now = time.monotonic()
+        if now - self._last_press_time < self._config.debounce_seconds:
+            return  # still within the window; keep it pending for a later frame
+
+        key = self._pending_tap
+        self._pending_tap = None
+        self._last_press_time = now
+        self._keyboard.press(key)
+        self._keyboard.release(key)
+
     def update(self, result: MatchResult | None) -> None:
         """
         Call once per frame with the best matched pose result, or None.
 
-        Releases the previously held key if the keystroke changed,
-        then presses the new one. No-ops if the keystroke is unchanged.
+        Flushes any deferred tap first (rep completions take priority over hold
+        transitions), then releases the previously held key if the keystroke
+        changed and presses the new one. No-ops if the keystroke is unchanged.
         """
+
+        # A tap deferred by an earlier frame's debounce may be due now.
+        self._flush_tap()
 
         # Grab the keystroke string from the result, or None if no result
         keystroke = result.keystroke if result is not None else None
@@ -88,6 +141,8 @@ class InputController:
         self._last_press_time = now
         self._keyboard.press(new_key)
 
-    # Release all keys and reset the active key to None
+    # Release the held key and drop any pending tap. Reset to a clean state.
     def release_all(self) -> None:
+        self._pending_tap = None
+        self._last_press_time = -math.inf
         self.update(None)

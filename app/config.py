@@ -97,12 +97,24 @@ class InputConfig:
 
 
 @dataclass(slots=True)
+class SequencerConfig:
+    """
+    Settings for start-pose -> target-pose sequences (see PoseSequencer).
+    """
+
+    # Seconds an armed sequence stays armed after its start pose was last
+    # matched; None = never expires.
+    arm_timeout_seconds: float | None = 10.0
+
+
+@dataclass(slots=True)
 class AppConfig:
     camera: CameraConfig = field(default_factory=CameraConfig)
     model: ModelConfig = field(default_factory=ModelConfig)
     render: RenderConfig = field(default_factory=RenderConfig)
     matcher: MatcherConfig = field(default_factory=MatcherConfig)
     input: InputConfig = field(default_factory=InputConfig)
+    sequencer: SequencerConfig = field(default_factory=SequencerConfig)
     #: Flip the frame horizontally so the preview behaves like a mirror.
     mirror: bool = True
     window_name: str = APP_NAME
