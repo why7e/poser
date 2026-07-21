@@ -68,7 +68,9 @@ function AddNewExercisePage() {
   }, [detectingKey]);
 
   const startCalibration = async () => {
-    if (!poseName.trim()) {
+    const exerciseName = poseName.trim();
+
+    if (!exerciseName) {
       setMessage("Please enter an exercise name.");
       setRedStatus(true);
       return;
@@ -97,9 +99,11 @@ function AddNewExercisePage() {
       setMessage("Checking exercise name...");
       setRedStatus(false);
 
+      const targetPoseName = `${exerciseName}_targetPose`;
+
       const response = await fetch(
         `http://localhost:${BACKEND_PORT}/exercises/exists?name=${encodeURIComponent(
-          poseName.trim(),
+          targetPoseName,
         )}`,
       );
 
@@ -141,7 +145,9 @@ function AddNewExercisePage() {
     navigate("/calibration", {
       state: {
         exerciseConfig: {
-          name: poseName.trim(),
+            exerciseName,
+          targetPoseName: `${exerciseName}_targetPose`,
+          startPoseName: `${exerciseName}_startPose`,
           keystroke: detectedKey,
           toleranceDeg,
           minMatchRatio,

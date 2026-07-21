@@ -17,6 +17,7 @@ from .renderer import SkeletonRenderer
 
 from pathlib import Path
 from .pose_matcher import PoseMatcher, SavedPose
+from .pose_sequencer import PoseSequencer
 from .input_controller import InputController
 
 import re
@@ -44,7 +45,8 @@ except FileNotFoundError:
 
 renderer = SkeletonRenderer(config.render)
 
-controller = InputController()
+controller = InputController(config.input)
+sequencer = PoseSequencer(config.sequencer)
 
 try:
     matcher.load()
@@ -58,6 +60,7 @@ class PoseUpdate(BaseModel):
     tolerance_deg: float | None = None
     min_match_ratio: float | None = None
     selected_landmarks: list[int] | None = None
+    start_pose: str | None = None
 
 
 def _pose_settings(pose: SavedPose) -> dict:
@@ -82,6 +85,7 @@ def _pose_settings(pose: SavedPose) -> dict:
             if pose.selected_landmarks is not None
             else None
         ),
+        "start_pose": pose.start_pose,
     }
 
 
@@ -92,6 +96,7 @@ class PoseCreate(BaseModel):
     tolerance_deg: float | None = None
     min_match_ratio: float | None = None
     selected_landmarks: list[int] | None = None
+    start_pose: str | None = None
 
 
 # Smooth FPS over a short window of recent frame intervals.
@@ -115,6 +120,9 @@ pending_pose_image: tuple[str, bytes] | None = None
 @app.post("/session/start")
 def start_session():
     global session_active
+    # Clear any arming state left over from a previous session so the first rep
+    # of this session always starts from the start pose.
+    sequencer.reset()
     session_active = True
     return JSONResponse({"started": True})
 
@@ -124,6 +132,7 @@ def end_session():
     global session_active
     session_active = False
     controller.release_all()
+    sequencer.reset()
     return JSONResponse({"started": False})
 
 
@@ -141,9 +150,12 @@ def capture_loop() -> None:
         renderer.draw_fps(frame, fps)
 
         if session_active:
-            match = matcher.match(result)
-            controller.update(match)
-            renderer.show_pose_name(frame, match)
+            ranked = matcher.rank(result)
+            decision = sequencer.update(ranked)
+            controller.update(decision.hold)
+            if decision.tap is not None:
+                controller.tap(decision.tap.keystroke)
+            renderer.show_pose_name(frame, decision.best)
 
         success, buffer = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
         if not success:
@@ -241,6 +253,7 @@ def quit_app(background_tasks: BackgroundTasks):
 # Reads the request body send by the frontend as JSON and converts into a Python dictionary
 def add_pose(data: PoseCreate):
     global pending_pose_image
+
     name = data.name.strip()
 
     if not name:
@@ -272,24 +285,23 @@ def add_pose(data: PoseCreate):
             tolerance_deg=data.tolerance_deg,
             min_match_ratio=data.min_match_ratio,
             selected_landmarks=data.selected_landmarks,
+            start_pose=data.start_pose,
         )
-        return JSONResponse(
-            {
-                "message": "Pose recorded successfully, press save button to save this pose",
-                "name": pose.name,
-                "image": pose.image,
-                "keystroke": pose.keystroke,
-                "tolerance_deg": pose.tolerance_deg,
-                "min_match_ratio": pose.min_match_ratio,
-                "selected_landmarks": (
+        return JSONResponse({
+            "message": "Pose recorded successfully, press save button to save this pose",
+            "name": pose.name,
+            "image": pose.image,
+            "keystroke": pose.keystroke,
+            "tolerance_deg": pose.tolerance_deg,
+            "min_match_ratio": pose.min_match_ratio,
+            "start_pose": pose.start_pose,
+            "selected_landmarks": (
                     list(pose.selected_landmarks)
                     if pose.selected_landmarks is not None
                     else None
                 ),
-                "poses": matcher.names,
-            }
-        )
-
+            "poses": matcher.names,
+        })
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
 
@@ -344,18 +356,17 @@ def load_poses():
 # Returns the names and keystrokes of all currently saved poses
 @app.get("/poses")
 def list_poses():
-    return JSONResponse(
-        {
-            "poses": [
-                {
-                    "name": name,
-                    "keystroke": matcher.get(name).keystroke,
-                }
-                for name in matcher.names
-            ]
-        }
-    )
-
+    poses = []
+    for name in matcher.names:
+        pose = matcher.get(name)
+        if pose is None:
+            continue
+        poses.append({
+            "name": name,
+            "keystroke": pose.keystroke,
+            "start_pose": pose.start_pose,
+        })
+    return JSONResponse({"poses": poses})
 
 @app.get("/poses/{name}")
 def get_pose_settings(name: str):
@@ -385,8 +396,11 @@ def update_pose_settings(name: str, body: PoseUpdate):
             selected_landmarks=body.selected_landmarks,
             update_selected_landmarks=selected_was_provided,
         )
+        # Added for backwards compatibility, so it doesn't overwrite previous Nones
         if "keystroke" in body.model_fields_set:
             pose.keystroke = body.keystroke
+        if "start_pose" in body.model_fields_set:
+            matcher.set_start_pose(current_name, body.start_pose)
         matcher.save()
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

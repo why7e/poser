@@ -19,7 +19,9 @@ function CalibrationPage() {
   const exerciseConfig = location.state?.exerciseConfig;
 
   const {
-    name: poseName = "",
+    exerciseName = "",
+    targetPoseName = "",
+    startPoseName = "",
     keystroke: detectedKey = "",
     toleranceDeg = 20,
     minMatchRatio = 0.85,
@@ -69,6 +71,9 @@ function CalibrationPage() {
   const currentPoseLabel =
     currentPoseType === "start" ? "Start Pose" : "Target Pose";
 
+  const currentPoseName =
+    currentPoseType === "start" ? startPoseName : targetPoseName;
+
   useEffect(() => {
     if (!exerciseConfig) {
       navigate("/add-exercise", { replace: true });
@@ -100,12 +105,17 @@ function CalibrationPage() {
       return;
     }
 
-    if (!poseName.trim()) {
-      setMessage("Exercise name is missing");
+    if (!exerciseName.trim()) {
+      setMessage("Exercise name is missing.");
       return;
     }
 
-    if (!detectedKey) {
+    if (!currentPoseName) {
+      setMessage(`${currentPoseLabel} name is missing.`);
+      return;
+    }
+
+    if (currentPoseType === "target" && !detectedKey) {
       setMessage("Key binding is missing");
       return;
     }
@@ -144,13 +154,17 @@ function CalibrationPage() {
           },
 
           body: JSON.stringify({
-            name: poseName.trim(),
-            keystroke: detectedKey || null,
-            pose_type: currentPoseType,
+            name: currentPoseName,
+            // Only the targe pose triggers the assigned key
+            keystroke: currentPoseType === "target" ? detectedKey : null,
             overwrite,
             tolerance_deg: toleranceDeg,
             min_match_ratio: minMatchRatio,
             selected_landmarks: selectedLandmarks,
+            start_pose:
+              currentPoseType === "target" && recordStartPose
+                ? startPoseName
+                : null,
           }),
         },
       );
