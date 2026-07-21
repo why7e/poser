@@ -11,7 +11,7 @@ import timer3Icon from "../assets/3secsTimerIcon.png";
 import timer5Icon from "../assets/5secsTimerIcon.png";
 import timer10Icon from "../assets/10secsTimerIcon.png";
 import completedRecordingIcon from "../assets/completedRecordingIcon.png";
-import savePosesIcon from "../assets/savePosesIcon.png";
+import saveExercisesIcon from "../assets/saveExercisesIcon.png";
 
 function CalibrationPage() {
   const navigate = useNavigate();
@@ -22,17 +22,15 @@ function CalibrationPage() {
     exerciseName = "",
     targetPoseName = "",
     startPoseName = "",
-    keystroke: detectedKey = "",
-    toleranceDeg = 20,
-    minMatchRatio = 0.85,
-    selectedLandmarks = null,
     recordStartPose = false,
-    recordTargetPose = true,
-    overwrite = false,
   } = exerciseConfig || {};
 
   const [recording, setRecording] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(
+    recordStartPose
+      ? "Choose a timer to record the start pose."
+      : "Choose a timer to record the target pose.",
+  );
   const [streamError, setStreamError] = useState(false);
 
   const [countdownSeconds] = useState(5);
@@ -49,19 +47,10 @@ function CalibrationPage() {
     target: false,
   });
 
+  // Target pose is always required and start pose is only required when selected
   const requiredPoseTypes = useMemo(() => {
-    const poses = [];
-
-    if (recordStartPose) {
-      poses.push("start");
-    }
-
-    if (recordTargetPose) {
-      poses.push("target");
-    }
-
-    return poses;
-  }, [recordStartPose, recordTargetPose]);
+    return recordStartPose ? ["start", "target"] : ["target"];
+  }, [recordStartPose]);
 
   const allRequiredPosesRecorded = requiredPoseTypes.every(
     (poseType) => recordedPoses[poseType],
@@ -75,10 +64,10 @@ function CalibrationPage() {
     currentPoseType === "start" ? startPoseName : targetPoseName;
 
   useEffect(() => {
-    if (!exerciseConfig) {
+    if (!exerciseConfig || !exerciseName.trim()) {
       navigate("/add-exercise", { replace: true });
     }
-  }, [exerciseConfig, navigate]);
+  }, [exerciseConfig, exerciseName, navigate]);
 
   const startCountdown = (seconds) => {
     return new Promise((resolve) => {
@@ -104,8 +93,8 @@ function CalibrationPage() {
       setMessage("Exercise configuration is missing.");
       return;
     }
-
-    if (!exerciseName.trim()) {
+    const trimmedExerciseName = exerciseName.trim();
+    if (!trimmedExerciseName.trim()) {
       setMessage("Exercise name is missing.");
       return;
     }
@@ -115,28 +104,14 @@ function CalibrationPage() {
       return;
     }
 
-    if (currentPoseType === "target" && !detectedKey) {
-      setMessage("Key binding is missing");
-      return;
-    }
-
-    if (!recordStartPose && !recordTargetPose) {
-      setMessage("No calibration pose was selected.");
-      return;
-    }
-
     if (!requiredPoseTypes.includes(currentPoseType)) {
       setMessage("This pose type was not selected for calibration.");
       return;
     }
 
-    if (selectedLandmarks !== null && selectedLandmarks.length < 2) {
-      setMessage("Please select at least two connected joints or select all.");
-      return;
-    }
-
     try {
       setRecording(true);
+      setStreamError(false);
       if (seconds > 0) {
         setMessage(`Prepare to record the ${currentPoseLabel.toLowerCase()}.`);
         await startCountdown(seconds);
@@ -146,7 +121,9 @@ function CalibrationPage() {
 
       // Update this part once backend is done
       const response = await fetch(
-        `http://localhost:${BACKEND_PORT}/poses/add`,
+        `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(
+          trimmedExerciseName,
+        )}/poses/${currentPoseType}`,
         {
           method: "POST",
           headers: {
@@ -154,22 +131,12 @@ function CalibrationPage() {
           },
 
           body: JSON.stringify({
-            name: currentPoseName,
-            // Only the targe pose triggers the assigned key
-            keystroke: currentPoseType === "target" ? detectedKey : null,
-            overwrite,
-            tolerance_deg: toleranceDeg,
-            min_match_ratio: minMatchRatio,
-            selected_landmarks: selectedLandmarks,
-            start_pose:
-              currentPoseType === "target" && recordStartPose
-                ? startPoseName
-                : null,
+            pose_name: currentPoseName,
           }),
         },
       );
 
-      let data = await response.json();
+      const data = await response.json();
       if (!response.ok) {
         throw new Error(data.error || `Server error: ${response.status}`);
       }
@@ -181,7 +148,6 @@ function CalibrationPage() {
 
       setMessage(`${currentPoseLabel} recorded successfully.`);
     } catch (err) {
-      console.error("Failed to record pose:", err);
       setMessage(err.message);
     } finally {
       setRecording(false);
@@ -189,7 +155,7 @@ function CalibrationPage() {
     }
   };
 
-  const savePoses = async () => {
+  const saveExercises = async () => {
     if (!allRequiredPosesRecorded) {
       setMessage("Please record all selected poses before saving.");
       return;
@@ -197,7 +163,7 @@ function CalibrationPage() {
     try {
       setMessage("Saving exercise poses...");
       const response = await fetch(
-        `http://localhost:${BACKEND_PORT}/poses/save`,
+        `http://localhost:${BACKEND_PORT}/exercises/save`,
         {
           method: "POST",
         },
@@ -206,6 +172,7 @@ function CalibrationPage() {
       if (!response.ok) {
         throw new Error(data.error || `Server error: ${response.status}`);
       }
+
       setMessage("Exercise poses saved successfully.");
       navigate("/");
     } catch (error) {
@@ -383,31 +350,14 @@ function CalibrationPage() {
                     >
                       ↺ Redo Start Pose
                     </button>
-
-                    {recordTargetPose ? (
-                      <button
-                        type="button"
-                        className={styles.btn}
-                        onClick={moveToTargetPose}
-                        disabled={recording}
-                      >
-                        Continue to Target Pose →
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className={styles.btn}
-                        onClick={savePoses}
-                        disabled={recording}
-                      >
-                        <img
-                          className={styles.saveIcon}
-                          src={savePosesIcon}
-                          alt="Save Exercise"
-                        />
-                        Save Exercise
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className={styles.btn}
+                      onClick={moveToTargetPose}
+                      disabled={recording}
+                    >
+                      Continue to Target Pose →
+                    </button>
                   </>
                 )}
 
@@ -426,12 +376,12 @@ function CalibrationPage() {
                       <button
                         type="button"
                         className={styles.btn}
-                        onClick={savePoses}
+                        onClick={saveExercises}
                         disabled={recording}
                       >
                         <img
                           className={styles.saveIcon}
-                          src={savePosesIcon}
+                          src={saveExercisesIcon}
                           alt="Save Exercise"
                         />
                         Save Exercise
