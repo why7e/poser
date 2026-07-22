@@ -62,7 +62,6 @@ function SettingsPage() {
   const [keystroke, setKeystroke] = useState("");
   const [toleranceDeg, setToleranceDeg] = useState(20);
   const [minMatchRatio, setMinMatchRatio] = useState(0.85);
-  const [holdDuration, setHoldDuration] = useState(5);
   const [startImageUrl, setStartImageUrl] = useState("");
   const [targetImageUrl, setTargetImageUrl] = useState("");
   const [message, setMessage] = useState("");
@@ -178,7 +177,6 @@ function SettingsPage() {
 
   const toleranceFill = `${(toleranceDeg / 45) * 100}%`;
   const ratioFill = `${((minMatchRatio - 0.5) / 0.5) * 100}%`;
-  const holdFill = `${((holdDuration - 1) / 9) * 100}%`;
 
   function toggleGroupOpen(groupId) {
     setOpenGroups((current) => {
@@ -368,67 +366,47 @@ function SettingsPage() {
             <div className={`${styles.box} ${styles.sensitivityBox}`}>
               <h2 className={styles.boxTitle}>Sensitivity Thresholds</h2>
 
-              <div className={styles.sliderBlock}>
-                <div className={styles.sliderGroup}>
-                  <p className={styles.sliderLabel}>Joint Angle Tolerance Ranges</p>
-                  <input
-                    className={styles.slider}
-                    type="range"
-                    min="0"
-                    max="45"
-                    value={toleranceDeg}
-                    onChange={(e) => setToleranceDeg(Number(e.target.value))}
-                    disabled={!poseId}
-                    style={{ "--fill": toleranceFill }}
-                  />
-                  <div className={styles.sliderTicks}>
-                    <span>±0°</span>
-                    <span>±{toleranceDeg}°</span>
-                    <span>±45°</span>
+              <div className={styles.sensitivitySliders}>
+                <div className={styles.sliderBlock}>
+                  <div className={styles.sliderGroup}>
+                    <p className={styles.sliderLabel}>Joint Angle Tolerance Ranges</p>
+                    <input
+                      className={styles.slider}
+                      type="range"
+                      min="0"
+                      max="45"
+                      value={toleranceDeg}
+                      onChange={(e) => setToleranceDeg(Number(e.target.value))}
+                      disabled={!poseId}
+                      style={{ "--fill": toleranceFill }}
+                    />
+                    <div className={styles.sliderTicks}>
+                      <span>±0°</span>
+                      <span>±{toleranceDeg}°</span>
+                      <span>±45°</span>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className={styles.sliderBlock}>
-                <div className={styles.sliderGroup}>
-                  <p className={styles.sliderLabel}>Match Ratio</p>
-                  <input
-                    className={styles.slider}
-                    type="range"
-                    min="0.5"
-                    max="1"
-                    step="0.01"
-                    value={minMatchRatio}
-                    onChange={(e) => setMinMatchRatio(Number(e.target.value))}
-                    disabled={!poseId}
-                    style={{ "--fill": ratioFill }}
-                  />
-                  <div className={styles.sliderTicks}>
-                    <span>50%</span>
-                    <span>{Math.round(minMatchRatio * 100)}%</span>
-                    <span>100%</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className={styles.sliderBlock}>
-                <div className={styles.sliderGroup}>
-                  <p className={styles.sliderLabel}>Hold Duration (Seconds)</p>
-                  <input
-                    className={styles.slider}
-                    type="range"
-                    min="1"
-                    max="10"
-                    step="1"
-                    value={holdDuration}
-                    onChange={(e) => setHoldDuration(Number(e.target.value))}
-                    disabled={!poseId}
-                    style={{ "--fill": holdFill }}
-                  />
-                  <div className={styles.sliderTicks}>
-                    <span>1</span>
-                    <span>{holdDuration}</span>
-                    <span>10</span>
+                <div className={styles.sliderBlock}>
+                  <div className={styles.sliderGroup}>
+                    <p className={styles.sliderLabel}>Match Ratio</p>
+                    <input
+                      className={styles.slider}
+                      type="range"
+                      min="0.5"
+                      max="1"
+                      step="0.01"
+                      value={minMatchRatio}
+                      onChange={(e) => setMinMatchRatio(Number(e.target.value))}
+                      disabled={!poseId}
+                      style={{ "--fill": ratioFill }}
+                    />
+                    <div className={styles.sliderTicks}>
+                      <span>50%</span>
+                      <span>{Math.round(minMatchRatio * 100)}%</span>
+                      <span>100%</span>
+                    </div>
                   </div>
                 </div>
               </div>
