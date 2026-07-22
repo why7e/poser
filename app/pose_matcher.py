@@ -10,12 +10,9 @@ and will never be returned.
 
 Typical use::
 
-    matcher = PoseMatcher(config.matcher)
-    matcher.load()                       # restore the saved library, if any
-
-    # capture whatever is currently on screen as a new target pose
-    matcher.add_pose("t_pose", live_result)
-    matcher.save()
+    library = ExerciseLibrary()
+    library.load()
+    matcher = PoseMatcher(library, config.matcher)
 
     # later, per frame:
     hit = matcher.match(live_result)
@@ -28,7 +25,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterable, Literal, Mapping
+from typing import Iterable, Literal, Mapping, Protocol
 
 from .config import MatcherConfig
 from .landmarks import (
@@ -51,6 +48,14 @@ _MIN_BONE_LENGTH = 1e-6
 
 PoseType = Literal["start", "target"]
 
+
+class ExerciseSource(Protocol):
+    """Any ordered collection exposing exercises for matching."""
+
+    @property
+    def exercises(self) -> Iterable[Exercise]: ...
+
+
 @dataclass(frozen=True, slots=True)
 class MatchResult:
     """
@@ -59,14 +64,14 @@ class MatchResult:
     Attributes:
         name: Name of the saved pose this result is for.
         keystroke: Key bound to the saved pose, in pynput notation (see
-            ``SavedPose``); ``None`` if the pose has no key bound.
+            ``Exercise``); ``None`` if the exercise has no key bound.
         matched: Whether the pose is considered detected.
         score: Fraction [0, 1] of comparable bones that fell within tolerance.
         mean_error_deg: Mean angular error over comparable bones (lower = closer).
         max_error_deg: Worst single-bone angular error.
         compared: Number of bones that could be compared (visible in both).
         start_pose: Name of the pose that must be matched before this one can
-            trigger its keystroke, echoed from ``SavedPose``; ``None`` if this
+            trigger its keystroke, echoed from ``Exercise``; ``None`` if this
             pose is standalone. See ``PoseSequencer``.
     """
 
@@ -90,7 +95,7 @@ class PoseMatcher:
 
     def __init__(
         self,
-        library: ExerciseLibrary,
+        library: ExerciseLibrary | ExerciseSource,
         config: MatcherConfig | None = None,
         connections: Iterable[tuple[int, int]] | None = None,
     ) -> None:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable, Literal
@@ -99,14 +100,29 @@ def _validate_overrides(
     a bone points further away than toward the target. ``min_match_ratio`` is a
     fraction of bones, so it lives in [0, 1].
     """
-    if tolerance_deg is not None and not 0.0 <= tolerance_deg <= 90.0:
+    # Persisted JSON may be edited manually, so reject non-finite numbers too.
+    if tolerance_deg is not None and (
+        not math.isfinite(tolerance_deg) or not 0.0 <= tolerance_deg <= 90.0
+    ):
         raise ValueError(
-            f"tolerance_deg must be between 0 and 90, got {tolerance_deg!r}."
+            f"tolerance_deg must be between 0 and 90, received {tolerance_deg!r}."
         )
-    if min_match_ratio is not None and not 0.0 <= min_match_ratio <= 1.0:
+    if min_match_ratio is not None and (
+        not math.isfinite(min_match_ratio) or not 0.0 <= min_match_ratio <= 1.0
+    ):
         raise ValueError(
-            f"min_match_ratio must be between 0 and 1, got {min_match_ratio!r}."
+            f"min_match_ratio must be between 0 and 1, received {min_match_ratio!r}."
         )
+
+
+def _as_float(value: object, field_name: str) -> float:
+    """Convert a numeric setting to float with a domain-friendly error."""
+    if isinstance(value, bool):
+        raise ValueError(f"{field_name} must be a number.")
+    try:
+        return float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{field_name} must be a number.") from exc
 
 
 def _landmark_to_dict(landmark: Landmark | WorldLandmark) -> dict:
@@ -133,6 +149,26 @@ class ExercisePose:
     world_landmarks: dict[int, WorldLandmark] = field(default_factory=dict)
     image: str | None = None
 
+    def __post_init__(self) -> None:
+        self.validate()
+
+    def validate(self, *, require_landmarks: bool = False) -> None:
+        """Normalise pose metadata and optionally require captured landmarks."""
+        if not isinstance(self.pose_name, str):
+            raise ValueError("Pose ID must be a string.")
+
+        self.pose_name = self.pose_name.strip()
+        if not self.pose_name:
+            raise ValueError("Pose ID is required.")
+
+        if self.image is not None:
+            if not isinstance(self.image, str):
+                raise ValueError("Pose image must be a string or null.")
+            self.image = self.image.strip() or None
+
+        if require_landmarks and not self.landmarks:
+            raise ValueError(f"Pose {self.pose_name!r} has no landmarks.")
+
     @classmethod
     def from_result(
         cls,
@@ -145,10 +181,6 @@ class ExercisePose:
         """
         Capture the current pose from a live ``PoseResult`` and store it.
         """
-        pose_name = pose_name.strip()
-
-        if not pose_name:
-            raise ValueError("Pose ID is required.")
         if not result.detected:
             raise ValueError("Cannot capture a pose: no body detected in the frame.")
 
@@ -186,6 +218,7 @@ class ExercisePose:
         )
 
     def to_dict(self) -> dict:
+        self.validate(require_landmarks=True)
         return {
             "pose_name": self.pose_name,
             "landmarks": [
@@ -210,14 +243,20 @@ class ExercisePose:
         cls,
         data: dict,
     ) -> "ExercisePose":
-        pose_name = str(data["pose_name"]).strip()
+        raw_pose_name = data["pose_name"]
+        if not isinstance(raw_pose_name, str):
+            raise ValueError("Saved pose ID must be a string.")
+        pose_name = raw_pose_name.strip()
 
         if not pose_name:
             raise ValueError("Saved pose has an empty pose ID.")
 
         landmarks: dict[int, Landmark] = {}
 
-        for item in data.get("landmarks", ()):
+        raw_landmarks = data.get("landmarks", ())
+        if not isinstance(raw_landmarks, list):
+            raise ValueError("Saved pose landmarks must be a JSON list.")
+        for item in raw_landmarks:
             landmark_data = dict(item)
             index = int(landmark_data.pop("index"))
 
@@ -261,9 +300,118 @@ class Exercise:
     start_pose: ExercisePose | None = None
     target_pose: ExercisePose | None = None
 
-    def to_dict(self) -> dict:
-        if self.target_pose is None:
+    def __post_init__(self) -> None:
+        self.validate()
+
+    def validate(self, *, require_target: bool = False) -> None:
+        """Validate the exercise before it is attached or persisted."""
+        if not isinstance(self.name, str):
+            raise ValueError("Exercise name must be a string.")
+        self.name = self.name.strip()
+        if not self.name:
+            raise ValueError("Exercise name is required.")
+        self.tolerance_deg = _as_float(self.tolerance_deg, "Exercise tolerance")
+        self.min_match_ratio = _as_float(
+            self.min_match_ratio, "Minimum match ratio"
+        )
+        _validate_overrides(self.tolerance_deg, self.min_match_ratio)
+        self.selected_landmarks = _normalise_selected_landmarks(
+            self.selected_landmarks
+        )
+        if self.keystroke is not None:
+            if not isinstance(self.keystroke, str):
+                raise ValueError("Exercise keystroke must be a string or null.")
+            self.keystroke = self.keystroke.strip() or None
+        if not isinstance(self.enabled, bool):
+            raise ValueError("Exercise enabled state must be a boolean.")
+        for pose in (self.start_pose, self.target_pose):
+            if pose is not None:
+                pose.validate(require_landmarks=require_target)
+        if require_target and self.target_pose is None:
             raise ValueError(f"Exercise {self.name!r} has no target pose.")
+
+    def record_pose(
+        self,
+        pose_type: PoseType,
+        result: PoseResult,
+        *,
+        pose_name: str,
+        image: str | None = None,
+    ) -> ExercisePose:
+        """Capture and assign this exercise's start or target pose."""
+        if pose_type not in ("start", "target"):
+            raise ValueError("pose_type must be either 'start' or 'target'.")
+
+        pose = ExercisePose.from_result(
+            pose_name=pose_name,
+            result=result,
+            selected_landmarks=self.selected_landmarks,
+            image=image,
+        )
+        if pose_type == "start":
+            self.start_pose = pose
+        else:
+            self.target_pose = pose
+        return pose
+
+    def remove_start_pose(self) -> None:
+        """Remove the optional start pose."""
+        self.start_pose = None
+
+    def update_settings(
+        self,
+        *,
+        keystroke: str | None = None,
+        update_keystroke: bool = False,
+        tolerance_deg: float | None = None,
+        min_match_ratio: float | None = None,
+        enabled: bool | None = None,
+    ) -> None:
+        """Update matching settings without changing calibrated poses."""
+        tolerance = (
+            _as_float(tolerance_deg, "Exercise tolerance")
+            if tolerance_deg is not None
+            else None
+        )
+        ratio = (
+            _as_float(min_match_ratio, "Minimum match ratio")
+            if min_match_ratio is not None
+            else None
+        )
+        _validate_overrides(tolerance, ratio)
+        if update_keystroke and keystroke is not None and not isinstance(
+            keystroke, str
+        ):
+            raise ValueError("Exercise keystroke must be a string or null.")
+        if enabled is not None and not isinstance(enabled, bool):
+            raise ValueError("Exercise enabled state must be a boolean.")
+
+        if tolerance is not None:
+            self.tolerance_deg = tolerance
+        if ratio is not None:
+            self.min_match_ratio = ratio
+        if update_keystroke:
+            self.keystroke = keystroke.strip() if keystroke else None
+        if enabled is not None:
+            self.enabled = enabled
+
+    def set_selected_landmarks(
+        self,
+        selected_landmarks: Iterable[int | PoseLandmark] | None,
+    ) -> None:
+        """Set matching landmarks unless existing poses require recalibration."""
+        normalised = _normalise_selected_landmarks(selected_landmarks)
+        if (self.start_pose is not None or self.target_pose is not None) and (
+            normalised != self.selected_landmarks
+        ):
+            raise ValueError(
+                "Changing landmark selection requires recalibration. "
+                "Please record the pose again."
+            )
+        self.selected_landmarks = normalised
+
+    def to_dict(self) -> dict:
+        self.validate(require_target=True)
 
         return {
             "name": self.name,
@@ -284,13 +432,18 @@ class Exercise:
 
     @classmethod
     def from_dict(cls, data: dict) -> "Exercise":
-        name = str(data["name"]).strip()
+        raw_name = data["name"]
+        if not isinstance(raw_name, str):
+            raise ValueError("Saved exercise name must be a string.")
+        name = raw_name.strip()
 
         if not name:
             raise ValueError("Saved exercise has an empty name.")
 
-        tolerance_deg = float(data["tolerance_deg"])
-        min_match_ratio = float(data["min_match_ratio"])
+        tolerance_deg = _as_float(data["tolerance_deg"], "Exercise tolerance")
+        min_match_ratio = _as_float(
+            data["min_match_ratio"], "Minimum match ratio"
+        )
 
         _validate_overrides(tolerance_deg, min_match_ratio)
 
@@ -307,13 +460,19 @@ class Exercise:
             raise ValueError(f"Exercise {name!r} has no target pose.")
 
         start_data = data.get("start_pose")
+        enabled = data.get("enabled", True)
+        if not isinstance(enabled, bool):
+            raise ValueError(f"Exercise {name!r} enabled state must be a boolean.")
+        keystroke = data.get("keystroke")
+        if keystroke is not None and not isinstance(keystroke, str):
+            raise ValueError(f"Exercise {name!r} keystroke must be a string or null.")
 
         return cls(
             name=name,
-            keystroke=data.get("keystroke"),
+            keystroke=keystroke,
             tolerance_deg=tolerance_deg,
             min_match_ratio=min_match_ratio,
-            enabled=data.get("enabled", True),
+            enabled=enabled,
             selected_landmarks=selected_landmarks,
             start_pose=(
                 ExercisePose.from_dict(start_data) if start_data is not None else None
@@ -404,7 +563,8 @@ class ExerciseLibrary:
         `overwrite` allows for overwriting of an existing pose with the same name.
         """
 
-        if not name.strip():
+        name = name.strip()
+        if not name:
             raise ValueError("Exercise name is required.")
 
         if name in self._exercises and not overwrite:
@@ -433,17 +593,12 @@ class ExerciseLibrary:
         *,
         overwrite: bool = False,
     ) -> Exercise:
-        name = exercise.name.strip()
-
-        if not name:
-            raise ValueError("Exercise name is required.")
+        exercise.validate()
+        name = exercise.name
 
         if name in self._exercises and not overwrite:
             raise ValueError(f"An exercise named {name!r} already exists.")
 
-        _validate_overrides(exercise.tolerance_deg, exercise.min_match_ratio)
-
-        exercise.name = name
         self._exercises[name] = exercise
 
         return exercise
@@ -462,9 +617,6 @@ class ExerciseLibrary:
         """
         exercise = self.get_exercise(exercise_name)
 
-        if pose_type not in ("start", "target"):
-            raise ValueError("pose_type must be either 'start' or 'target'.")
-
         if pose_name is None:
             suffix = "startPose" if pose_type == "start" else "targetPose"
 
@@ -472,19 +624,12 @@ class ExerciseLibrary:
         else:
             resolved_pose_name = pose_name.strip()
 
-        pose = ExercisePose.from_result(
+        return exercise.record_pose(
+            pose_type,
+            result,
             pose_name=resolved_pose_name,
-            result=result,
-            selected_landmarks=(exercise.selected_landmarks),
             image=image,
         )
-
-        if pose_type == "start":
-            exercise.start_pose = pose
-        else:
-            exercise.target_pose = pose
-
-        return pose
 
     def remove_start_pose(
         self,
@@ -492,7 +637,7 @@ class ExerciseLibrary:
     ) -> Exercise:
         exercise = self.get_exercise(exercise_name)
 
-        exercise.start_pose = None
+        exercise.remove_start_pose()
         return exercise
 
     def edit_exercise(
@@ -511,15 +656,13 @@ class ExerciseLibrary:
         """
         exercise = self.get_exercise(name)
 
-        _validate_overrides(tolerance_deg, min_match_ratio)
-        if tolerance_deg is not None:
-            exercise.tolerance_deg = tolerance_deg
-        if min_match_ratio is not None:
-            exercise.min_match_ratio = min_match_ratio
-        if update_keystroke:
-            exercise.keystroke = keystroke
-        if enabled is not None:
-            exercise.enabled = enabled
+        exercise.update_settings(
+            keystroke=keystroke,
+            update_keystroke=update_keystroke,
+            tolerance_deg=tolerance_deg,
+            min_match_ratio=min_match_ratio,
+            enabled=enabled,
+        )
 
         return exercise
 
@@ -529,21 +672,15 @@ class ExerciseLibrary:
         selected_landmarks: Iterable[int | PoseLandmark] | None,
     ) -> Exercise:
         exercise = self.get_exercise(exercise_name)
-        normalised = _normalise_selected_landmarks(selected_landmarks)
-
-        if exercise.start_pose is not None or exercise.target_pose is not None:
-            if normalised != exercise.selected_landmarks:
-                raise ValueError(
-                    "Changing landmark selection requires recalibration. "
-                    "Please record the pose again."
-                )
-
-        exercise.selected_landmarks = normalised
+        exercise.set_selected_landmarks(selected_landmarks)
 
         return exercise
 
     def rename_exercise(self, old_name: str, new_name: str) -> Exercise:
         """Change a exercise's name. Used by the settings page."""
+        new_name = new_name.strip()
+        if not new_name:
+            raise ValueError("Exercise name is required.")
         if old_name not in self._exercises:
             raise ValueError(f"Exercise {old_name!r} does not exist.")
         if new_name in self._exercises and new_name != old_name:
@@ -637,10 +774,11 @@ class ExerciseLibrary:
         if replace:
             self._exercises = loaded
         else:
-            combined = {
-                **self._exercises,
-                **loaded,
-            }
+            duplicates = set(self._exercises).intersection(loaded)
+            if duplicates:
+                duplicate = next(iter(duplicates))
+                raise ValueError(f"Exercise {duplicate!r} already exists.")
+            combined = {**self._exercises, **loaded}
 
             self._validate_unique_pose_names(combined.values())
             self._exercises = combined
