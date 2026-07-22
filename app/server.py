@@ -335,6 +335,7 @@ def _rename_exercise_pose_images(
         if pose.image is not None:
             pose.image = "target_pose_images/" f"{_safe_filename(new_pose_name)}.jpg"
 
+
 # Create an exercise draft without exposing it through the patient library.
 def _create_exercise_for_patient(
     patient: Patient, data: ExerciseCreate
@@ -349,6 +350,7 @@ def _create_exercise_for_patient(
         if data.min_match_ratio is not None
         else config.matcher.min_match_ratio
     )
+
     try:
         exercise = Exercise(
             name=data.name,
@@ -358,6 +360,7 @@ def _create_exercise_for_patient(
             selected_landmarks=data.selected_landmarks,
             enabled=data.enabled,
         )
+
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -426,28 +429,35 @@ def _record_pose(
     with frame_lock:
         result = latest_result
         frame = latest_frame
+    
     if result is None or not result.detected:
         raise HTTPException(
             status_code=400,
             detail="No pose detected. Please stand in front of the camera.",
         )
+    
     suffix = "startPose" if pose_type == "start" else "targetPose"
     pose_name = f"{patient.patient_id}_{exercise_name}_{suffix}"
+    
     with calibration_lock:
         draft = _draft_or_404(patient.patient_id, exercise_name)
+        
         try:
             pose = draft.exercise.record_pose(
                 pose_type,
                 result,
                 pose_name=pose_name,
             )
+
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        
         # Keep the photo in memory with the draft. It is only written to disk
         # when this specific exercise is committed.
         if frame is not None:
             pending_pose_images[pose.pose_name] = frame
             pose.image = f"target_pose_images/{_safe_filename(pose.pose_name)}.jpg"
+
     return {
         "message": "Pose recorded. Save exercises to persist the calibration.",
         "pose": pose.to_dict(),
@@ -522,8 +532,10 @@ def _save_pose_images(exercise: Exercise) -> None:
         for pose in (exercise.start_pose, exercise.target_pose)
         if pose is not None and pose.pose_name in pending_pose_images
     }
+    
     if frames:
         POSE_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+    
     for pose_name, frame_bytes in frames.items():
         image_file = POSE_IMAGE_DIR / f"{_safe_filename(pose_name)}.jpg"
         with image_file.open("wb") as file:
@@ -580,6 +592,7 @@ def _commit_exercise_draft(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
         previous = patient.exercises.get(draft.exercise.name)
+        
         try:
             committed = patient.add_exercise(
                 draft.exercise,
