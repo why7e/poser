@@ -249,11 +249,9 @@ function PatientExerciseDetailsPage() {
                         <button
                           type="button"
                           className={styles.editButton}
-                          onClick={() =>
-                            navigate(
-                              `/patient/${encodedPatientId}/exercises/${encodeURIComponent(exercise.name)}/edit`,
-                            )
-                          }
+                          disabled
+                          aria-label={`Editing ${exerciseDisplayName(exercise)} is not yet available`}
+                          title="Exercise editing is not yet available"
                         >
                           Edit
                         </button>

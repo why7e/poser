@@ -6,7 +6,6 @@ import LaunchSessionPage from "./components/LaunchSessionPage";
 // import SettingsPage from "./components/SettingsPage";
 import DashboardPage from "./components/DashboardPage/DashboardPage.jsx";
 import PatientExerciseDetailsPage from "./components/PatientExerciseDetailsPage.jsx";
-import EditPatientExercisePage from "./components/EditPatientExercisePage.jsx";
 
 function App() {
   return (
@@ -21,10 +20,6 @@ function App() {
         <Route
           path="/patient/:patientId/exercises/new"
           element={<AddNewExercisePage />}
-        />
-        <Route
-          path="/patient/:patientId/exercises/:exerciseName/edit"
-          element={<EditPatientExercisePage />}
         />
       </Routes>
   );

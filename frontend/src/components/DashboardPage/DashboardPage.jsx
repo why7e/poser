@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '../Header.jsx';
 import AddPatientModal from './PatientModals/AddPatientModal.jsx';
+import EditPatientModal from './PatientModals/EditPatientModal.jsx';
 import DeletePatientModal from './PatientModals/DeletePatientModal.jsx';
 import MoreActionsMenu from './MoreActionsMenu.jsx';
 import styles from '../../styles/DashboardPage.module.css';
@@ -25,6 +26,7 @@ function DashboardPage() {
   // patient modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedPatient, setSelectedPatient] = useState(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   // search bar 
   const [searchQuery, setSearchQuery] = useState('');
@@ -93,6 +95,46 @@ function DashboardPage() {
       setIsAddModalOpen(false);
     } catch (err) {
       console.error('Failed to add patient:', err);
+      throw err;
+    }
+  };
+
+  // Edit Patient
+  const handleEditPatient = async (patientId, updatedPatient) => {
+    try {
+      const res = await fetch(
+        `http://localhost:${BACKEND_PORT}/patients/${encodeURIComponent(patientId)}`,
+        {
+          method: 'PATCH',
+          headers: { "Content-Type": 'application/json' },
+          body: JSON.stringify(updatedPatient),
+        },
+      );
+
+      if (!res.ok) throw new Error('Failed to update patient details');
+      const data = await res.json();
+
+      setPatients((prev) =>
+        prev.map((patient) =>
+          patient.patientId === patientId
+            ? {
+                firstName: data.first_name,
+                lastName: data.last_name,
+                birthDate: data.date_of_birth,
+                type: data.rehabilitation_type,
+                mrn: data.mrn,
+                gender: data.gender,
+                patientId: data.patient_id,
+                photoUrl: data.photo || null,
+              }
+            : patient,
+        ),
+      );
+
+      setIsEditModalOpen(false);
+      setSelectedPatient(null);
+    } catch (err) {
+      console.error('Failed to edit patient details:', err);
       throw err;
     }
   };
@@ -212,7 +254,10 @@ function DashboardPage() {
                   </p>
                   <MoreActionsMenu
                     onLaunchSession={() => navigate(`/session?patient=${encodeURIComponent(patient.patientId)}`)}
-                    onEdit={() => navigate(`/patient/${encodeURIComponent(patient.patientId)}`)}
+                    onEdit={() => {
+                      setSelectedPatient(patient);
+                      setIsEditModalOpen(true);
+                    }}
                     onDelete={() => {
                       setSelectedPatient(patient);
                       setIsDeleteModalOpen(true);
@@ -273,7 +318,10 @@ function DashboardPage() {
                   >
                     <MoreActionsMenu
                       onLaunchSession={() => navigate(`/session?patient=${encodeURIComponent(patient.patientId)}`)}
-                      onEdit={() => navigate(`/patient/${encodeURIComponent(patient.patientId)}`)}
+                      onEdit={() => {
+                        setSelectedPatient(patient);
+                        setIsEditModalOpen(true);
+                      }}
                       onDelete={() => {
                         setSelectedPatient(patient);
                         setIsDeleteModalOpen(true);
@@ -315,6 +363,18 @@ function DashboardPage() {
         <AddPatientModal
           onClose={() => setIsAddModalOpen(false)}
           onAdd={handleAddPatient}
+        />
+      )}
+
+      {/* Edit Patient Details Modal */}
+      {isEditModalOpen && selectedPatient && (
+        <EditPatientModal
+          patient={selectedPatient}
+          onClose={() => {
+            setIsEditModalOpen(false);
+            setSelectedPatient(null);
+          }}
+          onEdit={handleEditPatient}
         />
       )}
       
