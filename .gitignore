@@ -13,7 +13,6 @@ models/*.part
 exercises.json
 poses.json
 data/*
-!data/patients.json
 *.db
 *target_pose_images
 
