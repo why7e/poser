@@ -26,7 +26,7 @@ function EditPatientModal({ patient, onClose, onEdit }) {
     setIsSubmitting(true);
     try {
       const payload = await buildPayload();
-      await onEdit({ ...payload, originalMrn: patient.mrn });
+      await onEdit(patient.patientId, payload);
     } finally {
       setIsSubmitting(false);
     }

@@ -6,13 +6,12 @@ function DeletePatientModal({ patient, onClose, onDelete }) {
   const [isDeleting, setIsDeleting] = useState(false);
   
   // handling submission of delete patient form 
-  const handleDelete = async (e) => {
-    e.preventDefault();
+  const handleDelete = async () => {
     setIsDeleting(true);
     
     // delete patient from patients 
     try {
-      await onDelete(patient);
+      await onDelete(patient.patientId);
     } finally {
       setIsDeleting(false);
     }
@@ -64,6 +63,7 @@ function DeletePatientModal({ patient, onClose, onDelete }) {
             type="submit"
             className={styles.confirmBtn}
             disabled={isDeleting}
+            onClick={handleDelete}
           >
             {isDeleting ? '...Deleting' : 'Confirm'}
           </button>

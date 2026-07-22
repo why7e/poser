@@ -43,16 +43,17 @@ function DashboardPage() {
         const data = await res.json();
         setPatients(
           data.patients.map((p) => ({
-            firstName: p.firstName,
-            lastName: p.lastName,
+            firstName: p.first_name,
+            lastName: p.last_name,
             // date of birth 
-            birthDate: p.birthDate,
+            birthDate: p.date_of_birth,
             // type of rehabilitation 
-            type: p.type,
+            type: p.rehabilitation_type,
             // medical record number 
             mrn: p.mrn,
+            patientId: p.patient_id,
             // profile photo
-            photoUrl: p.photoUrl || null,
+            photoUrl: p.photo || null,
           })),
         );
       } catch (err) {
@@ -81,12 +82,13 @@ function DashboardPage() {
       setPatients((prev) => [
         ...prev,
         {
-          firstName: data.patient.firstName,
-          lastName: data.patient.lastName,
-          birthDate: data.patient.birthDate,
-          type: data.patient.type,
-          mrn: data.patient.mrn,
-          photoUrl: data.patient.photoUrl || null,
+          firstName: data.first_name,
+          lastName: data.last_name,
+          birthDate: data.date_of_birth,
+          type: data.rehabilitation_type,
+          mrn: data.mrn,
+          patientId: data.patient_id,
+          photoUrl: data.photo || null,
         },
       ]);
       setIsAddModalOpen(false);
@@ -96,12 +98,12 @@ function DashboardPage() {
   };
 
   // Edit Patient 
-  const handleEditPatient = async (updatedPatient) => {
+  const handleEditPatient = async (patientId, updatedPatient) => {
     try {
       const res = await fetch(
-        `http://localhost:${BACKEND_PORT}/patients/${encodeURIComponent(updatedPatient.originalMrn)}`,
+        `http://localhost:${BACKEND_PORT}/patients/${encodeURIComponent(patientId)}`,
         {
-          method: 'PUT',
+          method: 'PATCH',
           headers: { "Content-Type": 'application/json' },
           body: JSON.stringify(updatedPatient),
         },
@@ -112,14 +114,15 @@ function DashboardPage() {
 
       setPatients((prev) =>
         prev.map((p) => 
-          p.mrn === updatedPatient.originalMrn
+          p.patientId === patientId
             ? {
-                firstName: data.patient.firstName,
-                lastName: data.patient.lastName,
-                birthDate: data.patient.birthDate,
-                type: data.patient.type,
-                mrn: data.patient.mrn,
-                photoUrl: data.patient.photoUrl || null,
+                firstName: data.first_name,
+                lastName: data.last_name,
+                birthDate: data.date_of_birth,
+                type: data.rehabilitation_type,
+                mrn: data.mrn,
+                patientId: data.patient_id,
+                photoUrl: data.photo || null,
               }
             : p, 
         ),
@@ -134,15 +137,15 @@ function DashboardPage() {
   };
 
   // Delete Patient
-  const handleDeletePatient = async (mrn) => {
+  const handleDeletePatient = async (patientId) => {
     try {
-      const res = await fetch(`http://localhost:${BACKEND_PORT}/patients/${encodeURIComponent(mrn)}`, {
+      const res = await fetch(`http://localhost:${BACKEND_PORT}/patients/${encodeURIComponent(patientId)}`, {
       method: 'DELETE',
     });
 
     if (!res.ok) throw new Error('Failed to delete patient');
     
-    setPatients((prev) => prev.filter((p) => p.mrn !== mrn));
+    setPatients((prev) => prev.filter((p) => p.patientId !== patientId));
     setIsDeleteModalOpen(false);
     setSelectedPatient(null);
   } catch (err) {
@@ -200,10 +203,10 @@ function DashboardPage() {
             {patients.map((patient) => (
               <div
                 // make mrn as key since it is unique
-                key={patient.mrn}
+                key={patient.patientId}
                 className={styles.card}
                 // navigate to patient details page using their unique mrn 
-                onClick={() => navigate(`/patient/${encodeURIComponent(patient.mrn)}`)}
+                onClick={() => navigate(`/patient/${encodeURIComponent(patient.patientId)}`)}
               >
                 {/* display patient's profile photo */}
                 {patient.photoUrl ? (
@@ -226,7 +229,7 @@ function DashboardPage() {
                     {getDisplayName(patient.firstName, patient.lastName)}
                   </p>
                   <MoreActionsMenu
-                    onLaunchSession={() => navigate(`/session?patient=${encodeURIComponent(patient.mrn)}`)}
+                    onLaunchSession={() => navigate(`/session?patient=${encodeURIComponent(patient.patientId)}`)}
                     onEdit={() => {
                       setSelectedPatient(patient);
                       setIsEditModalOpen(true);
@@ -275,8 +278,8 @@ function DashboardPage() {
               {patients.map((patient) => (
                 <tr
                   className={styles.listRow}
-                  key={patient.mrn}
-                  onClick={() => navigate(`/patient/${encodeURIComponent(patient.mrn)}`)}
+                  key={patient.patientId}
+                  onClick={() => navigate(`/patient/${encodeURIComponent(patient.patientId)}`)}
                 >
                   <td className={styles.listCell}>{patient.firstName}</td>
                   <td className={styles.listCell}>{patient.lastName}</td>
@@ -288,8 +291,7 @@ function DashboardPage() {
                     onClick={(e) => e.stopPropagation()}
                   >
                     <MoreActionsMenu
-                      className={styles.menuListView}
-                      onLaunchSession={() => navigate(`/session?patient=${encodeURIComponent(patient.mrn)}`)}
+                      onLaunchSession={() => navigate(`/session?patient=${encodeURIComponent(patient.patientId)}`)}
                       onEdit={() => {
                         setSelectedPatient(patient);
                         setIsEditModalOpen(true);

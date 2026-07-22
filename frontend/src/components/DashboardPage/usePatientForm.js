@@ -82,12 +82,12 @@ function usePatientForm(initialPatient = null) {
   const buildPayload = async () => {
     const photoData = photoFile ? await fileToBase64(photoFile) : photoPreview;
     return {
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
+      first_name: firstName.trim(),
+      last_name: lastName.trim(),
       gender,
-      birthDate,
+      date_of_birth: birthDate,
       mrn: mrn.trim(),
-      type,
+      rehabilitation_type: type,
       photo: photoData,
     };
   };
