@@ -8,7 +8,7 @@ from .config import (
 )
 from .landmarks import Landmark, PoseLandmark, PoseResult, WorldLandmark
 from .pipeline import PosePipeline
-from .pose_matcher import MatchResult, PoseMatcher, SavedPose
+from .pose_matcher import MatchResult, PoseMatcher
 
 __all__ = [
     "AppConfig",
