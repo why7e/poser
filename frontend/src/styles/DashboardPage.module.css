@@ -1,0 +1,229 @@
+.dashboardPage {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.searchBar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #e5f0f2;
+  border: 1px solid #A0B2C5;
+  border-radius: 20px;
+  padding: 0.4rem 0.9rem;
+  width: 250px;
+  margin-left: auto;
+  box-shadow: 0px 0xp 4px rgb(0, 0, 0, 0.25);
+}
+
+.searchIcon {
+  width: 16px;
+  height: 16px;
+  opacity: 0.6;
+}
+
+.searchInput {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 0.9rem;
+  width: 100%;
+}
+
+.dashboardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6rem 2.5rem 0.5rem;
+}
+
+.dashboardHeader h1 {
+  font-size: 2rem;
+  margin: 0;
+}
+
+.dashboardViews {
+  display: flex;
+  gap: 0.7rem;
+}
+
+.viewIconBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d7dbe3;
+  border-radius: 8px;
+  background: #fff;
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
+}
+
+.viewIcon {
+  width: 40px;
+  height: 40px;
+}
+
+.viewIcon:hover {
+  border: 1px solid #000000;
+}
+
+.dashboardBody {
+  flex: 1;
+  padding: 1rem 3.5rem 1rem 6rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* PATIENT LIST GRID VIEW */
+.gridView {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  overflow-y: auto;
+  overflow-x: hidden;
+  gap: 1.5rem;
+  padding-bottom: 1rem;
+}
+
+/* profile cards */
+.card,
+.addCard {
+  width: 180px;
+  height: 210px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* centers the photo, since it's the only child using default alignment */
+  background: #e5f0f2;
+  border: 2px solid #e5f0f2;
+  padding: 1.5rem 1rem;
+  transition: transform 0.15s ease;
+  box-shadow: 0px 4px 4px rgb(0, 0, 0, 0.25);
+  gap: 0.5rem;
+}
+
+.card:hover {
+  border: 2px solid #adcee1;
+}
+
+.addCard {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  border: 2px dashed #adcee1;
+  display: flex;
+}
+
+/* TO DO: add style for profile pic, name, type */
+.cardNameRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 0.5rem;
+}
+
+.cardName {
+  font-weight: 600;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.patientType {
+  width: 100%;
+  text-align: left;
+}
+
+.listCellActions {
+  padding: 0.5rem 0.5rem;
+  text-align: right;
+  width: 40px;
+}
+
+.cardPhoto,
+.cardPhotoPlaceholder {
+  width: 65%;
+  height: 65%;
+  margin-bottom: 0.5rem;
+  object-fit: cover;
+}
+
+.cardPhotoPlaceholder {
+  color: #6E6E6E;
+  font-size: 0.65rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.addCard:hover,
+.addRow:hover {
+  background: #e5f0f2;
+  cursor: pointer;
+  border: 2px solid #adcee1;
+  box-shadow: 0px 4px 4px rgb(0,0,0,0.25);
+}
+
+.addIconGroup {
+  display: flex;
+  align-items: center;
+  width: 100px;
+}
+
+.addCardText {
+  color: #6E6E6E;
+  font-weight: 300;
+}
+
+/* PATIENT LIST ROW VIEW  */
+.listView {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.listTitle {
+  text-align: left;
+  padding: 0.75rem 1rem;
+  border-bottom: 2px solid #adcee1;
+
+}
+
+.listRow:hover {
+  background: #adcee1;
+
+}
+
+tr:not(:first-child):not(:last-child) {
+  border-top: 1px solid #ccc;
+}
+
+.listCell{
+  padding: 0.5rem 0.5rem;
+}
+
+.addRow {
+  color: #6E6E6E;
+  border: 2px dashed #adcee1;
+}
+
+.dashboardFooter {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 2.5rem;
+}
+
+.backBtn {
+  width: 40px;
+  cursor: pointer;
+}
+
+/* mobile responsiveness */

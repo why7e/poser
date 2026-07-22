@@ -10,5 +10,8 @@ models/*.part
 *.vscode
 *.idea
 *dist
+exercises.json
 poses.json
 *data
+
+build/

@@ -17,6 +17,7 @@ import cv2
 from .config import AppConfig, APP_NAME
 from .pipeline import PosePipeline
 from .pose_matcher import PoseMatcher
+from .pose_sequencer import PoseSequencer
 from .renderer import SkeletonRenderer
 from .input_controller import InputController
 
@@ -31,7 +32,8 @@ def run(config: AppConfig | None = None) -> None:
     except FileNotFoundError:
         print(f"[{APP_NAME}] No pose library found, starting fresh.")
     renderer = SkeletonRenderer(config.render)
-    controller = InputController()
+    controller = InputController(config.input)
+    sequencer = PoseSequencer(config.sequencer)
 
 
 
@@ -47,13 +49,16 @@ def run(config: AppConfig | None = None) -> None:
             last = now
             fps = len(frame_times) / sum(frame_times) if frame_times else 0.0
 
-            # Match the current pose and update the held key accordingly
-            match_result = matcher.match(result)
-            controller.update(match_result)
-            
+            # Rank poses, run the sequencer, then hold/tap the resulting keys
+            ranked = matcher.rank(result)
+            decision = sequencer.update(ranked)
+            controller.update(decision.hold)
+            if decision.tap is not None:
+                controller.tap(decision.tap.keystroke)
+
             renderer.draw(frame, result)
             renderer.draw_fps(frame, fps)
-            renderer.show_pose_name(frame, match_result)
+            renderer.show_pose_name(frame, decision.best)
 
             cv2.imshow(config.window_name, frame)
 
