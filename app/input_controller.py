@@ -144,4 +144,5 @@ class InputController:
     # Release the held key and drop any pending tap. Reset to a clean state.
     def release_all(self) -> None:
         self._pending_tap = None
+        self._last_press_time = -math.inf
         self.update(None)
