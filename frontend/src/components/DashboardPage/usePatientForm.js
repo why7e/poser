@@ -9,6 +9,9 @@ const REHAB_TYPES = [
   'Sports',
 ];
 
+const NAME_REGEX = /^[A-Za-z\s'-]+$/;
+const MRN_REGEX = /^[A-Za-z0-9]+$/;
+
 // shared field state + validation + photo handling for Add/Edit patient modals
 function usePatientForm(initialPatient = null) {
   const [firstName, setFirstName] = useState(initialPatient?.firstName || '');
@@ -22,15 +25,33 @@ function usePatientForm(initialPatient = null) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
 
-  // basic validation to check if input is not empty 
   const validate = () => {
     const newErrors = {};
-    if (!firstName.trim()) newErrors.firstName = "First name is required";
-    if (!lastName.trim()) newErrors.lastName = "Last name is required";
+
+    if (!firstName.trim()) {
+      newErrors.firstName = "First name is required";
+    } else if (!NAME_REGEX.test(firstName.trim())) {
+      newErrors.firstName = "First name can only contain letters";
+    }
+
+    if (!lastName.trim()) {
+      newErrors.lastName = "Last name is required";
+    } else if (!NAME_REGEX.test(lastName.trim())) {
+      newErrors.lastName = "Last name can only contain letters";
+    }
+
     if (!gender) newErrors.gender = "Gender is required";
     if (!birthDate) newErrors.birthDate = "Date of birth is required";
-    if (!mrn.trim()) newErrors.mrn = "MRN is required";
+
+    if (!mrn.trim()) {
+      newErrors.mrn = "MRN is required";
+    } else if (!MRN_REGEX.test(mrn.trim())) {
+      // check that mrn is alphanumeric
+      newErrors.mrn = "MRN can only contain letters and numbers";
+    }
+
     if (!type) newErrors.type = "Rehabilitation type is required";
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
