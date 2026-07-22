@@ -67,6 +67,9 @@ function SettingsPage() {
   const [detectingKey, setDetectingKey] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [showCalibrationModal, setShowCalibrationModal] = useState(
+    Boolean(location.state?.calibrationComplete),
+  );
   // null = full body (all joints), same as Add New Exercise page
   const [selectedJoints, setSelectedJoints] = useState(null);
   const [originalSelectedJoints, setOriginalSelectedJoints] = useState(null);
@@ -162,6 +165,15 @@ function SettingsPage() {
   useEffect(() => {
     loadExercise(poseFromUrl);
   }, [poseFromUrl, location.key]);
+
+  // Drop the one-shot flag so refresh/back doesn't keep reopening the modal.
+  useEffect(() => {
+    if (!location.state?.calibrationComplete) return;
+    navigate(`${location.pathname}${location.search}`, {
+      replace: true,
+      state: { from: location.state?.from || "/session" },
+    });
+  }, [location.pathname, location.search, location.state, navigate]);
 
   useEffect(() => {
     if (!detectingKey) return;
@@ -673,6 +685,41 @@ function SettingsPage() {
           </div>
         </div>
       </main>
+
+      {showCalibrationModal && (
+        <div
+          className={styles.modalOverlay}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setShowCalibrationModal(false);
+            }
+          }}
+        >
+          <div
+            className={styles.modal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="calibrationCompleteTitle"
+          >
+            <button
+              type="button"
+              className={styles.modalClose}
+              onClick={() => setShowCalibrationModal(false)}
+              aria-label="Close"
+            >
+              ×
+            </button>
+            <h2 id="calibrationCompleteTitle" className={styles.modalTitle}>
+              Calibration Complete
+            </h2>
+            <p className={styles.modalDescription}>
+              Your poses have been recorded successfully. You can continue
+              editing this exercise, then click <strong>Save Edits</strong> when
+              you are finished.
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

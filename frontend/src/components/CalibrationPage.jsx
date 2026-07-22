@@ -192,7 +192,10 @@ function CalibrationPage() {
       const returnFrom = location.state?.from;
       if (returnToSettings) {
         navigate(returnToSettings, {
-          state: { from: returnFrom || "/session" },
+          state: {
+            from: returnFrom || "/session",
+            calibrationComplete: true,
+          },
         });
       } else {
         navigate("/");

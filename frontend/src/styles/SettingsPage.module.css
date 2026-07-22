@@ -559,6 +559,61 @@ input.fieldInput {
   height: 16px;
 }
 
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background-color: rgba(15, 23, 42, 0.55);
+}
+
+.modal {
+  position: relative;
+  width: min(560px, 100%);
+  padding: 1.5rem;
+  border-radius: 16px;
+  background-color: #ffffff;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+}
+
+.modalClose {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #64748b;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modalClose:hover {
+  color: #1f2330;
+}
+
+.modalTitle {
+  margin: 0 0.75rem 0.75rem 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #000000;
+}
+
+.modalDescription {
+  margin: 0;
+  color: #475569;
+  line-height: 1.5;
+}
+
 @media (max-width: 900px) {
   .columns {
     grid-template-columns: 1fr;
