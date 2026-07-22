@@ -14,6 +14,8 @@ function EditPatientModal({ patient, onClose, onEdit }) {
     setIsSubmitting,
     validate,
     clearError,
+    submitError,
+    setSubmitError,
     handlePhotoChange,
     handleRemovePhoto,
     buildPayload,
@@ -24,9 +26,15 @@ function EditPatientModal({ patient, onClose, onEdit }) {
     if (!validate()) return;
 
     setIsSubmitting(true);
+    setSubmitError(null);
     try {
       const payload = await buildPayload();
       await onEdit(patient.patientId, payload);
+    } catch (err) {
+      console.error('Failed to edit patient:', err);
+      setSubmitError(
+        err?.message || 'Something went wrong while saving changes. Please try again.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -128,6 +136,7 @@ function EditPatientModal({ patient, onClose, onEdit }) {
                 <option value=''>Select</option>
                 <option value="Female">Female</option>
                 <option value="Male">Male</option>
+                <option value="Other">Other</option>
               </select>
               {errors.gender && <span className={styles.errorText}>{errors.gender}</span>}
             </div>
@@ -143,6 +152,10 @@ function EditPatientModal({ patient, onClose, onEdit }) {
               {errors.type && <span className={styles.errorText}>{errors.type}</span>}
             </div>
           </div>
+          
+          {submitError && (
+            <div className={styles.submitError}>{submitError}</div>
+          )}
 
           <div className={styles.modalFooter}>
             <button type="button" className={styles.cancelBtn} onClick={onClose} disabled={isSubmitting}>

@@ -115,3 +115,9 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+.errorText {
+  color: #b83a3a;
+  font-size: 0.85rem;
+  margin-top: 0.5rem;
+}

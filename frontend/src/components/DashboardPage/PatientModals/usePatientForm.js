@@ -11,6 +11,8 @@ const REHAB_TYPES = [
 
 const NAME_REGEX = /^[A-Za-z\s'-]+$/;
 const MRN_REGEX = /^[A-Za-z0-9]+$/;
+const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+
 
 // shared field state, validation and photo handling for Add/Edit patient modals
 function usePatientForm(initialPatient = null) {
@@ -24,6 +26,7 @@ function usePatientForm(initialPatient = null) {
   const [photoPreview, setPhotoPreview] = useState(initialPatient?.photoUrl || null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState(null);
 
   const validate = () => {
     const newErrors = {};
@@ -76,21 +79,31 @@ function usePatientForm(initialPatient = null) {
     });
 
   // handling profile picture file selection and preview 
-  const handlePhotoChange = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+  // handling profile picture file selection and preview 
+const handlePhotoChange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      setErrors((prev) => ({ ...prev, photo: 'Please select an image file' }));
-      return;
-    }
+  if (!file.type.startsWith('image/')) {
+    setErrors((prev) => ({ ...prev, photo: 'Please select an image file' }));
+    return;
+  }
 
-    clearError('photo');
-    setPhotoFile(file);
+  // checks that the photo file is not greater than 5MB
+  if (file.size > MAX_PHOTO_SIZE_BYTES) {
+    setErrors((prev) => ({
+      ...prev,
+      photo: `Image must be smaller than ${MAX_PHOTO_SIZE_BYTES / (1024 * 1024)}MB`,
+    }));
+    return;
+  }
 
-    if (photoPreview) URL.revokeObjectURL(photoPreview);
-    setPhotoPreview(URL.createObjectURL(file));
-  };
+  clearError('photo');
+  setPhotoFile(file);
+
+  if (photoPreview) URL.revokeObjectURL(photoPreview);
+  setPhotoPreview(URL.createObjectURL(file));
+};
 
   const handleRemovePhoto = () => {
     if (photoPreview) URL.revokeObjectURL(photoPreview);
@@ -119,6 +132,8 @@ function usePatientForm(initialPatient = null) {
     setters: { setFirstName, setLastName, setGender, setBirthDate, setMrn, setType },
     photo: { photoFile, photoPreview },
     errors,
+    submitError,
+    setSubmitError,
     isSubmitting,
     setIsSubmitting,
     validate,

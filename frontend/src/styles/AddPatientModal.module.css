@@ -225,3 +225,13 @@
   border-color: #d64545;
   background-color: #fdf0f0;
 }
+
+.submitError {
+  background-color: #fdecea;
+  border: 1px solid #f5c2c0;
+  color: #d64545;
+  border-radius: 6px;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+}

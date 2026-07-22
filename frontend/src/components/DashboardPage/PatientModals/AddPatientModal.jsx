@@ -12,6 +12,8 @@ function AddPatientModal({ onClose, onAdd }) {
     setIsSubmitting,
     validate,
     clearError,
+    submitError,
+    setSubmitError,
     handlePhotoChange,
     handleRemovePhoto,
     buildPayload,
@@ -22,9 +24,15 @@ function AddPatientModal({ onClose, onAdd }) {
     if (!validate()) return;
 
     setIsSubmitting(true);
+    setSubmitError(null);
     try {
       const newPatient = await buildPayload();
       await onAdd(newPatient);
+    } catch (err) {
+      console.error('Failed to add patient:', err);
+      setSubmitError(
+        err?.message || 'Something went wrong while adding the patient. Please try again.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -200,6 +208,7 @@ function AddPatientModal({ onClose, onAdd }) {
                 <option value=''>Select</option>
                 <option value="Female">Female</option>
                 <option value="Male">Male</option>
+                <option value="Other">Other</option>
               </select>
               {errors.gender && (
                 <span className={styles.errorText}>{errors.gender}</span>
@@ -233,7 +242,9 @@ function AddPatientModal({ onClose, onAdd }) {
               )}
             </div>
           </div>
-
+          {submitError && (
+            <div className={styles.submitError}>{submitError}</div>
+          )}
           <div className={styles.modalFooter}>
             <button
               type="button"

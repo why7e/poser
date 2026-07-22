@@ -4,14 +4,19 @@ import styles from '../../../styles/DeletePatientModal.module.css';
 
 function DeletePatientModal({ patient, onClose, onDelete }) {
   const [isDeleting, setIsDeleting] = useState(false);
-  
+  const [deleteError, setDeleteError] = useState(null);
+
   // handling submission of delete patient form 
   const handleDelete = async () => {
     setIsDeleting(true);
-    
-    // delete patient from patients 
+    setDeleteError(null);
     try {
       await onDelete(patient.patientId);
+    } catch (err) {
+      console.error('Failed to delete patient:', err);
+      setDeleteError(
+        err?.message || 'Something went wrong while deleting this patient. Please try again.'
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -49,6 +54,9 @@ function DeletePatientModal({ patient, onClose, onDelete }) {
               By deleting this patient’s profile you won’t be able to recover their details or exercise mappings.
             </p>
           </div>
+          {deleteError && (
+            <p className={styles.errorText}>{deleteError}</p>
+          )}
         </div>
         <div className={styles.modalFooter}>
           <button
@@ -60,7 +68,6 @@ function DeletePatientModal({ patient, onClose, onDelete }) {
             Cancel
           </button>
           <button
-            type="submit"
             className={styles.confirmBtn}
             disabled={isDeleting}
             onClick={handleDelete}

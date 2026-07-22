@@ -49,6 +49,9 @@ function DashboardPage() {
             type: p.rehabilitation_type,
             // medical record number 
             mrn: p.mrn,
+            // gender
+            gender: p.gender,
+            // patient id
             patientId: p.patient_id,
             // profile photo
             photoUrl: p.photo || null,
@@ -84,6 +87,7 @@ function DashboardPage() {
           birthDate: data.date_of_birth,
           type: data.rehabilitation_type,
           mrn: data.mrn,
+          gender: data.gender,
           patientId: data.patient_id,
           photoUrl: data.photo || null,
         },
@@ -91,6 +95,7 @@ function DashboardPage() {
       setIsAddModalOpen(false);
     } catch (err) {
       console.error('Failed to add patient:', err);
+      throw err;
     }
   };
 
@@ -118,6 +123,7 @@ function DashboardPage() {
                 birthDate: data.date_of_birth,
                 type: data.rehabilitation_type,
                 mrn: data.mrn,
+                gender: data.gender,
                 patientId: data.patient_id,
                 photoUrl: data.photo || null,
               }
@@ -130,6 +136,7 @@ function DashboardPage() {
       setSelectedPatient(null);
     } catch (err) {
       console.error('Failed to edit patient details:', err);
+      throw err;
     }
   };
 
@@ -147,6 +154,7 @@ function DashboardPage() {
     setSelectedPatient(null);
   } catch (err) {
     console.error('Failed to delete patient:', err);
+    throw err;
   }
   };
 
@@ -220,10 +228,9 @@ function DashboardPage() {
           <div className={styles.gridView}>
             {filteredPatients.map((patient) => (
               <div
-                // make mrn as key since it is unique
                 key={patient.patientId}
                 className={styles.card}
-                // navigate to patient details page using their unique mrn 
+                // navigate to patient details page using patient id as it is unique
                 onClick={() => navigate(`/patient/${encodeURIComponent(patient.patientId)}`)}
               >
                 {/* display patient's profile photo */}
@@ -288,6 +295,7 @@ function DashboardPage() {
                 <th className={styles.listTitle}>D.O.B</th>
                 <th className={styles.listTitle}>MRN</th>
                 <th className={styles.listTitle}>Rehabilitation Type</th>
+                <th className={styles.listTitle}>Gender</th>
                 {/* no title needed for more actions icon */}
                 <th className={styles.listTitle}></th>
               </tr>
@@ -304,6 +312,7 @@ function DashboardPage() {
                   <td className={styles.listCell}>{patient.birthDate}</td>
                   <td className={styles.listCell}>{patient.mrn}</td>
                   <td className={styles.listCell}>{patient.type}</td>
+                  <td className={styles.listCell}>{patient.gender}</td>
                   <td
                     className={styles.listCellActions}
                     onClick={(e) => e.stopPropagation()}
@@ -330,7 +339,7 @@ function DashboardPage() {
               >
                 <td 
                   className={styles.listCell}
-                  colSpan={6}
+                  colSpan={7}
                 >
                   + Onboard New Patient
                 </td>
