@@ -19,6 +19,33 @@ function exerciseImageUrl(imagePath) {
   return `http://localhost:${BACKEND_PORT}/${path}?v=${Date.now()}`;
 }
 
+/** Compare joint selections. null = full body (all landmark IDs). */
+function jointsEqual(a, b, allLandmarkIds) {
+  const resolve = (joints) => {
+    if (joints === null) {
+      return [...allLandmarkIds].sort((x, y) => x - y);
+    }
+    return [...joints].sort((x, y) => x - y);
+  };
+
+  const left = resolve(a);
+  const right = resolve(b);
+  if (left.length !== right.length) return false;
+  return left.every((id, index) => id === right[index]);
+}
+
+/** API expects null for full body, otherwise a list of IDs. */
+function landmarksPayload(selectedJoints, allLandmarkIds) {
+  if (selectedJoints === null) return null;
+  if (
+    allLandmarkIds.length > 0 &&
+    jointsEqual(selectedJoints, null, allLandmarkIds)
+  ) {
+    return null;
+  }
+  return selectedJoints;
+}
+
 function SettingsPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -32,15 +59,26 @@ function SettingsPage() {
   const [keystroke, setKeystroke] = useState("");
   const [toleranceDeg, setToleranceDeg] = useState(20);
   const [minMatchRatio, setMinMatchRatio] = useState(0.85);
+  const [enabled, setEnabled] = useState(true);
+  const [hasStartPose, setHasStartPose] = useState(false);
   const [startImageUrl, setStartImageUrl] = useState("");
   const [targetImageUrl, setTargetImageUrl] = useState("");
   const [message, setMessage] = useState("");
   const [detectingKey, setDetectingKey] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   // null = full body (all joints), same as Add New Exercise page
   const [selectedJoints, setSelectedJoints] = useState(null);
+  const [originalSelectedJoints, setOriginalSelectedJoints] = useState(null);
   const [landmarks, setLandmarks] = useState([]);
   const [openGroups, setOpenGroups] = useState(() => new Set());
+
+  const allLandmarkIds = landmarks.map((landmark) => landmark.id);
+  const jointsDirty = !jointsEqual(
+    selectedJoints,
+    originalSelectedJoints,
+    allLandmarkIds,
+  );
 
   const detectionGroups = DETECTION_GROUP_META.map((group) => ({
     ...group,
@@ -79,19 +117,22 @@ function SettingsPage() {
         throw new Error(exercise.detail || "Could not load exercise.");
       }
 
+      const loadedJoints =
+        exercise.selected_landmarks === undefined
+          ? null
+          : exercise.selected_landmarks;
+
       setPoseId(exercise.name);
       setExerciseName(exercise.name);
       setKeystroke(exercise.keystroke ?? "");
       setToleranceDeg(exercise.tolerance_deg ?? 20);
       setMinMatchRatio(exercise.min_match_ratio ?? 0.85);
+      setEnabled(exercise.enabled ?? true);
+      setHasStartPose(exercise.start_pose != null);
       setStartImageUrl(exerciseImageUrl(exercise.start_pose?.image));
       setTargetImageUrl(exerciseImageUrl(exercise.target_pose?.image));
-      // null means full body; otherwise use the saved joint ID list
-      setSelectedJoints(
-        exercise.selected_landmarks === undefined
-          ? null
-          : exercise.selected_landmarks,
-      );
+      setSelectedJoints(loadedJoints);
+      setOriginalSelectedJoints(loadedJoints);
     } catch (err) {
       setMessage(err.message || "Could not load settings.");
     } finally {
@@ -120,7 +161,7 @@ function SettingsPage() {
 
   useEffect(() => {
     loadExercise(poseFromUrl);
-  }, [poseFromUrl]);
+  }, [poseFromUrl, location.key]);
 
   useEffect(() => {
     if (!detectingKey) return;
@@ -149,38 +190,166 @@ function SettingsPage() {
       return;
     }
 
-    const res = await fetch(
-      `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(poseId)}`,
-      {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          new_name: exerciseName.trim(),
-          keystroke: keystroke || null,
-          tolerance_deg: toleranceDeg,
-          min_match_ratio: minMatchRatio,
-          selected_landmarks: selectedJoints,
-        }),
-      },
-    );
-
-    const data = await res.json();
-    if (!res.ok) {
-      setMessage(data.detail || "Save failed.");
+    if (jointsDirty) {
+      setMessage(
+        "Joint selection changed. Start Calibration to re-record poses before saving.",
+      );
       return;
     }
 
-    setPoseId(data.name);
-    setExerciseName(data.name);
-    setKeystroke(data.keystroke ?? "");
-    setToleranceDeg(data.tolerance_deg);
-    setMinMatchRatio(data.min_match_ratio);
-    setStartImageUrl(exerciseImageUrl(data.start_pose?.image));
-    setTargetImageUrl(exerciseImageUrl(data.target_pose?.image));
-    setSelectedJoints(
-      data.selected_landmarks === undefined ? null : data.selected_landmarks,
-    );
-    navigate(returnTo);
+    setSaving(true);
+    setMessage("");
+
+    try {
+      const res = await fetch(
+        `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(poseId)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            new_name: exerciseName.trim(),
+            keystroke: keystroke || null,
+            tolerance_deg: toleranceDeg,
+            min_match_ratio: minMatchRatio,
+            selected_landmarks: landmarksPayload(
+              selectedJoints,
+              allLandmarkIds,
+            ),
+          }),
+        },
+      );
+
+      const data = await res.json();
+      if (!res.ok) {
+        setMessage(data.detail || "Save failed.");
+        return;
+      }
+
+      setPoseId(data.name);
+      setExerciseName(data.name);
+      setKeystroke(data.keystroke ?? "");
+      setToleranceDeg(data.tolerance_deg);
+      setMinMatchRatio(data.min_match_ratio);
+      setEnabled(data.enabled ?? true);
+      setHasStartPose(data.start_pose != null);
+      setStartImageUrl(exerciseImageUrl(data.start_pose?.image));
+      setTargetImageUrl(exerciseImageUrl(data.target_pose?.image));
+      const savedJoints =
+        data.selected_landmarks === undefined ? null : data.selected_landmarks;
+      setSelectedJoints(savedJoints);
+      setOriginalSelectedJoints(savedJoints);
+      navigate(returnTo);
+    } catch (err) {
+      setMessage(err.message || "Save failed.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleStartCalibration() {
+    if (!poseId) {
+      setMessage("No exercise to calibrate.");
+      return;
+    }
+
+    const trimmedName = exerciseName.trim();
+    if (!trimmedName) {
+      setMessage("Exercise name is required before calibration.");
+      return;
+    }
+
+    setSaving(true);
+    setMessage("");
+
+    try {
+      // Rename first if needed (without changing joints).
+      let currentName = poseId;
+      if (trimmedName !== poseId) {
+        const renameRes = await fetch(
+          `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(poseId)}`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              new_name: trimmedName,
+              keystroke: keystroke || null,
+              tolerance_deg: toleranceDeg,
+              min_match_ratio: minMatchRatio,
+            }),
+          },
+        );
+        const renameData = await renameRes.json();
+        if (!renameRes.ok) {
+          throw new Error(renameData.detail || "Could not rename exercise.");
+        }
+        currentName = renameData.name;
+        setPoseId(currentName);
+      }
+
+      if (jointsDirty) {
+        // Overwrite clears recorded poses so new joint selection can be applied.
+        const createRes = await fetch(
+          `http://localhost:${BACKEND_PORT}/exercises`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: currentName,
+              keystroke: keystroke || null,
+              tolerance_deg: toleranceDeg,
+              min_match_ratio: minMatchRatio,
+              selected_landmarks: landmarksPayload(
+                selectedJoints,
+                allLandmarkIds,
+              ),
+              enabled,
+              overwrite: true,
+            }),
+          },
+        );
+        const createData = await createRes.json();
+        if (!createRes.ok) {
+          throw new Error(
+            createData.detail || "Could not update joint selection.",
+          );
+        }
+      } else {
+        // Keep existing poses; only sync name/key/sliders before re-recording.
+        const patchRes = await fetch(
+          `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(currentName)}`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              keystroke: keystroke || null,
+              tolerance_deg: toleranceDeg,
+              min_match_ratio: minMatchRatio,
+            }),
+          },
+        );
+        const patchData = await patchRes.json();
+        if (!patchRes.ok) {
+          throw new Error(patchData.detail || "Could not update settings.");
+        }
+      }
+
+      navigate("/calibration", {
+        state: {
+          from: returnTo,
+          returnToSettings: `/settings?pose=${encodeURIComponent(currentName)}`,
+          exerciseConfig: {
+            exerciseName: currentName,
+            targetPoseName: `${currentName}_targetPose`,
+            startPoseName: `${currentName}_startPose`,
+            recordStartPose: hasStartPose,
+          },
+        },
+      });
+    } catch (err) {
+      setMessage(err.message || "Could not start calibration.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   const toleranceFill = `${(toleranceDeg / 45) * 100}%`;
@@ -444,8 +613,8 @@ function SettingsPage() {
               <button
                 type="button"
                 className={styles.launchBtn}
-                onClick={() => navigate("/calibration")}
-                disabled={!poseId}
+                onClick={handleStartCalibration}
+                disabled={!poseId || loading || saving}
               >
                 <span className={styles.playIcon} aria-hidden="true">
                   <svg viewBox="0 0 12 14" width="14" height="16" fill="currentColor">
@@ -458,7 +627,7 @@ function SettingsPage() {
                 type="button"
                 className={styles.saveBtn}
                 onClick={handleSave}
-                disabled={!poseId}
+                disabled={!poseId || loading || saving}
               >
                 <img src={saveExercisesIcon} alt="" className={styles.saveIcon} />
                 Save Edits

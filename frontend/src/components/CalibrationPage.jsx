@@ -61,7 +61,7 @@ function CalibrationPage() {
 
   useEffect(() => {
     if (!exerciseConfig || !exerciseName.trim()) {
-      navigate("/add-exercise", { replace: true });
+      navigate("/addExercise", { replace: true });
     }
   }, [exerciseConfig, exerciseName, navigate]);
 
@@ -170,7 +170,15 @@ function CalibrationPage() {
       }
 
       setMessage("Exercise poses saved successfully.");
-      navigate("/");
+      const returnToSettings = location.state?.returnToSettings;
+      const returnFrom = location.state?.from;
+      if (returnToSettings) {
+        navigate(returnToSettings, {
+          state: { from: returnFrom || "/session" },
+        });
+      } else {
+        navigate("/");
+      }
     } catch (error) {
       setMessage(error.message);
     }
