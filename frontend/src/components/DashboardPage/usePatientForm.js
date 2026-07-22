@@ -1,0 +1,111 @@
+import { useState } from 'react';
+
+const REHAB_TYPES = [
+  'Cardiac',
+  'Geriatric',
+  'Neurological',
+  'Orthopedic',
+  'Pediatric',
+  'Sports',
+];
+
+// shared field state + validation + photo handling for Add/Edit patient modals
+function usePatientForm(initialPatient = null) {
+  const [firstName, setFirstName] = useState(initialPatient?.firstName || '');
+  const [lastName, setLastName] = useState(initialPatient?.lastName || '');
+  const [gender, setGender] = useState(initialPatient?.gender || '');
+  const [birthDate, setBirthDate] = useState(initialPatient?.birthDate || '');
+  const [mrn, setMrn] = useState(initialPatient?.mrn || '');
+  const [type, setType] = useState(initialPatient?.type || '');
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(initialPatient?.photoUrl || null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errors, setErrors] = useState({});
+
+  // basic validation to check if input is not empty 
+  const validate = () => {
+    const newErrors = {};
+    if (!firstName.trim()) newErrors.firstName = "First name is required";
+    if (!lastName.trim()) newErrors.lastName = "Last name is required";
+    if (!gender) newErrors.gender = "Gender is required";
+    if (!birthDate) newErrors.birthDate = "Date of birth is required";
+    if (!mrn.trim()) newErrors.mrn = "MRN is required";
+    if (!type) newErrors.type = "Rehabilitation type is required";
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const clearError = (field) => {
+    if (errors[field]) {
+      setErrors((prev) => {
+        const updated = { ...prev };
+        delete updated[field];
+        return updated;
+      });
+    }
+  };
+
+  // convert the file to base64 so it can travel in the JSON body
+  const fileToBase64 = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
+  // handling profile picture file selection and preview 
+  const handlePhotoChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setErrors((prev) => ({ ...prev, photo: 'Please select an image file' }));
+      return;
+    }
+
+    clearError('photo');
+    setPhotoFile(file);
+
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoPreview(URL.createObjectURL(file));
+  };
+
+  const handleRemovePhoto = () => {
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoFile(null);
+    setPhotoPreview(null);
+  };
+
+  // builds the payload to send to the backend, resolving the photo to base64 (or keeping
+  // the existing photoUrl if nothing new was picked)
+  const buildPayload = async () => {
+    const photoData = photoFile ? await fileToBase64(photoFile) : photoPreview;
+    return {
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      gender,
+      birthDate,
+      mrn: mrn.trim(),
+      type,
+      photo: photoData,
+    };
+  };
+
+  return {
+    REHAB_TYPES,
+    fields: { firstName, lastName, gender, birthDate, mrn, type },
+    setters: { setFirstName, setLastName, setGender, setBirthDate, setMrn, setType },
+    photo: { photoFile, photoPreview },
+    errors,
+    isSubmitting,
+    setIsSubmitting,
+    validate,
+    clearError,
+    handlePhotoChange,
+    handleRemovePhoto,
+    buildPayload,
+  };
+}
+
+export default usePatientForm;

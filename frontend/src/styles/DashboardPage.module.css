@@ -55,7 +55,7 @@
   grid-template-columns: repeat(5, 1fr);
   overflow-y: auto;
   overflow-x: hidden;
-  gap: 1rem;
+  gap: 1.5rem;
 }
 
 /* profile cards */

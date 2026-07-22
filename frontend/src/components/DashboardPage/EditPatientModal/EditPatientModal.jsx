@@ -1,76 +1,23 @@
 import { useState } from 'react';
 // reuse same styling
 import styles from '../AddPatientModal/AddPatientModal.module.css';
-
-const REHAB_TYPES = [
-  'Cardiac',
-  'Geriatric',
-  'Neurological',
-  'Orthopedic',
-  'Pediatric',
-  'Sports',
-];
+import usePatientForm from '../usePatientForm.js';
 
 function EditPatientModal({ patient, onClose, onEdit }) {
-  const [firstName, setFirstName] = useState(patient.firstName);
-  const [lastName, setLastName] = useState(patient.lastName);
-  const [gender, setGender] = useState(patient.gender);
-  const [birthDate, setBirthDate] = useState(patient.birthDate);
-  const [mrn, setMrn] = useState(patient.mrn);
-  const [type, setType] = useState(patient.type);
-  const [photoFile, setPhotoFile] = useState(null);
-  const [photoPreview, setPhotoPreview] = useState(patient.photoUrl || null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errors, setErrors] = useState({});
-
-  const validate = () => {
-    const newErrors = {};
-    if (!firstName.trim()) newErrors.firstName = "First name is required";
-    if (!lastName.trim()) newErrors.lastName = "Last name is required";
-    if (!gender) newErrors.gender = "Gender is required";
-    if (!birthDate) newErrors.birthDate = "Date of birth is required";
-    if (!mrn.trim()) newErrors.mrn = "MRN is required";
-    if (!type) newErrors.type = "Rehabilitation type is required";
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const clearError = (field) => {
-    if (errors[field]) {
-      setErrors((prev) => {
-        const updated = { ...prev };
-        delete updated[field];
-        return updated;
-      });
-    }
-  };
-
-  const fileToBase64 = (file) =>
-    new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-
-  const handlePhotoChange = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setErrors((prev) => ({ ...prev, photo: 'Please select an image file' }));
-      return;
-    }
-    clearError('photo');
-    setPhotoFile(file);
-    if (photoPreview) URL.revokeObjectURL(photoPreview);
-    setPhotoPreview(URL.createObjectURL(file));
-  };
-
-  const handleRemovePhoto = () => {
-    if (photoPreview) URL.revokeObjectURL(photoPreview);
-    setPhotoFile(null);
-    setPhotoPreview(null);
-  };
+  const {
+    REHAB_TYPES,
+    fields: { firstName, lastName, gender, birthDate, mrn, type },
+    setters: { setFirstName, setLastName, setGender, setBirthDate, setMrn, setType },
+    photo: { photoFile, photoPreview },
+    errors,
+    isSubmitting,
+    setIsSubmitting,
+    validate,
+    clearError,
+    handlePhotoChange,
+    handleRemovePhoto,
+    buildPayload,
+  } = usePatientForm(patient); // prefill from the patient so can edit
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -78,21 +25,8 @@ function EditPatientModal({ patient, onClose, onEdit }) {
 
     setIsSubmitting(true);
     try {
-      // if a new photo was picked, convert it; otherwise keep the existing photoUrl
-      const photoData = photoFile ? await fileToBase64(photoFile) : photoPreview;
-
-      const updatedPatient = {
-        originalMrn: patient.mrn, // so backend knows which record to update if MRN itself changed
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        gender,
-        birthDate,
-        mrn: mrn.trim(),
-        type,
-        photo: photoData,
-      };
-
-      await onEdit(updatedPatient);
+      const payload = await buildPayload();
+      await onEdit({ ...payload, originalMrn: patient.mrn });
     } finally {
       setIsSubmitting(false);
     }
@@ -109,7 +43,7 @@ function EditPatientModal({ patient, onClose, onEdit }) {
         </div>
 
         <form className={styles.modalBody} onSubmit={handleSubmit}>
-          {/* photo — identical block to AddPatientModal, pre-filled via photoPreview */}
+          {/* photo prefilled with photoPreview */}
           <div className={styles.photoField}>
             <span className={styles.fieldLabel}>Patient Photo</span>
             <div className={styles.photoRow}>
@@ -161,7 +95,7 @@ function EditPatientModal({ patient, onClose, onEdit }) {
             </div>
           </div>
 
-          {/* MRN + DOB row */}
+          {/* MRN and DOB row */}
           <div className={styles.row}>
             <div className={styles.field}>
               <label className={styles.fieldLabel} htmlFor="mrn">Medical Record Number (MRN)</label>
@@ -183,7 +117,7 @@ function EditPatientModal({ patient, onClose, onEdit }) {
             </div>
           </div>
 
-          {/* gender + type row */}
+          {/* gender and type row */}
           <div className={styles.row}>
             <div className={styles.field}>
               <label className={styles.fieldLabel} htmlFor="gender">Gender</label>

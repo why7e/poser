@@ -355,7 +355,7 @@ function DashboardPage() {
         <DeletePatientModal
           patient={selectedPatient}
           onClose={() => {
-            setIsEditModalOpen(false);
+            setIsDeleteModalOpen(false);
             setSelectedPatient(null);
           }}
           onDelete={handleDeletePatient}
