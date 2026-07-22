@@ -438,6 +438,16 @@ def _remove_start_pose(patient: Patient, exercise_name: str) -> dict[str, Any]:
     }
 
 
+def _delete_exercise_pose_images(exercise: Exercise) -> None:
+    """Delete all persisted and pending images owned by an exercise."""
+    for pose in (exercise.start_pose, exercise.target_pose):
+        if pose is None:
+            continue
+        pending_pose_images.pop(pose.pose_name, None)
+        image_file = POSE_IMAGE_DIR / f"{_safe_filename(pose.pose_name)}.jpg"
+        image_file.unlink(missing_ok=True)
+
+
 # Save all pending captured pose images to disk.
 def _save_pose_images() -> None:
     POSE_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
@@ -466,6 +476,10 @@ def _capture_loop() -> None:
             if decision.tap is not None:
                 controller.tap(decision.tap.keystroke)
             renderer.show_pose_name(frame, decision.best)
+        elif matcher is not None:
+            # Show matching feedback in the preview without arming sequences
+            # or sending keyboard input before the session starts.
+            renderer.show_pose_name(frame, matcher.match(result))
         success, buffer = cv2.imencode(
             ".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80]
         )
@@ -617,7 +631,8 @@ def update_patient_exercise(
         )
     )
 
-# Removes an exercise from a patient. If the deleted exercise is the selected one, it also resets the session and matcher.
+# Removes an exercise and its pose images from a patient. If the deleted
+# exercise belongs to the selected patient, it also resets session state.
 @app.delete(
     "/patients/{patient_id}/exercises/{exercise_name}",
     status_code=status.HTTP_204_NO_CONTENT,
@@ -625,12 +640,13 @@ def update_patient_exercise(
 def delete_patient_exercise(patient_id: str, exercise_name: str) -> Response:
     _ensure_writable()
     patient = _patient_or_404(patient_id)
-    _exercise_or_404(patient_id, exercise_name)
+    exercise = _exercise_or_404(patient_id, exercise_name)
     if selected_patient_id == patient_id:
         controller.release_all()
         sequencer.reset()
     patient.remove_exercise(exercise_name)
     _persist()
+    _delete_exercise_pose_images(exercise)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

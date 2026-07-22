@@ -5,6 +5,7 @@ import Header from "./Header.jsx";
 import VideoStream from "./VideoStream.jsx";
 import { toPynputKey } from "../utils/pynputKey.js";
 import { BACKEND_PORT } from "../constants.jsx";
+import usePatientName from "./shared/usePatientName.js";
 
 import captureNowIcon from "../assets/captureNowIcon.png";
 import timer3Icon from "../assets/3secsTimerIcon.png";
@@ -25,6 +26,7 @@ function CalibrationPage() {
     recordStartPose = false,
     patientId = null,
   } = exerciseConfig || {};
+  const patientName = usePatientName(patientId);
   const exerciseApiPath = patientId
     ? `/patients/${encodeURIComponent(patientId)}/exercises`
     : "/exercises";
@@ -208,7 +210,15 @@ function CalibrationPage() {
 
   return (
     <>
-      {!videoFullScreen && <Header />}
+      {!videoFullScreen && (
+        <Header>
+          {patientName && exerciseName && (
+            <h1 className={styles.contextTitle}>
+              {patientName} <span aria-hidden="true">|</span> {exerciseName}
+            </h1>
+          )}
+        </Header>
+      )}
 
       <div className={videoFullScreen ? styles.mainFullScreen : styles.main}>
         {/* Display video stream when no poses are recorded yet */}

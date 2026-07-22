@@ -409,6 +409,34 @@ class PatientLibrary:
         return patient_id in self._patients
 
 
+    @staticmethod
+    def _validate_unique_mrns(patients: Iterable[Patient]) -> None:
+        """Require one patient profile per medical record number."""
+        patients_by_mrn: dict[str, Patient] = {}
+        for patient in patients:
+            key = patient.mrn.casefold()
+            existing = patients_by_mrn.get(key)
+            if existing is not None:
+                raise ValueError(
+                    f"{patient.mrn} already assigned to Patient "
+                    f"{existing.first_name} {existing.last_name}"
+                )
+            patients_by_mrn[key] = patient
+
+
+    def _ensure_mrn_available(
+        self, patient: Patient, *, exclude_patient_id: str | None = None
+    ) -> None:
+        for existing in self._patients.values():
+            if existing.patient_id == exclude_patient_id:
+                continue
+            if existing.mrn.casefold() == patient.mrn.casefold():
+                raise ValueError(
+                    f"{patient.mrn} already assigned to Patient "
+                    f"{existing.first_name} {existing.last_name}"
+                )
+
+
     def create_patient(
         self,
         *,
@@ -434,6 +462,8 @@ class PatientLibrary:
 
         if patient.patient_id in self._patients:
             raise ValueError(f"Patient ID {patient.patient_id!r} already exists.")
+
+        self._ensure_mrn_available(patient)
         
         self._patients[patient.patient_id] = patient
         return patient
@@ -445,6 +475,8 @@ class PatientLibrary:
 
         if patient.patient_id in self._patients:
             raise ValueError(f"Patient ID {patient.patient_id!r} already exists.")
+
+        self._ensure_mrn_available(patient)
         
         self._patients[patient.patient_id] = patient
         return patient
@@ -495,6 +527,9 @@ class PatientLibrary:
             for name, value in changes.items():
                 setattr(patient, name, value)
             patient.validate()
+            self._ensure_mrn_available(
+                patient, exclude_patient_id=patient.patient_id
+            )
         except (TypeError, ValueError):
             for name, value in previous.items():
                 setattr(patient, name, value)
@@ -539,6 +574,7 @@ class PatientLibrary:
         """Validate and atomically replace the versioned JSON file."""
         destination = Path(path) if path is not None else self._path
         patient_data = [patient.to_dict() for patient in self._patients.values()]
+        self._validate_unique_mrns(self._patients.values())
         self._validate_unique_pose_names(self._patients.values())
 
         payload = {
@@ -607,6 +643,7 @@ class PatientLibrary:
             
             loaded[patient.patient_id] = patient
 
+        self._validate_unique_mrns(loaded.values())
         self._validate_unique_pose_names(loaded.values())
 
         if replace:
@@ -619,6 +656,7 @@ class PatientLibrary:
                 raise ValueError(f"Patient ID {duplicate!r} already exists.")
             
             combined = {**self._patients, **loaded}
+            self._validate_unique_mrns(combined.values())
             self._validate_unique_pose_names(combined.values())
             self._patients = combined
         return tuple(loaded)

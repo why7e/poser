@@ -1,7 +1,7 @@
 .dashboardPage {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  min-height: 100vh;
 }
 
 .searchBar {
@@ -72,16 +72,12 @@
 .dashboardBody {
   flex: 1;
   padding: 1rem 3.5rem 1rem 6rem;
-  overflow-y: auto;
-  overflow-x: hidden;
 }
 
 /* PATIENT LIST GRID VIEW */
 .gridView {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  overflow-y: auto;
-  overflow-x: hidden;
   gap: 1.5rem;
   padding-bottom: 1rem;
 }

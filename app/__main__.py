@@ -41,6 +41,7 @@ webview.create_window(
     width=1200,
     height=800,
     resizable=True,
+    on_top=True,
 )
 
 webview.start()

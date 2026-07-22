@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { BACKEND_PORT } from "../constants.jsx";
+import usePatientName from "./shared/usePatientName.js";
 
 import styles from "../styles/LaunchSessionPage.module.css";
 import Header from "./Header.jsx";
@@ -15,6 +16,7 @@ function LaunchSessionPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const patientId = searchParams.get("patient");
+  const patientName = usePatientName(patientId);
 
   const [started, setStarted] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -39,7 +41,7 @@ function LaunchSessionPage() {
         const res = await fetch(`http://localhost:${BACKEND_PORT}/match`);
         if (!res.ok) throw new Error("Failed to fetch match status");
         const data = await res.json();
-        setMatchedExercise(data.matched ? data.name : null);
+        setMatchedExercise(data.matched ? data.exercise_name : null);
       } catch (err) {
         console.error("Match polling failed:", err);
       }
@@ -128,7 +130,13 @@ function LaunchSessionPage() {
 
   return (
     <div className={styles.sessionPage}>
-      {!isFullScreen && <Header />}
+      {!isFullScreen && (
+        <Header>
+          {patientName && (
+            <h1 className={styles.contextTitle}>{patientName}</h1>
+          )}
+        </Header>
+      )}
 
       <div className={isFullScreen ? styles.mainFullScreen : styles.main}>
         {!isFullScreen && (
