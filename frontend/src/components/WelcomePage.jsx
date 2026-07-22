@@ -13,8 +13,8 @@ function WelcomePage() {
           Transform Rehabilitation Through Gaming
         </p>
         <div className={styles.heroButtons}>
-          <Link to="/calibration" className={styles.primaryBtn}>
-            Start Calibration →
+          <Link to="/addExercise" className={styles.primaryBtn}>
+            Add New Exercise →
           </Link>
 
           <Link to="/session" className={styles.secondaryBtn}>

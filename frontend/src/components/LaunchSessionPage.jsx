@@ -17,15 +17,17 @@ function LaunchSessionPage() {
   const [started, setStarted] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
 
-  // List of poses
-  const [poses, setPoses] = useState([]);
+  // List of exercises loaded from the backend
+  const [exercises, setExercises] = useState([]);
+  const [loadingExercises, setLoadingExercises] = useState(true);
+  const [exerciseError, setExerciseError] = useState("");
 
-  const [matchedPose, setMatchedPose] = useState(null);
+  const [matchedExercise, setMatchedExercise] = useState(null);
   const pollRef = useRef(null);
 
   useEffect(() => {
     if (!started) {
-      setMatchedPose(null);
+      setMatchedExercise(null);
       if (pollRef.current) clearInterval(pollRef.current);
       return;
     }
@@ -35,7 +37,7 @@ function LaunchSessionPage() {
         const res = await fetch(`http://localhost:${BACKEND_PORT}/match`);
         if (!res.ok) throw new Error("Failed to fetch match status");
         const data = await res.json();
-        setMatchedPose(data.matched ? data.name : null);
+        setMatchedExercise(data.matched ? data.name : null);
       } catch (err) {
         console.error("Match polling failed:", err);
       }
@@ -46,37 +48,47 @@ function LaunchSessionPage() {
     return () => clearInterval(pollRef.current);
   }, [started]);
 
-  // Retrieve the previously saved poses from backend on page load
+  // Retrieve the previously saved exercises from backend on page load
   useEffect(() => {
-    const loadPoses = async () => {
+    const loadExercises = async () => {
       try {
-        const res = await fetch(`http://localhost:${BACKEND_PORT}/poses`);
-        if (!res.ok) throw new Error("Failed to load poses");
+        const res = await fetch(`http://localhost:${BACKEND_PORT}/exercises`);
+        if (!res.ok) throw new Error("Failed to load exercises");
         const data = await res.json();
-        setPoses(
-          data.poses.map((p) => ({
-            name: p.name,
-            keystroke: p.keystroke,
-            enabled: true,
+        setExercises(
+          (data.exercises || []).map((exercise) => ({
+            name: exercise.name,
+            keystroke: exercise.keystroke,
+            enabled: exercise.enabled,
+            startPose: exercise.start_pose,
+            targetPose: exercise.target_pose,
           })),
         );
       } catch (err) {
-        console.error("Failed to load pose list:", err);
+        console.error("Failed to load exercise list:", err);
       }
     };
-    loadPoses();
+    loadExercises();
   }, []);
 
-  const togglePose = (name) => {
-    setPoses((prev) =>
-      prev.map((ex) =>
-        ex.name === name ? { ...ex, enabled: !ex.enabled } : ex,
+  const toggleExercise = (name) => {
+    const previousExercises = exercises;
+
+    // Update the interface immediately
+    setExercises((currentExercises) =>
+      currentExercises.map((exercise) =>
+        exercise.name === name
+          ? {
+              ...exercise,
+              enabled: !exercise.enabled,
+            }
+          : exercise,
       ),
     );
     fetch(
-      `http://localhost:${BACKEND_PORT}/poses/${encodeURIComponent(name)}/toggle`,
+      `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(name)}/toggle`,
       { method: "POST" },
-    ).catch((err) => console.error("Failed to toggle pose:", err));
+    ).catch((err) => console.error("Failed to toggle exercise:", err));
   };
 
   const handleSessionToggle = async () => {
@@ -125,14 +137,14 @@ function LaunchSessionPage() {
           {!isFullScreen && (
             <>
               <div className={styles.sideBar}>
-                <div className={styles.poseList}>
-                  <h2 className={styles.sideBarHeading}>Active Poses</h2>
+                <div className={styles.exerciseList}>
+                  <h2 className={styles.sideBarHeading}>Active Exercises</h2>
 
-                  <div className={styles.poseCards}>
-                    {/* If no poses calibrated direct user to calibration page */}
-                    {poses.length === 0 && (
+                  <div className={styles.exerciseCards}>
+                    {/* If no exercises calibrated direct user to calibration page */}
+                    {exercises.length === 0 && (
                       <p className={styles.emptyState}>
-                        No saved poses yet. Click &thinsp;
+                        No saved exercises yet. Click &thinsp;
                         <span
                           className={styles.emptyStateLink}
                           onClick={() => navigate("/calibration")}
@@ -143,26 +155,28 @@ function LaunchSessionPage() {
                       </p>
                     )}
 
-                    {/* Otherwise show the "pose" mappings in sidebar */}
-                    {poses.map((pose) => (
+                    {/* Otherwise show the "exercise" mappings in sidebar */}
+                    {exercises.map((exercise) => (
                       <div
-                        key={pose.name}
-                        className={`${styles.pose} ${
-                          matchedPose === pose.name ? styles.poseActive : ""
-                        } ${started && !pose.enabled ? styles.poseInactive : ""}`}
+                        key={exercise.name}
+                        className={`${styles.exercise} ${
+                          matchedExercise === exercise.name
+                            ? styles.exerciseActive
+                            : ""
+                        } ${started && !exercise.enabled ? styles.exerciseInactive : ""}`}
                       >
-                        <h3>{pose.name}</h3>
-                        <p>KEY: {pose.keystroke ?? "—"}</p>
+                        <h3>{exercise.name}</h3>
+                        <p>KEY: {exercise.keystroke ?? "—"}</p>
 
                         <input
                           className={
-                            started && !pose.enabled
+                            started && !exercise.enabled
                               ? styles.checkboxInactive
                               : ""
                           }
                           type="checkbox"
-                          checked={pose.enabled}
-                          onChange={() => togglePose(pose.name)}
+                          checked={exercise.enabled}
+                          onChange={() => toggleExercise(exercise.name)}
                           disabled={started}
                         />
                       </div>
