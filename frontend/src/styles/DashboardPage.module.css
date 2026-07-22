@@ -14,7 +14,7 @@
   padding: 0.4rem 0.9rem;
   width: 250px;
   margin-left: auto;
-  box-shadow: 0px 0xp 4px rgb(0, 0, 0, 0.25);
+  box-shadow: 0px 0px 4px rgb(0, 0, 0, 0.25);
 }
 
 .searchIcon {
@@ -94,7 +94,7 @@
 .card {
   display: flex;
   flex-direction: column;
-  align-items: center; 
+  align-items: center; /* centers the photo, since it's the only child using default alignment */
   background: #e5f0f2;
   border: 2px solid #e5f0f2;
   padding: 1.5rem 1rem;
