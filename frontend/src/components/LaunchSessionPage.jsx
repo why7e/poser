@@ -174,6 +174,7 @@ function LaunchSessionPage() {
                           onClick={() =>
                             navigate(
                               `/settings?pose=${encodeURIComponent(exercise.name)}`,
+                              { state: { from: "/session" } },
                             )
                           }
                           disabled={started}

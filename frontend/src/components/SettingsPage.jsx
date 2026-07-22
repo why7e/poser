@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import Header from "./Header.jsx";
 import { toPynputKey, formatKeyDisplay } from "../utils/pynputKey.js";
 import { BACKEND_PORT } from "../constants.jsx";
 import saveExercisesIcon from "../assets/saveExercisesIcon.png";
-import backIcon from "../assets/back-icon.png";
 import styles from "../styles/SettingsPage.module.css";
 
 const DETECTION_GROUP_META = [
@@ -22,8 +21,11 @@ function exerciseImageUrl(imagePath) {
 
 function SettingsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const poseFromUrl = searchParams.get("pose");
+  // Page that opened edit (Launch, patient details, etc.). Default to session.
+  const returnTo = location.state?.from || "/session";
 
   const [poseId, setPoseId] = useState("");
   const [exerciseName, setExerciseName] = useState("");
@@ -178,7 +180,7 @@ function SettingsPage() {
     setSelectedJoints(
       data.selected_landmarks === undefined ? null : data.selected_landmarks,
     );
-    navigate("/session");
+    navigate(returnTo);
   }
 
   const toleranceFill = `${(toleranceDeg / 45) * 100}%`;
@@ -464,14 +466,6 @@ function SettingsPage() {
             </div>
           </div>
         </div>
-
-        <button
-          type="button"
-          className={styles.backBtn}
-          onClick={() => navigate("/session")}
-        >
-          <img src={backIcon} alt="go back" />
-        </button>
       </main>
     </div>
   );
