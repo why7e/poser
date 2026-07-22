@@ -184,6 +184,10 @@ function SettingsPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [detectingKey]);
 
+  function handleStartPoseToggle(checked) {
+    setHasStartPose(checked);
+  }
+
   async function handleSave() {
     if (!poseId) {
       setMessage("No exercise to save.");
@@ -465,35 +469,68 @@ function SettingsPage() {
             </button>
           </div>
 
-          <div className={styles.calibrationSection}>
-            <h2 className={styles.sectionTitle}>Current Calibration</h2>
+          <div className={styles.leftLower}>
+            <div className={styles.calibrationSection}>
+              <h2 className={styles.boxTitle}>Current Calibration</h2>
 
-            <div
-              className={`${styles.poseFrame} ${
-                !startImageUrl ? styles.poseFrameEmpty : ""
-              }`}
-              aria-label={!startImageUrl ? "Start pose not recorded" : undefined}
-            >
-              {startImageUrl ? (
-                <img className={styles.poseImage} src={startImageUrl} alt="Start pose" />
-              ) : (
-                <span className={styles.posePlaceholderText}>Not recorded</span>
-              )}
-            </div>
-            <p className={styles.poseLabel}>Start Pose</p>
+              <div className={styles.poseStack}>
+                <div className={styles.poseColumn}>
+                  <div
+                    className={`${styles.poseFrame} ${
+                      !startImageUrl ? styles.poseFrameEmpty : ""
+                    }`}
+                    aria-label={!startImageUrl ? "Start pose not recorded" : undefined}
+                  >
+                    {startImageUrl ? (
+                      <img
+                        className={styles.poseImage}
+                        src={startImageUrl}
+                        alt="Start pose"
+                      />
+                    ) : (
+                      <span className={styles.posePlaceholderText}>Not recorded</span>
+                    )}
+                  </div>
+                  <p className={styles.poseLabel}>Start Pose</p>
+                </div>
 
-            <div
-              className={`${styles.poseFrame} ${
-                !targetImageUrl ? styles.poseFrameEmpty : ""
-              }`}
-            >
-              {targetImageUrl ? (
-                <img className={styles.poseImage} src={targetImageUrl} alt="Target pose" />
-              ) : (
-                <span className={styles.posePlaceholderText}>No image saved</span>
-              )}
+                <div className={styles.poseColumn}>
+                  <div
+                    className={`${styles.poseFrame} ${
+                      !targetImageUrl ? styles.poseFrameEmpty : ""
+                    }`}
+                  >
+                    {targetImageUrl ? (
+                      <img
+                        className={styles.poseImage}
+                        src={targetImageUrl}
+                        alt="Target pose"
+                      />
+                    ) : (
+                      <span className={styles.posePlaceholderText}>No image saved</span>
+                    )}
+                  </div>
+                  <p className={styles.poseLabel}>Target Pose</p>
+                </div>
+              </div>
             </div>
-            <p className={styles.poseLabel}>Target Pose</p>
+
+            <div className={`${styles.box} ${styles.poseOptionsBox}`}>
+              <h2 className={styles.boxTitle}>Pose Options</h2>
+              <label className={styles.poseOption}>
+                <input
+                  type="checkbox"
+                  checked={hasStartPose}
+                  onChange={(e) => handleStartPoseToggle(e.target.checked)}
+                  disabled={!poseId}
+                />
+                <span>Include Start Pose (Optional)</span>
+              </label>
+              <label className={`${styles.poseOption} ${styles.poseOptionLocked}`}>
+                <input type="checkbox" checked disabled readOnly />
+                <span>Target Pose (Required)</span>
+              </label>
+            </div>
           </div>
 
           <div className={styles.rightLower}>
