@@ -21,7 +21,7 @@
   right: 2rem;
   z-index: 1100;
   width: max-content;
-  max-width: min(90vw, 420px);
+  max-width: min(90vw, 640px);
   padding: 0.55rem 0.75rem;
   background: #a0b2c5;
   border-radius: 12px;
@@ -39,6 +39,7 @@
   line-height: 1;
   color: #ffffff;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .messageClose {
@@ -544,19 +545,6 @@ input.fieldInput {
 .saveIcon {
   width: 20px;
   height: 20px;
-}
-
-.playIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 0;
-}
-
-.playIcon svg {
-  display: block;
-  width: 14px;
-  height: 16px;
 }
 
 .modalOverlay {

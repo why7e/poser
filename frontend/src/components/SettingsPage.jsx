@@ -82,6 +82,8 @@ function SettingsPage() {
     originalSelectedJoints,
     allLandmarkIds,
   );
+  const hasRecordedStartPose = Boolean(startImageUrl);
+  const poseOptionsDirty = hasStartPose !== hasRecordedStartPose;
 
   const detectionGroups = DETECTION_GROUP_META.map((group) => ({
     ...group,
@@ -206,9 +208,32 @@ function SettingsPage() {
       return;
     }
 
+    const trimmedName = exerciseName.trim();
+    if (!trimmedName) {
+      setMessage("Please enter an exercise name.");
+      return;
+    }
+
+    if (!keystroke) {
+      setMessage("Please assign a key.");
+      return;
+    }
+
+    if (selectedJoints !== null && selectedJoints.length < 2) {
+      setMessage("Please select at least two joints.");
+      return;
+    }
+
     if (jointsDirty) {
       setMessage(
-        "Joint selection changed. Start Calibration to re-record poses before saving.",
+        "Joint selection changed. Redo Calibration to re-record poses before saving.",
+      );
+      return;
+    }
+
+    if (poseOptionsDirty) {
+      setMessage(
+        "Pose options changed. Redo Calibration to update poses before saving.",
       );
       return;
     }
@@ -217,13 +242,33 @@ function SettingsPage() {
     setMessage("");
 
     try {
+      if (trimmedName !== poseId) {
+        const existsRes = await fetch(
+          `http://localhost:${BACKEND_PORT}/exercises/exists?name=${encodeURIComponent(
+            trimmedName,
+          )}`,
+        );
+        const existsData = await existsRes.json();
+        if (!existsRes.ok) {
+          throw new Error(
+            existsData.detail ||
+              existsData.error ||
+              "Could not check exercise name.",
+          );
+        }
+        if (existsData.exists) {
+          setMessage("An exercise with this name already exists.");
+          return;
+        }
+      }
+
       const res = await fetch(
         `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(poseId)}`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            new_name: exerciseName.trim(),
+            new_name: trimmedName,
             keystroke: keystroke || null,
             tolerance_deg: toleranceDeg,
             min_match_ratio: minMatchRatio,
@@ -262,7 +307,7 @@ function SettingsPage() {
     }
   }
 
-  async function handleStartCalibration() {
+  async function handleRedoCalibration() {
     if (!poseId) {
       setMessage("No exercise to calibrate.");
       return;
@@ -270,7 +315,17 @@ function SettingsPage() {
 
     const trimmedName = exerciseName.trim();
     if (!trimmedName) {
-      setMessage("Exercise name is required before calibration.");
+      setMessage("Please enter an exercise name.");
+      return;
+    }
+
+    if (!keystroke) {
+      setMessage("Please assign a key.");
+      return;
+    }
+
+    if (selectedJoints !== null && selectedJoints.length < 2) {
+      setMessage("Please select at least two joints.");
       return;
     }
 
@@ -281,6 +336,24 @@ function SettingsPage() {
       // Rename first if needed (without changing joints).
       let currentName = poseId;
       if (trimmedName !== poseId) {
+        const existsRes = await fetch(
+          `http://localhost:${BACKEND_PORT}/exercises/exists?name=${encodeURIComponent(
+            trimmedName,
+          )}`,
+        );
+        const existsData = await existsRes.json();
+        if (!existsRes.ok) {
+          throw new Error(
+            existsData.detail ||
+              existsData.error ||
+              "Could not check exercise name.",
+          );
+        }
+        if (existsData.exists) {
+          setMessage("An exercise with this name already exists.");
+          return;
+        }
+
         const renameRes = await fetch(
           `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(poseId)}`,
           {
@@ -362,7 +435,7 @@ function SettingsPage() {
         },
       });
     } catch (err) {
-      setMessage(err.message || "Could not start calibration.");
+      setMessage(err.message || "Could not redo calibration.");
     } finally {
       setSaving(false);
     }
@@ -662,15 +735,10 @@ function SettingsPage() {
               <button
                 type="button"
                 className={styles.launchBtn}
-                onClick={handleStartCalibration}
+                onClick={handleRedoCalibration}
                 disabled={!poseId || loading || saving}
               >
-                <span className={styles.playIcon} aria-hidden="true">
-                  <svg viewBox="0 0 12 14" width="14" height="16" fill="currentColor">
-                    <path d="M0 0v14l12-7z" />
-                  </svg>
-                </span>
-                Start Calibration
+                ↺ Redo Calibration
               </button>
               <button
                 type="button"
