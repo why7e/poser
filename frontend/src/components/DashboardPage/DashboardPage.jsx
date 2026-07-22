@@ -24,14 +24,13 @@ function DashboardPage() {
   const [patients, setPatients] = useState([]);
   // two views for patient profile "grid" (default) and "list" 
   const [profileView, setProfileView] = useState('grid');
-  // add patient modal 
+  // patient modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  // keep track of current patient
   const [selectedPatient, setSelectedPatient] = useState(null);
-  // edit patient modal 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  // delete patient modal 
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  // search bar 
+  const [searchQuery, setSearchQuery] = useState('');
 
   // USE EFFECTS
   // Retrieve the previously saved patients from backend on page load
@@ -154,6 +153,16 @@ function DashboardPage() {
   };
 
   // Search functionality 
+  const filteredPatients = patients.filter((patient) => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return true;
+    const fullName = `${patient.firstName} ${patient.lastName}`.toLowerCase();
+    return (
+      fullName.includes(query) ||
+      patient.mrn?.toLowerCase().includes(query) ||
+      patient.type?.toLowerCase().includes(query)
+    );
+  });
 
   // Helper functions 
   const getDisplayName = (firstName, lastName) => {
@@ -163,8 +172,19 @@ function DashboardPage() {
 
   return (
     <div className={styles.dashboardPage}>
-      <Header/>
-      {/* TO DO: Search bar in the right side of header */}
+      <Header>
+        <div className={styles.searchBar}>
+          <img src={searchIcn} alt="" className={styles.searchIcon} />
+          <input
+            type="text"
+            className={styles.searchInput}
+            placeholder="Search patient..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
+      </Header>
+
       <div className={styles.dashboardHeader}>
         <h1>Patient List</h1>
         <div className={styles.dashboardViews}>
@@ -200,7 +220,7 @@ function DashboardPage() {
       <div className={styles.dashboardBody}>
         {profileView === "grid" ? (
           <div className={styles.gridView}>
-            {patients.map((patient) => (
+            {filteredPatients.map((patient) => (
               <div
                 // make mrn as key since it is unique
                 key={patient.patientId}
@@ -275,7 +295,7 @@ function DashboardPage() {
               </tr>
             </thead>
             <tbody>
-              {patients.map((patient) => (
+              {filteredPatients.map((patient) => (
                 <tr
                   className={styles.listRow}
                   key={patient.patientId}

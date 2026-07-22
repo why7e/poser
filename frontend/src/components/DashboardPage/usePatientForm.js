@@ -1,18 +1,18 @@
 import { useState } from 'react';
 
 const REHAB_TYPES = [
-  'Cardiac',
-  'Geriatric',
-  'Neurological',
-  'Orthopedic',
-  'Pediatric',
   'Sports',
+  'Cardiac',
+  'Pediatric',
+  'Geriatric',
+  'Orthopedic',
+  'Neurological',
 ];
 
 const NAME_REGEX = /^[A-Za-z\s'-]+$/;
 const MRN_REGEX = /^[A-Za-z0-9]+$/;
 
-// shared field state + validation + photo handling for Add/Edit patient modals
+// shared field state, validation and photo handling for Add/Edit patient modals
 function usePatientForm(initialPatient = null) {
   const [firstName, setFirstName] = useState(initialPatient?.firstName || '');
   const [lastName, setLastName] = useState(initialPatient?.lastName || '');

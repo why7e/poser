@@ -4,6 +4,33 @@
   height: 100vh;
 }
 
+.searchBar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #e5f0f2;
+  border: 1px solid #A0B2C5;
+  border-radius: 20px;
+  padding: 0.4rem 0.9rem;
+  width: 250px;
+  margin-left: auto;
+  box-shadow: 0px 0xp 4px rgb(0, 0, 0, 0.25);
+}
+
+.searchIcon {
+  width: 16px;
+  height: 16px;
+  opacity: 0.6;
+}
+
+.searchInput {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 0.9rem;
+  width: 100%;
+}
+
 .dashboardHeader {
   display: flex;
   align-items: center;
