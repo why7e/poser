@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import Header from "./Header.jsx";
 import { toPynputKey, formatKeyDisplay } from "../utils/pynputKey.js";
+import { BACKEND_PORT } from "../constants.jsx";
 import saveExercisesIcon from "../assets/saveExercisesIcon.png";
 import backIcon from "../assets/back-icon.png";
 import styles from "../styles/SettingsPage.module.css";
@@ -45,6 +46,12 @@ const DETECTION_GROUPS = [
   },
 ];
 
+function exerciseImageUrl(imagePath) {
+  if (!imagePath) return "";
+  const path = imagePath.startsWith("/") ? imagePath.slice(1) : imagePath;
+  return `http://localhost:${BACKEND_PORT}/${path}?v=${Date.now()}`;
+}
+
 function SettingsPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -56,45 +63,49 @@ function SettingsPage() {
   const [toleranceDeg, setToleranceDeg] = useState(20);
   const [minMatchRatio, setMinMatchRatio] = useState(0.85);
   const [holdDuration, setHoldDuration] = useState(5);
-  const [imageUrl, setImageUrl] = useState("");
+  const [startImageUrl, setStartImageUrl] = useState("");
+  const [targetImageUrl, setTargetImageUrl] = useState("");
   const [message, setMessage] = useState("");
   const [detectingKey, setDetectingKey] = useState(false);
   const [loading, setLoading] = useState(true);
   const [selectedJoints, setSelectedJoints] = useState([]);
   const [openGroups, setOpenGroups] = useState(() => new Set());
 
-  async function loadPose(poseHint) {
+  async function loadExercise(exerciseHint) {
     setLoading(true);
     setMessage("");
 
     try {
-      const listRes = await fetch("/poses");
+      const listRes = await fetch(`http://localhost:${BACKEND_PORT}/exercises`);
       const listData = await listRes.json();
-      const poses = listData.poses ?? [];
+      const exercises = listData.exercises ?? [];
 
-      if (poses.length === 0) {
-        setMessage("No saved pose yet. Complete calibration first.");
+      if (exercises.length === 0) {
+        setMessage("No saved exercise yet. Complete calibration first.");
         setLoading(false);
         return;
       }
 
-      const matched = poseHint && poses.some((p) => p.name === poseHint);
-      const name = matched ? poseHint : poses[poses.length - 1].name;
-      const detailRes = await fetch(`/poses/${encodeURIComponent(name)}`);
-      const pose = await detailRes.json();
+      const matched =
+        exerciseHint && exercises.some((e) => e.name === exerciseHint);
+      const name = matched ? exerciseHint : exercises[exercises.length - 1].name;
+      const detailRes = await fetch(
+        `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(name)}`,
+      );
+      const exercise = await detailRes.json();
 
       if (!detailRes.ok) {
-        throw new Error(pose.detail || "Could not load pose.");
+        throw new Error(exercise.detail || "Could not load exercise.");
       }
 
-      setPoseId(pose.name);
-      setExerciseName(pose.name);
-      setKeystroke(pose.keystroke ?? "");
-      setToleranceDeg(pose.tolerance_deg);
-      setMinMatchRatio(pose.min_match_ratio);
-      setImageUrl(
-        pose.image ? `/${pose.image}?v=${Date.now()}` : "",
-      );
+      setPoseId(exercise.name);
+      setExerciseName(exercise.name);
+      setKeystroke(exercise.keystroke ?? "");
+      setToleranceDeg(exercise.tolerance_deg);
+      setMinMatchRatio(exercise.min_match_ratio);
+      setStartImageUrl(exerciseImageUrl(exercise.start_pose?.image));
+      setTargetImageUrl(exerciseImageUrl(exercise.target_pose?.image));
+      setSelectedJoints(exercise.selected_landmarks ?? []);
     } catch (err) {
       setMessage(err.message || "Could not load settings.");
     } finally {
@@ -103,7 +114,7 @@ function SettingsPage() {
   }
 
   useEffect(() => {
-    loadPose(poseFromUrl);
+    loadExercise(poseFromUrl);
   }, [poseFromUrl]);
 
   useEffect(() => {
@@ -129,20 +140,24 @@ function SettingsPage() {
 
   async function handleSave() {
     if (!poseId) {
-      setMessage("No pose to save.");
+      setMessage("No exercise to save.");
       return;
     }
 
-    const res = await fetch(`/poses/${encodeURIComponent(poseId)}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        new_name: exerciseName.trim(),
-        keystroke: keystroke || null,
-        tolerance_deg: toleranceDeg,
-        min_match_ratio: minMatchRatio,
-      }),
-    });
+    const res = await fetch(
+      `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(poseId)}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          new_name: exerciseName.trim(),
+          keystroke: keystroke || null,
+          tolerance_deg: toleranceDeg,
+          min_match_ratio: minMatchRatio,
+          selected_landmarks: selectedJoints,
+        }),
+      },
+    );
 
     const data = await res.json();
     if (!res.ok) {
@@ -155,8 +170,10 @@ function SettingsPage() {
     setKeystroke(data.keystroke ?? "");
     setToleranceDeg(data.tolerance_deg);
     setMinMatchRatio(data.min_match_ratio);
-    setImageUrl(data.image ? `/${data.image}` : "");
-    navigate("/");
+    setStartImageUrl(exerciseImageUrl(data.start_pose?.image));
+    setTargetImageUrl(exerciseImageUrl(data.target_pose?.image));
+    setSelectedJoints(data.selected_landmarks ?? []);
+    navigate("/session");
   }
 
   const toleranceFill = `${(toleranceDeg / 45) * 100}%`;
@@ -256,20 +273,31 @@ function SettingsPage() {
           <div className={styles.calibrationSection}>
             <h2 className={styles.sectionTitle}>Current Calibration</h2>
 
-            {imageUrl ? (
-              <img className={styles.poseImage} src={imageUrl} alt="Start pose" />
-            ) : (
-              <div className={styles.posePlaceholderBox} aria-label="Start pose not recorded">
-                <span>Not recorded</span>
-              </div>
-            )}
+            <div
+              className={`${styles.poseFrame} ${
+                !startImageUrl ? styles.poseFrameEmpty : ""
+              }`}
+              aria-label={!startImageUrl ? "Start pose not recorded" : undefined}
+            >
+              {startImageUrl ? (
+                <img className={styles.poseImage} src={startImageUrl} alt="Start pose" />
+              ) : (
+                <span className={styles.posePlaceholderText}>Not recorded</span>
+              )}
+            </div>
             <p className={styles.poseLabel}>Start Pose</p>
 
-            {imageUrl ? (
-              <img className={styles.poseImage} src={imageUrl} alt="Target pose" />
-            ) : (
-              <p className={styles.imagePlaceholder}>No image saved</p>
-            )}
+            <div
+              className={`${styles.poseFrame} ${
+                !targetImageUrl ? styles.poseFrameEmpty : ""
+              }`}
+            >
+              {targetImageUrl ? (
+                <img className={styles.poseImage} src={targetImageUrl} alt="Target pose" />
+              ) : (
+                <span className={styles.posePlaceholderText}>No image saved</span>
+              )}
+            </div>
             <p className={styles.poseLabel}>Target Pose</p>
           </div>
 
@@ -436,7 +464,7 @@ function SettingsPage() {
         <button
           type="button"
           className={styles.backBtn}
-          onClick={() => navigate("/calibration")}
+          onClick={() => navigate("/session")}
         >
           <img src={backIcon} alt="go back" />
         </button>
