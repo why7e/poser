@@ -9,8 +9,6 @@ import VideoStream from "./VideoStream.jsx";
 import activeIcon from "../assets/active-icon.png";
 import inactiveIcon from "../assets/inactive-icon.png";
 import backIcon from "../assets/back-icon.png";
-import fullScreenIcon from "../assets/full-screen-icon.png";
-import exitFullScreenIcon from "../assets/exit-full-screen-icon.png";
 
 function LaunchSessionPage() {
   const navigate = useNavigate();
@@ -28,6 +26,17 @@ function LaunchSessionPage() {
 
   const [matchedExercise, setMatchedExercise] = useState(null);
   const pollRef = useRef(null);
+
+  // A session must never outlive this page: leaving it should immediately
+  // release held keys and reset the pose sequencer on the backend.
+  useEffect(() => {
+    return () => {
+      fetch(`http://localhost:${BACKEND_PORT}/session/end`, {
+        method: "POST",
+        keepalive: true,
+      }).catch((err) => console.error("Failed to end session on exit:", err));
+    };
+  }, []);
 
   useEffect(() => {
     if (!started) {
@@ -88,8 +97,6 @@ function LaunchSessionPage() {
   }, [patientId]);
 
   const toggleExercise = (name) => {
-    const previousExercises = exercises;
-
     // Update the interface immediately
     setExercises((currentExercises) =>
       currentExercises.map((exercise) =>
@@ -141,7 +148,7 @@ function LaunchSessionPage() {
       <div className={isFullScreen ? styles.mainFullScreen : styles.main}>
         {!isFullScreen && (
           <h1 className={styles.heading}>
-            {started ? "Session In Progress" : "Ready to Launch"}
+            {started ? "Session In Progress" : "Session Preview"}
           </h1>
         )}
         <div

@@ -207,8 +207,6 @@ function AddNewExercisePage() {
       state: {
         exerciseConfig: {
           exerciseName: trimmedName,
-          targetPoseName: `${trimmedName}_targetPose`,
-          startPoseName: `${trimmedName}_startPose`,
           recordStartPose,
           patientId: patientId || null,
           returnPath: patientDetailsPath,

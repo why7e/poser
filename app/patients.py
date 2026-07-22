@@ -6,8 +6,9 @@ import copy
 import json
 import os
 import re
+import secrets
+import string
 import tempfile
-import uuid
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -19,6 +20,15 @@ from .landmarks import PoseLandmark, PoseResult
 
 PATIENT_LIBRARY_VERSION = 2
 _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+PATIENT_ID_LENGTH = 10
+_PATIENT_ID_ALPHABET = string.ascii_letters + string.digits
+
+
+def _generate_patient_id() -> str:
+    """Return a cryptographically random 10-character alphanumeric ID."""
+    return "".join(
+        secrets.choice(_PATIENT_ID_ALPHABET) for _ in range(PATIENT_ID_LENGTH)
+    )
 
 
 class IncompatiblePatientLibraryError(ValueError):
@@ -449,8 +459,19 @@ class PatientLibrary:
         photo: str | None = None,
         patient_id: str | None = None,
     ) -> Patient:
+        if patient_id is None:
+            # Collisions are extraordinarily unlikely, but never allow one to
+            # overwrite or reject an otherwise valid new patient.
+            for _ in range(100):
+                candidate = _generate_patient_id()
+                if candidate not in self._patients:
+                    patient_id = candidate
+                    break
+            else:
+                raise RuntimeError("Unable to generate a unique patient ID.")
+
         patient = Patient(
-            patient_id=patient_id or str(uuid.uuid4()),
+            patient_id=patient_id,
             mrn=mrn,
             first_name=first_name,
             last_name=last_name,

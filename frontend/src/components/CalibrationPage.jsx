@@ -21,8 +21,6 @@ function CalibrationPage() {
 
   const {
     exerciseName = "",
-    targetPoseName = "",
-    startPoseName = "",
     recordStartPose = false,
     patientId = null,
     returnPath = null,
@@ -67,9 +65,6 @@ function CalibrationPage() {
   const currentPoseLabel =
     currentPoseType === "start" ? "Start Pose" : "Target Pose";
 
-  const currentPoseName =
-    currentPoseType === "start" ? startPoseName : targetPoseName;
-
   useEffect(() => {
     if (!exerciseConfig || !exerciseName.trim()) {
       navigate(
@@ -111,11 +106,6 @@ function CalibrationPage() {
       return;
     }
 
-    if (!currentPoseName) {
-      setMessage(`${currentPoseLabel} name is missing.`);
-      return;
-    }
-
     if (!requiredPoseTypes.includes(currentPoseType)) {
       setMessage("This pose type was not selected for calibration.");
       return;
@@ -138,13 +128,6 @@ function CalibrationPage() {
         )}/poses/${currentPoseType}`,
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-
-          body: JSON.stringify({
-            pose_name: currentPoseName,
-          }),
         },
       );
 

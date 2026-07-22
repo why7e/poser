@@ -105,10 +105,6 @@ class ExerciseUpdate(BaseModel):
     enabled: bool | None = None
 
 
-class PoseRecord(BaseModel):
-    pose_name: str | None = None
-
-
 class _PatientExerciseView:
     """Expose only one patient's exercises to the existing matcher."""
 
@@ -374,9 +370,8 @@ def _update_exercise_for_patient(
 
 # Add pose
 # Save the current detected pose as a new start or target pose.
-# FastAPI reads the frontend's JSON request body into the PoseRecord model.
 def _record_pose(
-    patient: Patient, exercise_name: str, pose_type: str, data: PoseRecord
+    patient: Patient, exercise_name: str, pose_type: str
 ) -> dict[str, Any]:
     _exercise_or_404(patient.patient_id, exercise_name)
     if pose_type not in {"start", "target"}:
@@ -395,11 +390,7 @@ def _record_pose(
             detail="No pose detected. Please stand in front of the camera.",
         )
     suffix = "startPose" if pose_type == "start" else "targetPose"
-    pose_name = (
-        data.pose_name.strip()
-        if data.pose_name is not None and data.pose_name.strip()
-        else f"{patient.patient_id}_{exercise_name}_{suffix}"
-    )
+    pose_name = f"{patient.patient_id}_{exercise_name}_{suffix}"
     try:
         pose = patient.record_pose(
             exercise_name,
@@ -446,6 +437,12 @@ def _delete_exercise_pose_images(exercise: Exercise) -> None:
         pending_pose_images.pop(pose.pose_name, None)
         image_file = POSE_IMAGE_DIR / f"{_safe_filename(pose.pose_name)}.jpg"
         image_file.unlink(missing_ok=True)
+
+
+def _delete_patient_pose_images(patient: Patient) -> None:
+    """Delete all persisted and pending pose images owned by a patient."""
+    for exercise in patient.exercises.values():
+        _delete_exercise_pose_images(exercise)
 
 
 # Save all pending captured pose images to disk.
@@ -564,7 +561,7 @@ async def delete_patient(patient_id: str) -> Response:
     global matcher, selected_patient_id, session_active
 
     _ensure_writable()
-    _patient_or_404(patient_id)
+    patient = _patient_or_404(patient_id)
     if selected_patient_id == patient_id:
         session_active = False
         controller.release_all()
@@ -573,6 +570,7 @@ async def delete_patient(patient_id: str) -> Response:
         matcher = None
     patient_library.remove_patient(patient_id)
     _persist()
+    _delete_patient_pose_images(patient)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -655,12 +653,9 @@ def record_patient_exercise_pose(
     patient_id: str,
     exercise_name: str,
     pose_type: str,
-    data: PoseRecord,
 ) -> dict[str, Any]:
     _ensure_writable()
-    return _record_pose(
-        _patient_or_404(patient_id), exercise_name, pose_type, data
-    )
+    return _record_pose(_patient_or_404(patient_id), exercise_name, pose_type)
 
 
 # Remove an optional start pose
@@ -766,12 +761,10 @@ def create_active_exercise(data: ExerciseCreate) -> dict[str, Any]:
 
 @app.post("/exercises/{exercise_name}/poses/{pose_type}")
 def record_active_exercise_pose(
-    exercise_name: str, pose_type: str, data: PoseRecord
+    exercise_name: str, pose_type: str
 ) -> dict[str, Any]:
     _ensure_writable()
-    return _record_pose(
-        _active_patient_or_409(), exercise_name, pose_type, data
-    )
+    return _record_pose(_active_patient_or_409(), exercise_name, pose_type)
 
 
 @app.delete("/exercises/{exercise_name}/poses/start")

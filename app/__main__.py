@@ -6,9 +6,10 @@ from __future__ import annotations
 import threading
 import uvicorn
 import webview
-from .server import app
 import time
 import socket
+
+from .server import app
 
 HOST = "127.0.0.1"
 PORT = 8000
@@ -41,7 +42,6 @@ webview.create_window(
     width=1200,
     height=800,
     resizable=True,
-    on_top=True,
 )
 
 webview.start()
