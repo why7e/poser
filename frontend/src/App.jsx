@@ -5,6 +5,7 @@ import CalibrationPage from './components/CalibrationPage';
 import LaunchSessionPage from "./components/LaunchSessionPage";
 // import SettingsPage from "./components/SettingsPage";
 import DashboardPage from "./components/DashboardPage/DashboardPage.jsx";
+import PatientExerciseDetailsPage from "./components/PatientExerciseDetailsPage.jsx";
 
 function App() {
   return (
@@ -15,6 +16,11 @@ function App() {
         {/* <Route path="/settings" element={<SettingsPage />} /> */}
         <Route path="/session" element={<LaunchSessionPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/patient/:patientId" element={<PatientExerciseDetailsPage />} />
+        <Route
+          path="/patient/:patientId/exercises/new"
+          element={<AddNewExercisePage />}
+        />
       </Routes>
   );
 }
