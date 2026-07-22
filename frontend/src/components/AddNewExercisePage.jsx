@@ -297,58 +297,24 @@ function AddNewExercisePage() {
         )}
 
         <div className={styles.columns}>
-          <div className={`${styles.box} ${styles.topLeftBox}`}>
-            <h2 className={styles.boxTitle}>Exercise Name</h2>
-            <input
-              className={styles.fieldInput}
-              type="text"
-              value={exerciseName}
-              onChange={(e) => setExerciseName(e.target.value)}
-              placeholder="Type out new exercise name"
-            />
-          </div>
-
-          <div className={`${styles.box} ${styles.topRightBox}`}>
-            <h2 className={styles.boxTitle}>Key Binding</h2>
-            <button
-              type="button"
-              className={styles.fieldInput}
-              onClick={() => {
-                setDetectedKey("");
-                setDetectingKey(true);
-                setMessage("");
-              }}
-              disabled={detectingKey || checkingExerciseName}
-            >
-              {detectingKey
-                ? "Press a key..."
-                : formatKeyDisplay(detectedKey) || "Click to set key"}
-            </button>
-          </div>
-
-          <div className={styles.leftLower}>
-            <div className={`${styles.box} ${styles.poseOptionsBox}`}>
-              <h2 className={styles.boxTitle}>Pose Options</h2>
-              <label className={styles.poseOption}>
-                <input
-                  type="checkbox"
-                  checked={recordStartPose}
-                  onChange={(e) => setRecordStartPose(e.target.checked)}
-                />
-                <span>Include Start Pose (Optional)</span>
-              </label>
-              <label
-                className={`${styles.poseOption} ${styles.poseOptionLocked}`}
-              >
-                <input type="checkbox" checked disabled readOnly />
-                <span>Target Pose (Required)</span>
-              </label>
+          <div className={styles.leftColumn}>
+            <div className={styles.box}>
+              <h2 className={styles.boxTitle}>Exercise Name</h2>
+              <input
+                className={styles.fieldInput}
+                type="text"
+                value={exerciseName}
+                onChange={(e) => setExerciseName(e.target.value)}
+                placeholder="Type out new exercise name"
+              />
             </div>
-          </div>
 
-          <div className={styles.rightLower}>
             <div className={`${styles.box} ${styles.detectionBox}`}>
               <h2 className={styles.boxTitle}>Detection Area</h2>
+              <p className={styles.description}>
+                Select connected joints that should be used when matching this
+                exercise
+              </p>
               <div className={styles.detectionGrid}>
                 {detectionGroups.map((group) => {
                   const selectedCount = getGroupSelectedCount(group);
@@ -406,6 +372,30 @@ function AddNewExercisePage() {
                 })}
               </div>
             </div>
+          </div>
+
+          <div className={styles.rightColumn}>
+            <div className={styles.box}>
+              <h2 className={styles.boxTitle}>Key Binding</h2>
+              <p className={styles.description}>
+                Select the keyboard key that will be automatically triggered when
+                the recorded pose is detected
+              </p>
+              <button
+                type="button"
+                className={styles.fieldInput}
+                onClick={() => {
+                  setDetectedKey("");
+                  setDetectingKey(true);
+                  setMessage("");
+                }}
+                disabled={detectingKey || checkingExerciseName}
+              >
+                {detectingKey
+                  ? "Press a key..."
+                  : formatKeyDisplay(detectedKey) || "Click to set key"}
+              </button>
+            </div>
 
             <div className={`${styles.box} ${styles.sensitivityBox}`}>
               <h2 className={styles.boxTitle}>Sensitivity Thresholds</h2>
@@ -458,19 +448,43 @@ function AddNewExercisePage() {
               </div>
             </div>
 
-            <div className={styles.actionButtons}>
-              <button
-                type="button"
-                className={styles.launchBtn}
-                onClick={startCalibration}
-                disabled={detectingKey || checkingExerciseName}
+            <div className={`${styles.box} ${styles.poseOptionsBox}`}>
+              <h2 className={styles.boxTitle}>Pose Options</h2>
+              <p className={styles.description}>
+                Every exercise requires a target pose. Optionally, you can
+                record a start pose to improve detection accuracy. Once the
+                target pose has been detected, it will not be detected again
+                until the patient returns to the recorded start pose.
+              </p>
+              <label className={styles.poseOption}>
+                <input
+                  type="checkbox"
+                  checked={recordStartPose}
+                  onChange={(e) => setRecordStartPose(e.target.checked)}
+                />
+                <span>Include Start Pose (Optional)</span>
+              </label>
+              <label
+                className={`${styles.poseOption} ${styles.poseOptionLocked}`}
               >
-                {checkingExerciseName
-                  ? "Checking Exercise..."
-                  : "▷ Start Calibration"}
-              </button>
+                <input type="checkbox" checked disabled readOnly />
+                <span>Target Pose (Required)</span>
+              </label>
             </div>
           </div>
+        </div>
+
+        <div className={styles.bottom}>
+          <button
+            type="button"
+            className={styles.calibrationButton}
+            onClick={startCalibration}
+            disabled={detectingKey || checkingExerciseName}
+          >
+            {checkingExerciseName
+              ? "Checking Exercise..."
+              : "▷ Start Calibration"}
+          </button>
         </div>
       </main>
 

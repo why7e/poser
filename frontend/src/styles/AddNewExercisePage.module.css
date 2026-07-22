@@ -12,7 +12,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 4.75rem 2rem 1.75rem;
+  padding: 4.75rem 2.25rem 1.75rem;
 }
 
 .messagePopup {
@@ -63,36 +63,23 @@
 }
 
 .columns {
-  flex: 1;
-  min-height: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto minmax(0, 1fr);
   column-gap: 2rem;
-  row-gap: 0.85rem;
+  align-items: start;
 }
 
-.topLeftBox {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-.topRightBox {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-.leftLower {
-  grid-column: 1;
-  grid-row: 2;
-  align-self: start;
+.leftColumn,
+.rightColumn {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
-  padding-bottom: 0.35rem;
+  gap: 1rem;
+  min-width: 0;
+  min-height: 0;
 }
 
 .poseOptionsBox {
+  flex-shrink: 0;
   width: 100%;
   box-sizing: border-box;
 }
@@ -105,8 +92,8 @@
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  margin: 0 0 0.45rem;
-  font-size: 0.9rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
   font-weight: 600;
   color: #1f2330;
   cursor: pointer;
@@ -119,8 +106,8 @@
 .poseOption input {
   appearance: none;
   -webkit-appearance: none;
-  width: 1.05rem;
-  height: 1.05rem;
+  width: 1.1rem;
+  height: 1.1rem;
   margin: 0;
   border: 1.5px solid #7a8699;
   border-radius: 2px;
@@ -145,30 +132,26 @@
   color: #5a6475;
 }
 
-.rightLower {
-  grid-column: 2;
-  grid-row: 2;
-  align-self: stretch;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-  overflow: visible;
-  padding-bottom: 0.35rem;
-}
-
 .box {
   background: #e7f0f2;
   border-radius: 16px;
-  padding: 0.75rem 1.15rem;
+  padding: 0.95rem 1.25rem;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
 }
 
 .boxTitle {
-  margin: 0 0 0.7rem;
-  font-size: 1.05rem;
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
   font-weight: 700;
   color: #000000;
+}
+
+.description {
+  margin: -0.3rem 0 0.8rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: #5a6475;
 }
 
 .fieldInput {
@@ -177,8 +160,8 @@
   border: none;
   border-radius: 12px;
   background: #bccddf;
-  padding: 0.55rem 0.9rem;
-  font-size: 0.95rem;
+  padding: 0.7rem 1rem;
+  font-size: 1rem;
   font-weight: 600;
   color: #ffffff;
   text-align: left;
@@ -208,50 +191,48 @@ input.fieldInput::placeholder {
 }
 
 .sensitivityBox {
-  flex: 1 1 0;
-  min-height: 0;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   padding: 0.65rem 1rem;
 }
 
 .sensitivityBox .boxTitle {
-  margin-bottom: 0.45rem;
-  font-size: 1rem;
+  margin-bottom: 0.35rem;
+  font-size: 1.15rem;
   flex-shrink: 0;
 }
 
 .sensitivitySliders {
-  flex: 1;
-  min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-evenly;
-  gap: 0.5rem;
+  gap: 0.55rem;
+  padding: 0.15rem 0 0;
 }
 
 .detectionBox {
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  padding: 0.7rem 1rem;
+  padding: 0.85rem 1.15rem;
 }
 
 .detectionBox .boxTitle {
   margin-bottom: 0.5rem;
-  font-size: 1.05rem;
+  font-size: 1.15rem;
 }
 
 .detectionGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: auto auto;
-  gap: 0.55rem;
+  gap: 0.7rem;
+  width: 100%;
 }
 
 .limbCard {
   background: #bccddf;
-  border-radius: 10px;
+  border-radius: 12px;
   min-width: 0;
   min-height: 0;
   height: auto;
@@ -270,8 +251,8 @@ input.fieldInput::placeholder {
   border-bottom: 1px solid #ffffff;
   background: #bccddf;
   color: #ffffff;
-  padding: 0.35rem 0.55rem;
-  font-size: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.85rem;
   font-weight: 700;
   text-align: left;
   cursor: pointer;
@@ -289,8 +270,8 @@ input.fieldInput::placeholder {
 
 .limbArrow {
   flex-shrink: 0;
-  width: 10px;
-  height: 6px;
+  width: 11px;
+  height: 7px;
   color: #ffffff;
   transition: transform 0.15s ease;
   transform: rotate(0deg);
@@ -304,8 +285,8 @@ input.fieldInput::placeholder {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 0.28rem;
-  padding: 0.4rem 0.6rem 0.45rem;
+  gap: 0.4rem;
+  padding: 0.55rem 0.75rem;
   background: #bccddf;
   flex: 0 0 auto;
 }
@@ -318,8 +299,8 @@ input.fieldInput::placeholder {
 .jointOption {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
+  gap: 0.55rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: #ffffff;
   cursor: pointer;
@@ -330,8 +311,8 @@ input.fieldInput::placeholder {
 .jointOption input {
   appearance: none;
   -webkit-appearance: none;
-  width: 1rem;
-  height: 1rem;
+  width: 1.05rem;
+  height: 1.05rem;
   margin: 0;
   border: 1.5px solid #ffffff;
   border-radius: 2px;
@@ -350,13 +331,13 @@ input.fieldInput::placeholder {
 }
 
 .sliderGroup {
-  width: 70%;
+  width: 75%;
   margin: 0 auto;
 }
 
 .sliderLabel {
-  margin: 0 0 0.2rem;
-  font-size: 0.75rem;
+  margin: 0 0 0.15rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: #000000;
   text-align: left;
@@ -380,8 +361,8 @@ input.fieldInput::placeholder {
 
 .slider::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: #a0b2c5;
   cursor: pointer;
@@ -389,8 +370,8 @@ input.fieldInput::placeholder {
 }
 
 .slider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: #a0b2c5;
   cursor: pointer;
@@ -407,36 +388,33 @@ input.fieldInput::placeholder {
   display: flex;
   justify-content: space-between;
   width: 100%;
-  margin: 0.15rem 0 0;
+  margin: 0.1rem 0 0;
   font-size: 0.65rem;
   color: #1f2330;
 }
 
-.actionButtons {
+.bottom {
   display: flex;
-  width: 100%;
-  gap: 0.85rem;
+  justify-content: center;
   flex-shrink: 0;
+  margin-top: 1rem;
 }
 
-.launchBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  flex: 1;
+.calibrationButton {
+  width: 500px;
+  max-width: calc(100vw - 2rem);
+  padding: 1rem 0;
+  background-color: #5667a8;
   border: none;
-  border-radius: 15px;
-  padding: 0.55rem 1rem;
-  font-size: 0.9rem;
+  border-radius: 1rem;
+  color: white;
+  font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
-  background: #5667a8;
-  color: #e7f0f2;
 }
 
-.launchBtn:disabled {
+.calibrationButton:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -516,29 +494,6 @@ input.fieldInput::placeholder {
 @media (max-width: 900px) {
   .columns {
     grid-template-columns: 1fr;
-  }
-
-  .topLeftBox,
-  .topRightBox,
-  .leftLower,
-  .rightLower {
-    grid-column: 1;
-  }
-
-  .topLeftBox {
-    grid-row: 1;
-  }
-
-  .topRightBox {
-    grid-row: 2;
-  }
-
-  .leftLower {
-    grid-row: 3;
-  }
-
-  .rightLower {
-    grid-row: 4;
   }
 
   .sliderGroup {
