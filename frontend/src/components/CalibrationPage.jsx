@@ -25,8 +25,13 @@ function CalibrationPage() {
     startPoseName = "",
     recordStartPose = false,
     patientId = null,
+    returnPath = null,
   } = exerciseConfig || {};
   const patientName = usePatientName(patientId);
+  const patientDetailsPath = patientId
+    ? `/patient/${encodeURIComponent(patientId)}`
+    : "/";
+  const saveDestination = returnPath || patientDetailsPath;
   const exerciseApiPath = patientId
     ? `/patients/${encodeURIComponent(patientId)}/exercises`
     : "/exercises";
@@ -181,9 +186,7 @@ function CalibrationPage() {
       }
 
       setMessage("Exercise poses saved successfully.");
-      navigate(
-        patientId ? `/patient/${encodeURIComponent(patientId)}` : "/",
-      );
+      navigate(saveDestination, { replace: true });
     } catch (error) {
       setMessage(error.message);
     }

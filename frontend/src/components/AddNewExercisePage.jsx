@@ -200,6 +200,9 @@ function AddNewExercisePage() {
 
   const navigateToCalibration = (overwrite = false) => {
     const trimmedName = exerciseName.trim();
+    const patientDetailsPath = patientId
+      ? `/patient/${encodeURIComponent(patientId)}`
+      : "/";
     navigate("/calibration", {
       state: {
         exerciseConfig: {
@@ -208,6 +211,7 @@ function AddNewExercisePage() {
           startPoseName: `${trimmedName}_startPose`,
           recordStartPose,
           patientId: patientId || null,
+          returnPath: patientDetailsPath,
         },
       },
     });

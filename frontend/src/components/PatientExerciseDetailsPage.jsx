@@ -8,6 +8,7 @@ import styles from "../styles/PatientExerciseDetailsPage.module.css";
 
 const apiUrl = (path) => `http://localhost:${BACKEND_PORT}${path}`;
 
+// Format backend values for clear clinician-facing display.
 function formatDate(date) {
   if (!date) return "Not provided";
   const parts = date.split("-");
@@ -33,9 +34,7 @@ function formatKey(key) {
 }
 
 function exerciseDisplayName(exercise) {
-  // The API normally returns an exercise name. The fallbacks keep pose records
-  // from leaking their implementation suffix into the overview if legacy data
-  // is encountered.
+  // Hide internal pose suffixes if legacy exercise data is encountered.
   const name = exercise.exercise_name || exercise.name || "Unnamed Exercise";
   return name.replace(/(?:[_\s-](?:start|target)[_\s-]?pose)$/i, "");
 }
@@ -49,6 +48,7 @@ function PatientExerciseDetailsPage() {
   const [deletingExercise, setDeletingExercise] = useState("");
   const encodedPatientId = encodeURIComponent(patientId || "");
 
+  // Keep the backend's active patient aligned with the displayed profile.
   const selectPatient = useCallback(async () => {
     const response = await fetch(
       apiUrl(`/patients/${encodedPatientId}/select`),
@@ -57,6 +57,7 @@ function PatientExerciseDetailsPage() {
     if (!response.ok) throw new Error("Unable to select this patient.");
   }, [encodedPatientId]);
 
+  // Load the patient details and exercise mappings for this route.
   const loadPatient = useCallback(async (signal) => {
     if (!patientId) return;
 
@@ -101,6 +102,7 @@ function PatientExerciseDetailsPage() {
     }
   };
 
+  // Delete the selected exercise and immediately update the displayed list.
   const handleDelete = async (exercise) => {
     const exerciseName = exercise.name;
     if (
@@ -173,6 +175,7 @@ function PatientExerciseDetailsPage() {
 
         {patient && (
           <>
+            {/* Show the patient's read-only profile information. */}
             <section className={styles.patientSection}>
               <div className={styles.photoContainer}>
                 <img
@@ -213,6 +216,7 @@ function PatientExerciseDetailsPage() {
               </div>
             </section>
 
+            {/* Show the exercises currently assigned to this patient. */}
             <section className={styles.exerciseSection}>
               <div className={styles.exerciseHeader}>
                 <h2 className={styles.exerciseTitle}>Exercise Mapping</h2>
