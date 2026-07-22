@@ -2,12 +2,11 @@ import { BACKEND_PORT } from '../../constants.jsx';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '../Header.jsx';
-import AddPatientModal from './AddPatientModal/AddPatientModal.jsx';
-import EditPatientModal from './EditPatientModal/EditPatientModal.jsx';
-import DeletePatientModal from './DeletePatientModal/DeletePatientModal.jsx';
-import MoreActionsMenu from './MoreActionsMenu/MoreActionsMenu.jsx';
+import AddPatientModal from './PatientModals/AddPatientModal.jsx';
+import EditPatientModal from './PatientModals/EditPatientModal.jsx';
+import DeletePatientModal from './PatientModals/DeletePatientModal.jsx';
+import MoreActionsMenu from './MoreActionsMenu.jsx';
 import styles from '../../styles/DashboardPage.module.css';
-import mockPatients from '../../mockData/mockPatients.json';
 
 // icons
 import listViewIcn from '../../assets/list-view.png';
@@ -57,7 +56,6 @@ function DashboardPage() {
         );
       } catch (err) {
         console.error('Failed to load patient list:', err);
-        setPatients(mockPatients.patients);
       }
     };
     loadPatients();

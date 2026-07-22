@@ -1,5 +1,5 @@
-import styles from './AddPatientModal.module.css';
-import usePatientForm from '../usePatientForm.js';
+import styles from '../../../styles/AddPatientModal.module.css';
+import usePatientForm from './usePatientForm.js';
 
 function AddPatientModal({ onClose, onAdd }) {
   const {

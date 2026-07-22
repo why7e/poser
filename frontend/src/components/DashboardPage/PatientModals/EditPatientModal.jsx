@@ -1,7 +1,7 @@
 import { useState } from 'react';
 // reuse same styling
-import styles from '../AddPatientModal/AddPatientModal.module.css';
-import usePatientForm from '../usePatientForm.js';
+import styles from '../../../styles/AddPatientModal.module.css';
+import usePatientForm from './usePatientForm.js';
 
 function EditPatientModal({ patient, onClose, onEdit }) {
   const {

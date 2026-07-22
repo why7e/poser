@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import warningIcn from '../../../assets/warning-icon.png';
-import styles from './DeletePatientModal.module.css';
+import styles from '../../../styles/DeletePatientModal.module.css';
 
 function DeletePatientModal({ patient, onClose, onDelete }) {
   const [isDeleting, setIsDeleting] = useState(false);

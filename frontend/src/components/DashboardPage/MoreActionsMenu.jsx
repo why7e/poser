@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
-import styles from './MoreActionsMenu.module.css';
-import moreActionsIcn from '../../../assets/more-actions-icon.png';
-import launchIcn from '../../../assets/launch-icon.png';
-import deleteIcn from '../../../assets/delete-icon.png';
-import editDetailsIcn from '../../../assets/edit-details-icon.png';
+import styles from '../../styles/MoreActionsMenu.module.css';
+import moreActionsIcn from '../../assets/more-actions-icon.png';
+import launchIcn from '../../assets/launch-icon.png';
+import deleteIcn from '../../assets/delete-icon.png';
+import editDetailsIcn from '../../assets/edit-details-icon.png';
 
 const MENU_WIDTH_ESTIMATE = 210;
 
