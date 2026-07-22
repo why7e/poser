@@ -30,24 +30,22 @@ from .renderer import SkeletonRenderer
 
 
 class PatientCreate(BaseModel):
+    mrn: str
     first_name: str
     last_name: str
     gender: str
     date_of_birth: str
     rehabilitation_type: str
-    height_cm: float
-    weight_kg: float
     photo: str | None = None
 
 
 class PatientUpdate(BaseModel):
+    mrn: str | None = None
     first_name: str | None = None
     last_name: str | None = None
     gender: str | None = None
     date_of_birth: str | None = None
     rehabilitation_type: str | None = None
-    height_cm: float | None = None
-    weight_kg: float | None = None
     photo: str | None = None
 
 
@@ -130,14 +128,13 @@ def _exercise_settings(exercise: Exercise) -> dict[str, Any]:
 def _patient_settings(patient: Patient) -> dict[str, Any]:
     return {
         "patient_id": patient.patient_id,
+        "mrn": patient.mrn,
         "first_name": patient.first_name,
         "last_name": patient.last_name,
         "full_name": patient.full_name,
         "gender": patient.gender,
         "date_of_birth": patient.date_of_birth,
         "rehabilitation_type": patient.rehabilitation_type,
-        "height_cm": patient.height_cm,
-        "weight_kg": patient.weight_kg,
         "photo": patient.photo,
         "exercises": [
             _exercise_settings(exercise) for exercise in patient.exercises.values()

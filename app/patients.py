@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import copy
 import json
-import math
 import os
 import re
 import tempfile
@@ -18,7 +17,7 @@ from .config import PATIENT_LIBRARY_PATH
 from .exercise import Exercise, ExercisePose, PoseType
 from .landmarks import PoseLandmark, PoseResult
 
-PATIENT_LIBRARY_VERSION = 1
+PATIENT_LIBRARY_VERSION = 2
 _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -68,19 +67,6 @@ def _normalise_optional_text(value: object, field_name: str) -> str | None:
     return value.strip() or None
 
 
-def _positive_float(value: object, field_name: str) -> float:
-    """Return a finite number greater than zero."""
-    if isinstance(value, bool):
-        raise ValueError(f"{field_name} must be greater than zero.")
-    try:
-        number = float(value)
-    except (TypeError, ValueError) as exc:
-        raise ValueError(f"{field_name} must be a number greater than zero.") from exc
-    if not math.isfinite(number) or number <= 0:
-        raise ValueError(f"{field_name} must be greater than zero.")
-    return number
-
-
 def _normalise_date_of_birth(value: object) -> str:
     """Validate the required ISO YYYY-MM-DD date of birth."""
     value = _normalise_required_text(value, "Date of birth")
@@ -100,13 +86,12 @@ class Patient:
     """A patient and the exercises owned by that patient."""
 
     patient_id: str
+    mrn: str
     first_name: str
     last_name: str
     gender: str
     date_of_birth: str
     rehabilitation_type: str
-    height_cm: float
-    weight_kg: float
     photo: str | None = None
     exercises: dict[str, Exercise] = field(default_factory=dict)
 
@@ -126,6 +111,7 @@ class Patient:
     def validate(self, *, require_target_poses: bool = False) -> None:
         """Normalise and validate the patient and nested exercises."""
         self.patient_id = _normalise_required_text(self.patient_id, "Patient ID")
+        self.mrn = _normalise_required_text(self.mrn, "Medical record number")
         self.first_name = _normalise_required_text(self.first_name, "First name")
         self.last_name = _normalise_required_text(self.last_name, "Last name")
         self.gender = _normalise_required_text(self.gender, "Gender")
@@ -133,8 +119,6 @@ class Patient:
         self.rehabilitation_type = _normalise_required_text(
             self.rehabilitation_type, "Rehabilitation type"
         )
-        self.height_cm = _positive_float(self.height_cm, "Height")
-        self.weight_kg = _positive_float(self.weight_kg, "Weight")
         self.photo = _normalise_optional_text(self.photo, "Photo")
 
         exercises: dict[str, Exercise] = {}
@@ -297,13 +281,12 @@ class Patient:
         self.validate()
         return {
             "patient_id": self.patient_id,
+            "mrn": self.mrn,
             "first_name": self.first_name,
             "last_name": self.last_name,
             "gender": self.gender,
             "date_of_birth": self.date_of_birth,
             "rehabilitation_type": self.rehabilitation_type,
-            "height_cm": self.height_cm,
-            "weight_kg": self.weight_kg,
             "photo": self.photo,
             "exercises": [exercise.to_dict() for exercise in self.exercises.values()],
         }
@@ -328,26 +311,24 @@ class Patient:
 
         required = (
             "patient_id",
+            "mrn",
             "first_name",
             "last_name",
             "gender",
             "date_of_birth",
             "rehabilitation_type",
-            "height_cm",
-            "weight_kg",
         )
         missing = next((field for field in required if field not in data), None)
         if missing is not None:
             raise ValueError(f"Patient record is missing field {missing!r}.")
         return cls(
             patient_id=data["patient_id"],  # type: ignore[arg-type]
+            mrn=data["mrn"],  # type: ignore[arg-type]
             first_name=data["first_name"],  # type: ignore[arg-type]
             last_name=data["last_name"],  # type: ignore[arg-type]
             gender=data["gender"],  # type: ignore[arg-type]
             date_of_birth=data["date_of_birth"],  # type: ignore[arg-type]
             rehabilitation_type=data["rehabilitation_type"],  # type: ignore[arg-type]
-            height_cm=data["height_cm"],  # type: ignore[arg-type]
-            weight_kg=data["weight_kg"],  # type: ignore[arg-type]
             photo=data.get("photo"),  # type: ignore[arg-type]
             exercises=exercises,
         )
@@ -377,25 +358,23 @@ class PatientLibrary:
     def create_patient(
         self,
         *,
+        mrn: str,
         first_name: str,
         last_name: str,
         gender: str,
         date_of_birth: str,
         rehabilitation_type: str,
-        height_cm: float,
-        weight_kg: float,
         photo: str | None = None,
         patient_id: str | None = None,
     ) -> Patient:
         patient = Patient(
             patient_id=patient_id or str(uuid.uuid4()),
+            mrn=mrn,
             first_name=first_name,
             last_name=last_name,
             gender=gender,
             date_of_birth=date_of_birth,
             rehabilitation_type=rehabilitation_type,
-            height_cm=height_cm,
-            weight_kg=weight_kg,
             photo=photo,
         )
         if patient.patient_id in self._patients:
@@ -434,13 +413,12 @@ class PatientLibrary:
         """Apply a validated partial edit without changing patient identity."""
         patient = self.get_patient(patient_id)
         editable = {
+            "mrn",
             "first_name",
             "last_name",
             "gender",
             "date_of_birth",
             "rehabilitation_type",
-            "height_cm",
-            "weight_kg",
             "photo",
         }
         unknown = set(changes) - editable
