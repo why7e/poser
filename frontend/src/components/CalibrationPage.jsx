@@ -23,7 +23,11 @@ function CalibrationPage() {
     targetPoseName = "",
     startPoseName = "",
     recordStartPose = false,
+    patientId = null,
   } = exerciseConfig || {};
+  const exerciseApiPath = patientId
+    ? `/patients/${encodeURIComponent(patientId)}/exercises`
+    : "/exercises";
 
   const [recording, setRecording] = useState(false);
   const [message, setMessage] = useState("")
@@ -61,9 +65,14 @@ function CalibrationPage() {
 
   useEffect(() => {
     if (!exerciseConfig || !exerciseName.trim()) {
-      navigate("/addExercise", { replace: true });
+      navigate(
+        patientId
+          ? `/patient/${encodeURIComponent(patientId)}/exercises/new`
+          : "/addExercise",
+        { replace: true },
+      );
     }
-  }, [exerciseConfig, exerciseName, navigate]);
+  }, [exerciseConfig, exerciseName, navigate, patientId]);
 
   const startCountdown = (seconds) => {
     return new Promise((resolve) => {
@@ -117,7 +126,7 @@ function CalibrationPage() {
 
       // Update this part once backend is done
       const response = await fetch(
-        `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(
+        `http://localhost:${BACKEND_PORT}${exerciseApiPath}/${encodeURIComponent(
           trimmedExerciseName,
         )}/poses/${currentPoseType}`,
         {
@@ -159,7 +168,7 @@ function CalibrationPage() {
     try {
       setMessage("Saving exercise poses...");
       const response = await fetch(
-        `http://localhost:${BACKEND_PORT}/exercises/save`,
+        `http://localhost:${BACKEND_PORT}${exerciseApiPath}/save`,
         {
           method: "POST",
         },
@@ -197,6 +206,8 @@ function CalibrationPage() {
             calibrationComplete: true,
           },
         });
+      } else if (patientId) {
+        navigate(`/patient/${encodeURIComponent(patientId)}`);
       } else {
         navigate("/");
       }

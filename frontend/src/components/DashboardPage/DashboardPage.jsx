@@ -99,7 +99,7 @@ function DashboardPage() {
     }
   };
 
-  // Edit Patient 
+  // Edit Patient
   const handleEditPatient = async (patientId, updatedPatient) => {
     try {
       const res = await fetch(
@@ -115,7 +115,7 @@ function DashboardPage() {
       const data = await res.json();
 
       setPatients((prev) =>
-        prev.map((p) => 
+        prev.map((p) =>
           p.patientId === patientId
             ? {
                 firstName: data.first_name,
@@ -127,11 +127,10 @@ function DashboardPage() {
                 patientId: data.patient_id,
                 photoUrl: data.photo || null,
               }
-            : p, 
+            : p,
         ),
       );
 
-      // on submission close edit patient modal
       setIsEditModalOpen(false);
       setSelectedPatient(null);
     } catch (err) {
@@ -366,7 +365,7 @@ function DashboardPage() {
           onAdd={handleAddPatient}
         />
       )}
-      
+
       {/* Edit Patient Details Modal */}
       {isEditModalOpen && selectedPatient && (
         <EditPatientModal
@@ -378,7 +377,7 @@ function DashboardPage() {
           onEdit={handleEditPatient}
         />
       )}
-
+      
       {/* Delete Patient Modal */}
       {isDeleteModalOpen && selectedPatient && (
         <DeletePatientModal

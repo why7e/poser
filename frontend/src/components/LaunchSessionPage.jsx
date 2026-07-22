@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { BACKEND_PORT } from "../constants.jsx";
 
 import styles from "../styles/LaunchSessionPage.module.css";
@@ -13,6 +13,8 @@ import exitFullScreenIcon from "../assets/exit-full-screen-icon.png";
 
 function LaunchSessionPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const patientId = searchParams.get("patient");
 
   const [started, setStarted] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -51,7 +53,16 @@ function LaunchSessionPage() {
   // Retrieve the previously saved exercises from backend on page load
   useEffect(() => {
     const loadExercises = async () => {
+      setLoadingExercises(true);
+      setExerciseError("");
       try {
+        if (patientId) {
+          const selectResponse = await fetch(
+            `http://localhost:${BACKEND_PORT}/patients/${encodeURIComponent(patientId)}/select`,
+            { method: "POST" },
+          );
+          if (!selectResponse.ok) throw new Error("Failed to select patient");
+        }
         const res = await fetch(`http://localhost:${BACKEND_PORT}/exercises`);
         if (!res.ok) throw new Error("Failed to load exercises");
         const data = await res.json();
@@ -66,10 +77,13 @@ function LaunchSessionPage() {
         );
       } catch (err) {
         console.error("Failed to load exercise list:", err);
+        setExerciseError(err.message || "Failed to load exercises");
+      } finally {
+        setLoadingExercises(false);
       }
     };
     loadExercises();
-  }, []);
+  }, [patientId]);
 
   const toggleExercise = (name) => {
     const previousExercises = exercises;
@@ -99,6 +113,12 @@ function LaunchSessionPage() {
         `http://localhost:${BACKEND_PORT}/session/${next ? "start" : "end"}`,
         {
           method: "POST",
+          ...(next && patientId
+            ? {
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ patient_id: patientId }),
+              }
+            : {}),
         },
       );
     } catch (err) {
@@ -141,8 +161,14 @@ function LaunchSessionPage() {
                   <h2 className={styles.sideBarHeading}>Active Exercises</h2>
 
                   <div className={styles.exerciseCards}>
+                    {loadingExercises && (
+                      <p className={styles.emptyState}>Loading exercises…</p>
+                    )}
+                    {!loadingExercises && exerciseError && (
+                      <p className={styles.emptyState}>{exerciseError}</p>
+                    )}
                     {/* If no exercises calibrated direct user to calibration page */}
-                    {exercises.length === 0 && (
+                    {!loadingExercises && !exerciseError && exercises.length === 0 && (
                       <p className={styles.emptyState}>
                         No saved exercises yet. Click &thinsp;
                         <span
@@ -205,7 +231,16 @@ function LaunchSessionPage() {
                   {started ? "End Session" : "Start Session"}
                 </button>
               </div>
-              <button className={styles.backBtn} onClick={() => navigate("/")}>
+              <button
+                className={styles.backBtn}
+                onClick={() =>
+                  navigate(
+                    patientId
+                      ? `/patient/${encodeURIComponent(patientId)}`
+                      : "/",
+                  )
+                }
+              >
                 <img src={backIcon} alt="go back" />
               </button>
             </>

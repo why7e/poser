@@ -30,3 +30,7 @@ Frontend on webpage:
 cd frontend
 npm run dev
 http://localhost:5173
+
+## Patient data and API
+
+Patient records and exercises are now stored in `data/patients.json` (schema V2). `poses.json` and exercise-only files are not modified or migrated since they do not contain stable patient identities.

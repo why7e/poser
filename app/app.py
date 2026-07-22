@@ -15,22 +15,43 @@ from collections import deque
 import cv2
 
 from .config import AppConfig, APP_NAME
+from .exercise import Exercise
 from .pipeline import PosePipeline
 from .pose_matcher import PoseMatcher
 from .pose_sequencer import PoseSequencer
 from .renderer import SkeletonRenderer
 from .input_controller import InputController
+from .patients import IncompatiblePatientLibraryError, Patient, PatientLibrary
+
+
+class _PatientExercises:
+    def __init__(self, patient: Patient) -> None:
+        self._patient = patient
+
+    @property
+    def exercises(self) -> tuple[Exercise, ...]:
+        return tuple(self._patient.exercises.values())
 
 
 def run(config: AppConfig | None = None) -> None:
     config = config or AppConfig()
     pipeline = PosePipeline(config)
-    matcher = PoseMatcher(config.matcher)
-     # Load saved poses if any exist
+    patient_library = PatientLibrary()
+
     try:
-        matcher.load()
+        patient_library.load()
     except FileNotFoundError:
-        print(f"[{APP_NAME}] No pose library found, starting fresh.")
+        print(f"[{APP_NAME}] No patient library found, starting fresh.")
+    except (IncompatiblePatientLibraryError, ValueError) as error:
+        print(f"[{APP_NAME}] Patient library could not be loaded: {error}")
+
+    matcher = None
+    if patient_library.patients:
+        # This windowed preview has no patient picker; the FastAPI application
+        # is the primary entry point and supports explicit patient selection.
+        matcher = PoseMatcher(
+            _PatientExercises(patient_library.patients[0]), config.matcher
+        )
     renderer = SkeletonRenderer(config.render)
     controller = InputController(config.input)
     sequencer = PoseSequencer(config.sequencer)
@@ -50,7 +71,7 @@ def run(config: AppConfig | None = None) -> None:
             fps = len(frame_times) / sum(frame_times) if frame_times else 0.0
 
             # Rank poses, run the sequencer, then hold/tap the resulting keys
-            ranked = matcher.rank(result)
+            ranked = matcher.rank(result) if matcher is not None else []
             decision = sequencer.update(ranked)
             controller.update(decision.hold)
             if decision.tap is not None:

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import styles from "../styles/AddNewExercisePage.module.css";
 import Header from "./Header.jsx";
 import { toPynputKey } from "../utils/pynputKey.js";
@@ -26,6 +26,10 @@ function GroupCheckbox({ checked, indeterminate, onChange }) {
 
 function AddNewExercisePage() {
   const navigate = useNavigate();
+  const { patientId } = useParams();
+  const patientExercisePath = patientId
+    ? `/patients/${encodeURIComponent(patientId)}/exercises`
+    : "/exercises";
   const [exerciseName, setExerciseName] = useState("");
 
   const [detectingKey, setDetectingKey] = useState(false);
@@ -49,7 +53,7 @@ function AddNewExercisePage() {
   const createExercise = async (overwrite = false) => {
     const trimmedName = exerciseName.trim();
 
-    const response = await fetch(`http://localhost:${BACKEND_PORT}/exercises`, {
+    const response = await fetch(`http://localhost:${BACKEND_PORT}${patientExercisePath}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -130,9 +134,9 @@ function AddNewExercisePage() {
       setRedStatus(false);
 
       const response = await fetch(
-        `http://localhost:${BACKEND_PORT}/exercises/exists?name=${encodeURIComponent(
-          trimmedName,
-        )}`,
+        patientId
+          ? `http://localhost:${BACKEND_PORT}${patientExercisePath}`
+          : `http://localhost:${BACKEND_PORT}/exercises/exists?name=${encodeURIComponent(trimmedName)}`,
       );
 
       const data = await response.json();
@@ -143,7 +147,13 @@ function AddNewExercisePage() {
         );
       }
 
-      if (data.exists) {
+      const exerciseExists = patientId
+        ? (data.exercises || []).some(
+            (exercise) => exercise.name.trim() === trimmedName,
+          )
+        : data.exists;
+
+      if (exerciseExists) {
         setShowOverwriteModal(true);
         setMessage("An exercise with this name already exists.");
         setRedStatus(true);
@@ -195,6 +205,7 @@ function AddNewExercisePage() {
           targetPoseName: `${trimmedName}_targetPose`,
           startPoseName: `${trimmedName}_startPose`,
           recordStartPose,
+          patientId: patientId || null,
         },
       },
     });
