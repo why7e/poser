@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import styles from "../styles/CalibrationPage.module.css";
 import Header from "./Header.jsx";
@@ -33,6 +33,13 @@ function CalibrationPage() {
   const exerciseApiPath = patientId
     ? `/patients/${encodeURIComponent(patientId)}/exercises`
     : "/exercises";
+  const trimmedExerciseName = exerciseName.trim();
+  const draftUrl = `http://localhost:${BACKEND_PORT}${exerciseApiPath}/${encodeURIComponent(
+    trimmedExerciseName,
+  )}/draft`;
+  const exerciseSavedRef = useRef(false);
+  const discardRequestedRef = useRef(false);
+  const discardTimerRef = useRef(null);
 
   const [recording, setRecording] = useState(false);
   const [message, setMessage] = useState("")
@@ -76,6 +83,48 @@ function CalibrationPage() {
     }
   }, [exerciseConfig, exerciseName, navigate, patientId]);
 
+  const discardDraft = useCallback(() => {
+    if (
+      !exerciseConfig ||
+      !trimmedExerciseName ||
+      exerciseSavedRef.current ||
+      discardRequestedRef.current
+    ) {
+      return Promise.resolve();
+    }
+
+    discardRequestedRef.current = true;
+    return fetch(draftUrl, {
+      method: "DELETE",
+      keepalive: true,
+    }).catch((error) => {
+      // A closed desktop window also terminates the backend process, so there
+      // is no persistent draft to recover if this best-effort request fails.
+      console.error("Failed to discard exercise draft:", error);
+    });
+  }, [draftUrl, exerciseConfig, trimmedExerciseName]);
+
+  useEffect(() => {
+    if (discardTimerRef.current !== null) {
+      window.clearTimeout(discardTimerRef.current);
+      discardTimerRef.current = null;
+    }
+
+    const handlePageHide = () => {
+      void discardDraft();
+    };
+    window.addEventListener("pagehide", handlePageHide);
+
+    return () => {
+      window.removeEventListener("pagehide", handlePageHide);
+      // Delay cleanup by one tick so React Strict Mode's development-only
+      // effect remount can cancel it. A real route exit leaves the timer live.
+      discardTimerRef.current = window.setTimeout(() => {
+        void discardDraft();
+      }, 0);
+    };
+  }, [discardDraft]);
+
   const startCountdown = (seconds) => {
     return new Promise((resolve) => {
       let timeLeft = seconds;
@@ -100,7 +149,6 @@ function CalibrationPage() {
       setMessage("Exercise configuration is missing.");
       return;
     }
-    const trimmedExerciseName = exerciseName.trim();
     if (!trimmedExerciseName.trim()) {
       setMessage("Exercise name is missing.");
       return;
@@ -161,6 +209,10 @@ function CalibrationPage() {
         `http://localhost:${BACKEND_PORT}${exerciseApiPath}/save`,
         {
           method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ name: trimmedExerciseName }),
         },
       );
       const data = await response.json();
@@ -169,6 +221,7 @@ function CalibrationPage() {
       }
 
       setMessage("Exercise poses saved successfully.");
+      exerciseSavedRef.current = true;
       navigate(saveDestination, { replace: true });
     } catch (error) {
       setMessage(error.message);
