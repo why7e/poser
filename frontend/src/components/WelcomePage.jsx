@@ -13,6 +13,11 @@ function WelcomePage() {
           Transform Rehabilitation Through Gaming
         </p>
         <div className={styles.heroButtons}>
+          {/* central dashboard to manage all patients */}
+          <Link to="/dashboard" className={styles.primaryBtn}>
+            Go to Dashboard
+          </Link>
+          
           <Link to="/addExercise" className={styles.primaryBtn}>
             Add New Exercise →
           </Link>
@@ -20,6 +25,7 @@ function WelcomePage() {
           <Link to="/session" className={styles.secondaryBtn}>
             Launch Session
           </Link>
+          {/* walkthrough guide */}
         </div>
         <img
           className={styles.heroImg}

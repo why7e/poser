@@ -1,0 +1,237 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal {
+  background: #fff;
+  border-radius: 12px;
+  width: 520px;
+  max-width: 90vw;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.modalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.5rem 1.5rem 1rem 1.5rem;
+  border-bottom: 1px solid #e5e9ef;
+  background-color: #F0F4F5;
+  margin: 0;
+}
+
+.modalTitle {
+  font-size: 1.4rem;
+  margin: 0;
+  color: #444444;
+}
+
+.closeBtn {
+  background: #e5e9ef;
+  color: white;
+  border: none;
+  font-size: 1.5rem;
+  line-height: 1.5rem;
+  cursor: pointer;
+  color: #6e6e6e;
+  padding: 0rem 0.3rem;
+  border-radius: 5px;
+}
+
+.closeBtn:hover {
+  background-color: #d64545;
+  color: white;
+}
+
+.modalBody {
+  padding: 1rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  background-color: #F0F4F5;
+}
+
+.row {
+  display: flex;
+  gap: 1rem;
+}
+
+.field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.fieldLabel {
+  font-size: 0.85rem;
+  color: #444444;
+}
+
+.fieldInput,
+.fieldSelect {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid #CDCBCB;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  background-color: #F3F0F0;
+  /* box-shadow: 0px 2px 4px rgba(0, 0, 0, 0.2); */
+}
+
+.fieldInput:focus,
+.fieldSelect:focus {
+  outline: none;
+  border-color: #9cb3c7;
+  background-color: white;
+}
+
+/* upload patient profile picture row */
+.photoField {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.photoRow {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.photoPreview,
+.photoPlaceholder {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  /* no border-radius = square */
+}
+
+.photoPreview {
+  object-fit: cover;
+  border: 1px solid #CDCBCB;
+}
+
+.photoPlaceholder {
+  background: #e5e9ef;
+  color: #9a9a9a;
+  font-size: 0.7rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.photoUploadActions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.photoInput {
+  /* visually hidden but accessible, label acts as the visible button */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+.photoUploadBtn {
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  background: #9cb3c7;
+  color: #fff;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.photoUploadBtn:hover {
+  background: #5667A8;
+}
+
+.photoRemoveBtn {
+  background: none;
+  border: none;
+  color: black;
+  font-size: 0.85rem;
+  cursor: pointer;
+  padding: 0;
+}
+
+.photoRemoveBtn:hover {
+  color: #d64545;
+}
+
+.modalFooter {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 1rem;
+  border-top: 1px solid #e5e9ef;
+}
+
+.cancelBtn,
+.addBtn {
+  padding: 0.6rem 1.25rem;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.cancelBtn {
+  background: #f2f4f7;
+  border-color: #9cb3c7;
+  color: #9cb3c7;
+}
+
+.cancelBtn:hover {
+  background: #d64545;
+  color: white;
+  border: 1px solid white;
+}
+
+.addBtn {
+  background: #9cb3c7;
+  color: #ffffff;
+  border: 1px solid white;
+}
+
+.addBtn:hover {
+  color: #ffffff;
+  background: #5667A8;
+  border: 1px solid #ffffff;
+}
+
+.addBtn:disabled,
+.cancelBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.errorText {
+  font-size: 0.78rem;
+  color: #d64545;
+}
+
+.inputError {
+  border-color: #d64545;
+  background-color: #fdf0f0;
+}
+
+.submitError {
+  background-color: #fdecea;
+  border: 1px solid #f5c2c0;
+  color: #d64545;
+  border-radius: 6px;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+}
