@@ -29,6 +29,35 @@ from .pose_sequencer import PoseSequencer
 from .renderer import SkeletonRenderer
 
 
+# Create FastAPI app to communicate with the frontend
+app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+config = AppConfig()
+patient_library = PatientLibrary()
+persistence_error: str | None = None
+
+try:
+    patient_library.load()
+except FileNotFoundError:
+    print("No existing patient library found. Starting with an empty library.")
+except (IncompatiblePatientLibraryError, ValueError) as error:
+    # Leave an incompatible file untouched and prevent mutation endpoints from
+    # overwriting it.
+    persistence_error = str(error)
+    print(f"Failed to load patient library: {error}")
+
+pipeline = PosePipeline(config)
+renderer = SkeletonRenderer(config.render)
+controller = InputController(config.input)
+sequencer = PoseSequencer(config.sequencer)
+
+
 class PatientCreate(BaseModel):
     mrn: str
     first_name: str
@@ -105,11 +134,23 @@ def _model_data(model: BaseModel, *, exclude_unset: bool = False) -> dict[str, A
 
 
 def _exercise_settings(exercise: Exercise) -> dict[str, Any]:
+    """Fields the settings page needs (no skeleton landmarks)."""
+    defaults = config.matcher
+    tolerance = (
+        exercise.tolerance_deg
+        if exercise.tolerance_deg is not None
+        else defaults.tolerance_deg
+    )
+    ratio = (
+        exercise.min_match_ratio
+        if exercise.min_match_ratio is not None
+        else defaults.min_match_ratio
+    )
     return {
         "name": exercise.name,
         "keystroke": exercise.keystroke,
-        "tolerance_deg": exercise.tolerance_deg,
-        "min_match_ratio": exercise.min_match_ratio,
+        "tolerance_deg": tolerance,
+        "min_match_ratio": ratio,
         "enabled": exercise.enabled,
         "selected_landmarks": (
             list(exercise.selected_landmarks)
@@ -142,33 +183,6 @@ def _patient_settings(patient: Patient) -> dict[str, Any]:
     }
 
 
-app = FastAPI()
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-config = AppConfig()
-patient_library = PatientLibrary()
-persistence_error: str | None = None
-
-try:
-    patient_library.load()
-except FileNotFoundError:
-    print("No existing patient library found. Starting with an empty library.")
-except (IncompatiblePatientLibraryError, ValueError) as error:
-    # Leave an incompatible file untouched and prevent mutation endpoints from
-    # overwriting it.
-    persistence_error = str(error)
-    print(f"Failed to load patient library: {error}")
-
-pipeline = PosePipeline(config)
-renderer = SkeletonRenderer(config.render)
-controller = InputController(config.input)
-sequencer = PoseSequencer(config.sequencer)
-
 selected_patient_id: str | None = None
 matcher: PoseMatcher | None = None
 if patient_library.patient_ids:
@@ -178,12 +192,23 @@ if patient_library.patient_ids:
         config.matcher,
     )
 
+# Smooth FPS over a short window of recent frame intervals.
 frame_times: deque[float] = deque(maxlen=30)
 last_time = time.monotonic()
+
+# A lock ensures only one thread reads a frame at a time ie. avoid simultaneous requests that could corrupt the frame data.
 frame_lock = threading.Lock()
+
+# Variable to store the most recent JPEG-encoded video frame
 latest_frame: bytes | None = None
+
+# Variable to store the most recent pose detection result, used by /match
 latest_result: Any = None
+
+# Track the session state
 session_active = False
+
+# Temporarily stores captured pose images in memory until they are saved.
 pending_pose_images: dict[str, bytes] = {}
 
 POSE_IMAGE_DIR = ROOT_DIR / "data" / "target_pose_images"
@@ -192,11 +217,11 @@ ASSETS_DIR = DIST_DIR / "assets"
 INDEX_FILE = DIST_DIR / "index.html"
 
 
-def safe_filename(name: str) -> str:
+def _safe_filename(name: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_-]", "_", name)
 
 
-def ensure_writable() -> None:
+def _ensure_writable() -> None:
     if persistence_error is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -207,21 +232,21 @@ def ensure_writable() -> None:
         )
 
 
-def patient_or_404(patient_id: str) -> Patient:
+def _patient_or_404(patient_id: str) -> Patient:
     try:
         return patient_library.get_patient(patient_id)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-def exercise_or_404(patient_id: str, exercise_name: str) -> Exercise:
+def _exercise_or_404(patient_id: str, exercise_name: str) -> Exercise:
     try:
         return patient_library.get_exercise(patient_id, exercise_name)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-def active_patient_or_409() -> Patient:
+def _active_patient_or_409() -> Patient:
     if selected_patient_id is None:
         raise HTTPException(
             status_code=409,
@@ -229,10 +254,10 @@ def active_patient_or_409() -> Patient:
                 "No patient is selected."
             ),
         )
-    return patient_or_404(selected_patient_id)
+    return _patient_or_404(selected_patient_id)
 
 
-def select_active_patient(patient_id: str) -> Patient:
+def _select_active_patient(patient_id: str) -> Patient:
     global matcher, selected_patient_id
 
     patient = patient_library.get_patient(patient_id)
@@ -244,39 +269,48 @@ def select_active_patient(patient_id: str) -> Patient:
     return patient
 
 
-def persist() -> Path:
-    ensure_writable()
+def _persist() -> Path:
+    _ensure_writable()
     try:
         return patient_library.save()
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-def rename_pose_images(
+def _rename_exercise_pose_images(
     patient: Patient, exercise: Exercise, new_exercise_name: str
 ) -> None:
-    for suffix, pose in (
+    """Rename the .jpg on disk when the user renames an exercise on the settings page."""
+    poses = (
         ("startPose", exercise.start_pose),
         ("targetPose", exercise.target_pose),
-    ):
+    )
+
+    for suffix, pose in poses:
         if pose is None:
             continue
+
+
         old_pose_name = pose.pose_name
         new_pose_name = f"{patient.patient_id}_{new_exercise_name}_{suffix}"
-        old_file = POSE_IMAGE_DIR / f"{safe_filename(old_pose_name)}.jpg"
-        new_file = POSE_IMAGE_DIR / f"{safe_filename(new_pose_name)}.jpg"
+        old_file = POSE_IMAGE_DIR / f"{_safe_filename(old_pose_name)}.jpg"
+        new_file = POSE_IMAGE_DIR / f"{_safe_filename(new_pose_name)}.jpg"
+
         if old_file.exists() and old_file != new_file:
             if new_file.exists():
                 new_file.unlink()
             old_file.rename(new_file)
+
+        # Rename an image that has been captured but not saved yet.
         if old_pose_name in pending_pose_images:
             pending_pose_images[new_pose_name] = pending_pose_images.pop(old_pose_name)
+
         pose.pose_name = new_pose_name
         if pose.image is not None:
-            pose.image = f"target_pose_images/{safe_filename(new_pose_name)}.jpg"
+            pose.image = "target_pose_images/" f"{_safe_filename(new_pose_name)}.jpg"
 
-
-def create_exercise_for_patient(
+# Create an exercise
+def _create_exercise_for_patient(
     patient: Patient, data: ExerciseCreate
 ) -> Exercise:
     tolerance = (
@@ -303,7 +337,7 @@ def create_exercise_for_patient(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-def update_exercise_for_patient(
+def _update_exercise_for_patient(
     patient: Patient, name: str, body: ExerciseUpdate
 ) -> Exercise:
     fields = _fields_set(body)
@@ -315,7 +349,7 @@ def update_exercise_for_patient(
             raise ValueError("Exercise name is required.")
         if new_name != name:
             patient.rename_exercise(name, new_name)
-            rename_pose_images(patient, exercise, new_name)
+            _rename_exercise_pose_images(patient, exercise, new_name)
             current_name = new_name
         exercise = patient.edit_exercise(
             current_name,
@@ -332,16 +366,19 @@ def update_exercise_for_patient(
         if body.enabled is False:
             controller.release_all()
             sequencer.reset()
-        persist()
+        _persist()
         return exercise
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-def record_pose(
+# Add pose
+# Save the current detected pose as a new start or target pose.
+# FastAPI reads the frontend's JSON request body into the PoseRecord model.
+def _record_pose(
     patient: Patient, exercise_name: str, pose_type: str, data: PoseRecord
 ) -> dict[str, Any]:
-    exercise_or_404(patient.patient_id, exercise_name)
+    _exercise_or_404(patient.patient_id, exercise_name)
     if pose_type not in {"start", "target"}:
         raise HTTPException(
             status_code=400,
@@ -372,9 +409,10 @@ def record_pose(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    # Temporarily store the captured image until the user saves the exercises.
     if frame is not None:
         pending_pose_images[pose.pose_name] = frame
-        pose.image = f"target_pose_images/{safe_filename(pose.pose_name)}.jpg"
+        pose.image = f"target_pose_images/{_safe_filename(pose.pose_name)}.jpg"
     return {
         "message": "Pose recorded. Save exercises to persist the calibration.",
         "pose": pose.to_dict(),
@@ -382,7 +420,7 @@ def record_pose(
     }
 
 
-def remove_start_pose(patient: Patient, exercise_name: str) -> dict[str, Any]:
+def _remove_start_pose(patient: Patient, exercise_name: str) -> dict[str, Any]:
     try:
         exercise = patient.get_exercise(exercise_name)
         old_pose = exercise.start_pose
@@ -391,25 +429,27 @@ def remove_start_pose(patient: Patient, exercise_name: str) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     if old_pose is not None:
         pending_pose_images.pop(old_pose.pose_name, None)
-        image_file = POSE_IMAGE_DIR / f"{safe_filename(old_pose.pose_name)}.jpg"
+        image_file = POSE_IMAGE_DIR / f"{_safe_filename(old_pose.pose_name)}.jpg"
         image_file.unlink(missing_ok=True)
-    persist()
+    _persist()
     return {
         "message": "Start pose removed.",
         "exercise": _exercise_settings(exercise),
     }
 
 
-def save_pose_images() -> None:
+# Save all pending captured pose images to disk.
+def _save_pose_images() -> None:
     POSE_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
     for pose_name, frame_bytes in pending_pose_images.items():
-        image_file = POSE_IMAGE_DIR / f"{safe_filename(pose_name)}.jpg"
+        image_file = POSE_IMAGE_DIR / f"{_safe_filename(pose_name)}.jpg"
         with image_file.open("wb") as file:
             file.write(frame_bytes)
     pending_pose_images.clear()
 
 
-def capture_loop() -> None:
+### Background thread to continuously obtain and render frames ###
+def _capture_loop() -> None:
     global last_time, latest_frame, latest_result
 
     for frame, result in pipeline.stream():
@@ -435,24 +475,31 @@ def capture_loop() -> None:
                 latest_result = result
 
 
-capture_thread = threading.Thread(target=capture_loop, daemon=True)
+# Start the capture loop in a daemon thread so that it dies automatically when the main program exits.
+capture_thread = threading.Thread(target=_capture_loop, daemon=True)
 capture_thread.start()
 
 
-def generate_mjpeg():
+# Compresses OpenCV frames into MJPEG format to quickly stream live video feeds over HTTP without demanding complex processing
+def _generate_mjpeg():
     while True:
         with frame_lock:
             frame = latest_frame
         if frame is None:
-            time.sleep(0.01)
+            time.sleep(0.01)  # no frame yet, wait a bit
             continue
+
+        # MJPEG multipart format
         yield (
             b"--frame\r\n"
             b"Content-Type: image/jpeg\r\n\r\n"
             + frame
             + b"\r\n"
         )
-        time.sleep(0.033)
+        time.sleep(0.033)  # ~30fps cap
+
+
+### Endpoints to connect to frontend ###
 
 
 # Patient CRUD
@@ -467,42 +514,43 @@ async def list_patients() -> dict[str, Any]:
 
 @app.post("/patients", status_code=status.HTTP_201_CREATED)
 async def create_patient(data: PatientCreate) -> dict[str, Any]:
-    ensure_writable()
+    _ensure_writable()
     try:
         patient = patient_library.create_patient(**_model_data(data))
-        persist()
+        _persist()
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if selected_patient_id is None:
-        select_active_patient(patient.patient_id)
+        _select_active_patient(patient.patient_id)
     return _patient_settings(patient)
 
 
 @app.get("/patients/{patient_id}")
 async def get_patient(patient_id: str) -> dict[str, Any]:
-    return _patient_settings(patient_or_404(patient_id))
+    return _patient_settings(_patient_or_404(patient_id))
 
 
 @app.patch("/patients/{patient_id}")
 async def update_patient(patient_id: str, data: PatientUpdate) -> dict[str, Any]:
-    ensure_writable()
-    patient_or_404(patient_id)
+    _ensure_writable()
+    _patient_or_404(patient_id)
     try:
         patient = patient_library.edit_patient(
             patient_id, **_model_data(data, exclude_unset=True)
         )
-        persist()
+        _persist()
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return _patient_settings(patient)
 
 
+# Removes a patient and all its exercises. If the deleted patient is the selected one, it also resets the session and matcher.
 @app.delete("/patients/{patient_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_patient(patient_id: str) -> Response:
     global matcher, selected_patient_id, session_active
 
-    ensure_writable()
-    patient_or_404(patient_id)
+    _ensure_writable()
+    _patient_or_404(patient_id)
     if selected_patient_id == patient_id:
         session_active = False
         controller.release_all()
@@ -510,14 +558,14 @@ async def delete_patient(patient_id: str) -> Response:
         selected_patient_id = None
         matcher = None
     patient_library.remove_patient(patient_id)
-    persist()
+    _persist()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @app.post("/patients/{patient_id}/select")
 async def select_patient(patient_id: str) -> dict[str, Any]:
     try:
-        patient = select_active_patient(patient_id)
+        patient = _select_active_patient(patient_id)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return {
@@ -529,7 +577,7 @@ async def select_patient(patient_id: str) -> dict[str, Any]:
 # Patient-scoped exercise routes
 @app.get("/patients/{patient_id}/exercises")
 def list_patient_exercises(patient_id: str) -> dict[str, Any]:
-    patient = patient_or_404(patient_id)
+    patient = _patient_or_404(patient_id)
     return {
         "patient_id": patient.patient_id,
         "exercises": [
@@ -545,8 +593,8 @@ def list_patient_exercises(patient_id: str) -> dict[str, Any]:
 def create_patient_exercise(
     patient_id: str, data: ExerciseCreate
 ) -> dict[str, Any]:
-    ensure_writable()
-    exercise = create_exercise_for_patient(patient_or_404(patient_id), data)
+    _ensure_writable()
+    exercise = _create_exercise_for_patient(_patient_or_404(patient_id), data)
     return {
         "message": "Exercise created. Record its target pose before saving.",
         "exercise": _exercise_settings(exercise),
@@ -555,34 +603,34 @@ def create_patient_exercise(
 
 @app.get("/patients/{patient_id}/exercises/{exercise_name}")
 def get_patient_exercise(patient_id: str, exercise_name: str) -> dict[str, Any]:
-    return _exercise_settings(exercise_or_404(patient_id, exercise_name))
+    return _exercise_settings(_exercise_or_404(patient_id, exercise_name))
 
 
 @app.patch("/patients/{patient_id}/exercises/{exercise_name}")
 def update_patient_exercise(
     patient_id: str, exercise_name: str, data: ExerciseUpdate
 ) -> dict[str, Any]:
-    ensure_writable()
+    _ensure_writable()
     return _exercise_settings(
-        update_exercise_for_patient(
-            patient_or_404(patient_id), exercise_name, data
+        _update_exercise_for_patient(
+            _patient_or_404(patient_id), exercise_name, data
         )
     )
 
-
+# Removes an exercise from a patient. If the deleted exercise is the selected one, it also resets the session and matcher.
 @app.delete(
     "/patients/{patient_id}/exercises/{exercise_name}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def delete_patient_exercise(patient_id: str, exercise_name: str) -> Response:
-    ensure_writable()
-    patient = patient_or_404(patient_id)
-    exercise_or_404(patient_id, exercise_name)
+    _ensure_writable()
+    patient = _patient_or_404(patient_id)
+    _exercise_or_404(patient_id, exercise_name)
     if selected_patient_id == patient_id:
         controller.release_all()
         sequencer.reset()
     patient.remove_exercise(exercise_name)
-    persist()
+    _persist()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -593,23 +641,26 @@ def record_patient_exercise_pose(
     pose_type: str,
     data: PoseRecord,
 ) -> dict[str, Any]:
-    ensure_writable()
-    return record_pose(patient_or_404(patient_id), exercise_name, pose_type, data)
+    _ensure_writable()
+    return _record_pose(
+        _patient_or_404(patient_id), exercise_name, pose_type, data
+    )
 
 
+# Remove an optional start pose
 @app.delete("/patients/{patient_id}/exercises/{exercise_name}/poses/start")
 def remove_patient_exercise_start_pose(
     patient_id: str, exercise_name: str
 ) -> dict[str, Any]:
-    ensure_writable()
-    return remove_start_pose(patient_or_404(patient_id), exercise_name)
+    _ensure_writable()
+    return _remove_start_pose(_patient_or_404(patient_id), exercise_name)
 
 
 @app.post("/patients/{patient_id}/exercises/save")
 def save_patient_exercises(patient_id: str) -> dict[str, Any]:
-    patient = patient_or_404(patient_id)
-    path = persist()
-    save_pose_images()
+    patient = _patient_or_404(patient_id)
+    path = _persist()
+    _save_pose_images()
     return {
         "message": "Patient library saved",
         "path": str(path),
@@ -622,7 +673,7 @@ def save_patient_exercises(patient_id: str) -> dict[str, Any]:
 @app.post("/patient/select")
 def select_patient_body(data: PatientSelection) -> dict[str, Any]:
     try:
-        patient = select_active_patient(data.patient_id)
+        patient = _select_active_patient(data.patient_id)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return {
@@ -637,10 +688,13 @@ async def start_session(data: SessionStart | None = None) -> dict[str, Any]:
 
     if data is not None and data.patient_id is not None:
         try:
-            select_active_patient(data.patient_id)
+            _select_active_patient(data.patient_id)
         except ValueError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
-    patient = active_patient_or_409()
+    patient = _active_patient_or_409()
+
+    # Clear any arming state left over from a previous session so the first rep
+    # of this session always starts from the start pose.
     sequencer.reset()
     session_active = True
     return {"started": True, "patient_id": patient.patient_id}
@@ -686,8 +740,8 @@ def get_match() -> dict[str, Any]:
 # Existing frontend routes operate on the selected patient.
 @app.post("/exercises")
 def create_active_exercise(data: ExerciseCreate) -> dict[str, Any]:
-    ensure_writable()
-    exercise = create_exercise_for_patient(active_patient_or_409(), data)
+    _ensure_writable()
+    exercise = _create_exercise_for_patient(_active_patient_or_409(), data)
     return {
         "message": "Exercise created. Record its target pose before saving.",
         "exercise": _exercise_settings(exercise),
@@ -698,21 +752,24 @@ def create_active_exercise(data: ExerciseCreate) -> dict[str, Any]:
 def record_active_exercise_pose(
     exercise_name: str, pose_type: str, data: PoseRecord
 ) -> dict[str, Any]:
-    ensure_writable()
-    return record_pose(active_patient_or_409(), exercise_name, pose_type, data)
+    _ensure_writable()
+    return _record_pose(
+        _active_patient_or_409(), exercise_name, pose_type, data
+    )
 
 
 @app.delete("/exercises/{exercise_name}/poses/start")
 def remove_active_exercise_start_pose(exercise_name: str) -> dict[str, Any]:
-    ensure_writable()
-    return remove_start_pose(active_patient_or_409(), exercise_name)
+    _ensure_writable()
+    return _remove_start_pose(_active_patient_or_409(), exercise_name)
 
 
+# Save the current patient exercise library to JSON.
 @app.post("/exercises/save")
 def save_exercises() -> dict[str, Any]:
-    patient = active_patient_or_409()
-    path = persist()
-    save_pose_images()
+    patient = _active_patient_or_409()
+    path = _persist()
+    _save_pose_images()
     return {
         "message": "Patient library saved",
         "path": str(path),
@@ -721,6 +778,7 @@ def save_exercises() -> dict[str, Any]:
     }
 
 
+# Load exercises from the patient library JSON.
 @app.post("/exercises/load")
 def load_exercises() -> dict[str, Any]:
     global matcher, persistence_error, selected_patient_id
@@ -735,16 +793,17 @@ def load_exercises() -> dict[str, Any]:
     controller.release_all()
     sequencer.reset()
     if loaded:
-        select_active_patient(loaded[0])
+        _select_active_patient(loaded[0])
     else:
         selected_patient_id = None
         matcher = None
     return {"message": "Patient library loaded", "patients": loaded}
 
 
+# Returns a list of exercises for the selected patient.
 @app.get("/exercises")
 def list_active_exercises() -> dict[str, Any]:
-    patient = active_patient_or_409()
+    patient = _active_patient_or_409()
     return {
         "patient_id": patient.patient_id,
         "exercises": [
@@ -755,53 +814,60 @@ def list_active_exercises() -> dict[str, Any]:
 
 @app.get("/exercises/exists")
 def active_exercise_exists(name: str) -> dict[str, bool]:
-    return {"exists": name.strip() in active_patient_or_409().exercises}
+    return {"exists": name.strip() in _active_patient_or_409().exercises}
 
 
+# Get an exercise for the selected patient.
 @app.get("/exercises/{name}")
 def get_active_exercise(name: str) -> dict[str, Any]:
-    patient = active_patient_or_409()
-    return _exercise_settings(exercise_or_404(patient.patient_id, name))
+    patient = _active_patient_or_409()
+    return _exercise_settings(_exercise_or_404(patient.patient_id, name))
 
 
 @app.patch("/exercises/{name}")
 def update_active_exercise(name: str, data: ExerciseUpdate) -> dict[str, Any]:
-    ensure_writable()
+    _ensure_writable()
     return _exercise_settings(
-        update_exercise_for_patient(active_patient_or_409(), name, data)
+        _update_exercise_for_patient(_active_patient_or_409(), name, data)
     )
 
 
 @app.delete("/exercises/{name}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_active_exercise(name: str) -> Response:
-    patient = active_patient_or_409()
+    patient = _active_patient_or_409()
     return delete_patient_exercise(patient.patient_id, name)
 
 
+# Toggle the 'enabled' state of a saved exercise.
 @app.post("/exercises/{name}/toggle")
 def toggle_active_exercise(name: str) -> dict[str, Any]:
-    patient = active_patient_or_409()
-    exercise = exercise_or_404(patient.patient_id, name)
-    updated = update_exercise_for_patient(
+    patient = _active_patient_or_409()
+    exercise = _exercise_or_404(patient.patient_id, name)
+    updated = _update_exercise_for_patient(
         patient, name, ExerciseUpdate(enabled=not exercise.enabled)
     )
     return {"name": updated.name, "enabled": updated.enabled}
 
 
 # Video and utility routes
+# Never-ending stream of JPEG frames
+# Used by <img src="http://localhost:8000/video"> in HTML
 @app.get("/video")
 def video_feed() -> StreamingResponse:
     return StreamingResponse(
-        generate_mjpeg(), media_type="multipart/x-mixed-replace; boundary=frame"
+        _generate_mjpeg(), media_type="multipart/x-mixed-replace; boundary=frame"
     )
 
 
+# Flips config.mirror
 @app.post("/mirror")
 def toggle_mirror() -> dict[str, bool]:
     config.mirror = not config.mirror
     return {"mirror": config.mirror}
 
 
+# Allows frontend to poll this every second to show a live FPS counter
+# Can add other stats in the future, even if it's not part of the video stream itself.
 @app.get("/status")
 def get_status() -> dict[str, Any]:
     fps = len(frame_times) / sum(frame_times) if frame_times else 0.0
@@ -814,6 +880,7 @@ def get_status() -> dict[str, Any]:
     }
 
 
+# Quit the app
 @app.post("/quit")
 def quit_app(background_tasks: BackgroundTasks) -> dict[str, str]:
     controller.release_all()
@@ -821,6 +888,7 @@ def quit_app(background_tasks: BackgroundTasks) -> dict[str, str]:
     return {"status": "ok", "message": "Application shutting down."}
 
 
+# Exclude finger landmarks.
 _EXCLUDED_LANDMARKS = {
     PoseLandmark.LEFT_PINKY,
     PoseLandmark.RIGHT_PINKY,
@@ -861,7 +929,9 @@ def list_landmarks() -> dict[str, Any]:
                 "group": _LANDMARK_GROUPS[landmark],
             }
             for landmark in PoseLandmark
+            # Exclude face landmarks.
             if landmark in _LANDMARK_GROUPS
+            # Exclude hand finger landmarks.
             and landmark not in _EXCLUDED_LANDMARKS
         ]
     }
@@ -877,6 +947,7 @@ app.mount(
 )
 
 
+# Configures FastAPI to serve the React application.
 @app.get("/{full_path:path}")
 async def serve_spa(full_path: str):
     if INDEX_FILE.exists():
