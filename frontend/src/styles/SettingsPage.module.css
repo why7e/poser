@@ -12,7 +12,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 4.75rem 2rem 1.25rem;
+  padding: 4.75rem 2rem 1.75rem;
 }
 
 .messagePopup {
@@ -100,8 +100,9 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
-  overflow: hidden;
+  gap: 0.55rem;
+  overflow: visible;
+  padding-bottom: 0.5rem;
 }
 
 .box {
@@ -215,46 +216,45 @@ input.fieldInput {
 }
 
 .sensitivityBox {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  padding: 0.85rem 1.15rem;
-}
-
-.sensitivityBox .boxTitle {
-  margin-bottom: 0.65rem;
-  font-size: 1.05rem;
-  flex-shrink: 0;
-}
-
-.sensitivitySliders {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-}
-
-.detectionBox {
   flex: 1 1 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  padding: 0.85rem 1.15rem;
+  padding: 0.65rem 1rem;
+}
+
+.sensitivityBox .boxTitle {
+  margin-bottom: 0.45rem;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.sensitivitySliders {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 0.5rem;
+}
+
+.detectionBox {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 0.7rem 1rem;
 }
 
 .detectionBox .boxTitle {
-  margin-bottom: 0.65rem;
+  margin-bottom: 0.5rem;
   font-size: 1.05rem;
 }
 
 .detectionGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 0.6rem;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
+  grid-template-rows: auto auto;
+  gap: 0.55rem;
 }
 
 .limbCard {
@@ -262,8 +262,7 @@ input.fieldInput {
   border-radius: 10px;
   min-width: 0;
   min-height: 0;
-  height: 100%;
-  max-height: 100%;
+  height: auto;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -279,8 +278,8 @@ input.fieldInput {
   border-bottom: 1px solid #ffffff;
   background: #bccddf;
   color: #ffffff;
-  padding: 0.4rem 0.6rem;
-  font-size: 0.78rem;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-align: left;
   cursor: pointer;
@@ -317,13 +316,11 @@ input.fieldInput {
 .limbOptions {
   display: flex;
   flex-direction: column;
-  justify-content: space-evenly;
-  gap: 0.2rem;
-  padding: 0.45rem 0.65rem 0.5rem;
+  justify-content: flex-start;
+  gap: 0.28rem;
+  padding: 0.4rem 0.6rem 0.45rem;
   background: #bccddf;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
+  flex: 0 0 auto;
 }
 
 .limbCard:not(.limbCardOpen) .jointOption {
@@ -335,7 +332,7 @@ input.fieldInput {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: #ffffff;
   cursor: pointer;
@@ -346,8 +343,8 @@ input.fieldInput {
 .jointOption input {
   appearance: none;
   -webkit-appearance: none;
-  width: 1.05rem;
-  height: 1.05rem;
+  width: 1rem;
+  height: 1rem;
   margin: 0;
   border: 1.5px solid #ffffff;
   border-radius: 2px;
@@ -371,13 +368,13 @@ input.fieldInput {
 }
 
 .sliderGroup {
-  width: 75%;
+  width: 70%;
   margin: 0 auto;
 }
 
 .sliderLabel {
-  margin: 0 0 0.3rem;
-  font-size: 0.8rem;
+  margin: 0 0 0.2rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: #000000;
   text-align: left;
@@ -385,7 +382,7 @@ input.fieldInput {
 
 .slider {
   width: 100%;
-  height: 9px;
+  height: 8px;
   border-radius: 4px;
   appearance: none;
   -webkit-appearance: none;
@@ -401,8 +398,8 @@ input.fieldInput {
 
 .slider::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: #a0b2c5;
   cursor: pointer;
@@ -410,8 +407,8 @@ input.fieldInput {
 }
 
 .slider::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: #a0b2c5;
   cursor: pointer;
@@ -428,8 +425,8 @@ input.fieldInput {
   display: flex;
   justify-content: space-between;
   width: 100%;
-  margin: 0.25rem 0 0;
-  font-size: 0.7rem;
+  margin: 0.15rem 0 0;
+  font-size: 0.65rem;
   color: #1f2330;
 }
 
@@ -438,7 +435,8 @@ input.fieldInput {
   width: 100%;
   gap: 0.85rem;
   flex-shrink: 0;
-  margin-top: auto;
+  margin-top: 0.15rem;
+  padding-bottom: 0.35rem;
 }
 
 .launchBtn,
@@ -449,8 +447,8 @@ input.fieldInput {
   gap: 0.5rem;
   border: none;
   border-radius: 15px;
-  padding: 0.7rem 1.15rem;
-  font-size: 0.95rem;
+  padding: 0.55rem 1rem;
+  font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);

@@ -7,43 +7,11 @@ import saveExercisesIcon from "../assets/saveExercisesIcon.png";
 import backIcon from "../assets/back-icon.png";
 import styles from "../styles/SettingsPage.module.css";
 
-const DETECTION_GROUPS = [
-  {
-    id: "left_upper",
-    label: "Upper Left Limb",
-    joints: [
-      { id: 11, label: "Left Shoulder" },
-      { id: 13, label: "Left Elbow" },
-      { id: 15, label: "Left Wrist" },
-    ],
-  },
-  {
-    id: "right_upper",
-    label: "Upper Right Limb",
-    joints: [
-      { id: 12, label: "Right Shoulder" },
-      { id: 14, label: "Right Elbow" },
-      { id: 16, label: "Right Wrist" },
-    ],
-  },
-  {
-    id: "left_lower",
-    label: "Lower Left Limb",
-    joints: [
-      { id: 23, label: "Left Hip" },
-      { id: 25, label: "Left Knee" },
-      { id: 27, label: "Left Ankle" },
-    ],
-  },
-  {
-    id: "right_lower",
-    label: "Lower Right Limb",
-    joints: [
-      { id: 24, label: "Right Hip" },
-      { id: 26, label: "Right Knee" },
-      { id: 28, label: "Right Ankle" },
-    ],
-  },
+const DETECTION_GROUP_META = [
+  { id: "left_upper", label: "Upper Left Limb" },
+  { id: "right_upper", label: "Upper Right Limb" },
+  { id: "left_lower", label: "Lower Left Limb" },
+  { id: "right_lower", label: "Lower Right Limb" },
 ];
 
 function exerciseImageUrl(imagePath) {
@@ -67,8 +35,20 @@ function SettingsPage() {
   const [message, setMessage] = useState("");
   const [detectingKey, setDetectingKey] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [selectedJoints, setSelectedJoints] = useState([]);
+  // null = full body (all joints), same as Add New Exercise page
+  const [selectedJoints, setSelectedJoints] = useState(null);
+  const [landmarks, setLandmarks] = useState([]);
   const [openGroups, setOpenGroups] = useState(() => new Set());
+
+  const detectionGroups = DETECTION_GROUP_META.map((group) => ({
+    ...group,
+    joints: landmarks
+      .filter((landmark) => landmark.group === group.id)
+      .map((landmark) => ({
+        id: landmark.id,
+        label: landmark.label,
+      })),
+  }));
 
   async function loadExercise(exerciseHint) {
     setLoading(true);
@@ -100,17 +80,41 @@ function SettingsPage() {
       setPoseId(exercise.name);
       setExerciseName(exercise.name);
       setKeystroke(exercise.keystroke ?? "");
-      setToleranceDeg(exercise.tolerance_deg);
-      setMinMatchRatio(exercise.min_match_ratio);
+      setToleranceDeg(exercise.tolerance_deg ?? 20);
+      setMinMatchRatio(exercise.min_match_ratio ?? 0.85);
       setStartImageUrl(exerciseImageUrl(exercise.start_pose?.image));
       setTargetImageUrl(exerciseImageUrl(exercise.target_pose?.image));
-      setSelectedJoints(exercise.selected_landmarks ?? []);
+      // null means full body; otherwise use the saved joint ID list
+      setSelectedJoints(
+        exercise.selected_landmarks === undefined
+          ? null
+          : exercise.selected_landmarks,
+      );
     } catch (err) {
       setMessage(err.message || "Could not load settings.");
     } finally {
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    async function fetchLandmarks() {
+      try {
+        const response = await fetch(
+          `http://localhost:${BACKEND_PORT}/landmarks`,
+        );
+        if (!response.ok) {
+          throw new Error("Failed to load joints.");
+        }
+        const data = await response.json();
+        setLandmarks(data.landmarks ?? []);
+      } catch (err) {
+        console.error("Failed to load landmarks:", err);
+      }
+    }
+
+    fetchLandmarks();
+  }, []);
 
   useEffect(() => {
     loadExercise(poseFromUrl);
@@ -171,7 +175,9 @@ function SettingsPage() {
     setMinMatchRatio(data.min_match_ratio);
     setStartImageUrl(exerciseImageUrl(data.start_pose?.image));
     setTargetImageUrl(exerciseImageUrl(data.target_pose?.image));
-    setSelectedJoints(data.selected_landmarks ?? []);
+    setSelectedJoints(
+      data.selected_landmarks === undefined ? null : data.selected_landmarks,
+    );
     navigate("/session");
   }
 
@@ -190,26 +196,46 @@ function SettingsPage() {
     });
   }
 
+  function isJointSelected(jointId) {
+    if (selectedJoints === null) return true;
+    return selectedJoints.includes(jointId);
+  }
+
   function getGroupSelectedCount(group) {
+    if (selectedJoints === null) return group.joints.length;
     return group.joints.filter((joint) => selectedJoints.includes(joint.id))
       .length;
   }
 
   function isGroupFullySelected(group) {
-    return group.joints.every((joint) => selectedJoints.includes(joint.id));
+    if (selectedJoints === null) return true;
+    return (
+      group.joints.length > 0 &&
+      group.joints.every((joint) => selectedJoints.includes(joint.id))
+    );
   }
 
   function toggleJoint(jointId) {
-    setSelectedJoints((current) =>
-      current.includes(jointId)
-        ? current.filter((id) => id !== jointId)
-        : [...current, jointId],
-    );
+    setSelectedJoints((current) => {
+      if (current === null) {
+        return landmarks
+          .map((landmark) => landmark.id)
+          .filter((id) => id !== jointId);
+      }
+      if (current.includes(jointId)) {
+        return current.filter((id) => id !== jointId);
+      }
+      return [...current, jointId];
+    });
   }
 
   function toggleGroupSelectAll(group) {
     const jointIds = group.joints.map((joint) => joint.id);
     setSelectedJoints((current) => {
+      if (current === null) {
+        const allIds = landmarks.map((landmark) => landmark.id);
+        return allIds.filter((id) => !jointIds.includes(id));
+      }
       if (jointIds.every((id) => current.includes(id))) {
         return current.filter((id) => !jointIds.includes(id));
       }
@@ -303,7 +329,7 @@ function SettingsPage() {
             <div className={`${styles.box} ${styles.detectionBox}`}>
               <h2 className={styles.boxTitle}>Detection Area</h2>
               <div className={styles.detectionGrid}>
-                {DETECTION_GROUPS.map((group) => {
+                {detectionGroups.map((group) => {
                   const selectedCount = getGroupSelectedCount(group);
                   const isOpen = openGroups.has(group.id);
 
@@ -349,7 +375,7 @@ function SettingsPage() {
                           <label key={joint.id} className={styles.jointOption}>
                             <input
                               type="checkbox"
-                              checked={selectedJoints.includes(joint.id)}
+                              checked={isJointSelected(joint.id)}
                               onChange={() => toggleJoint(joint.id)}
                               disabled={!poseId}
                             />
