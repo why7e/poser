@@ -81,7 +81,7 @@ class SkeletonRenderer:
         if pose-name rendering is enabled.
         """
 
-        if not self._config.show_pose_name or self._config.calibration_mode:
+        if not self._config.show_pose_name:
             return frame
 
         if match is None:
