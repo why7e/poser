@@ -13,6 +13,27 @@ const NAME_REGEX = /^[A-Za-z\s'-]+$/;
 const MRN_REGEX = /^[A-Za-z0-9]+$/;
 const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 
+const isValidDate = (value) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+
+  const [, year, month, day] = match.map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day
+  );
+};
+
+const todayAsIsoDate = () => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 
 // shared field state, validation and photo handling for Add/Edit patient modals
 function usePatientForm(initialPatient = null) {
@@ -44,7 +65,13 @@ function usePatientForm(initialPatient = null) {
     }
 
     if (!gender) newErrors.gender = "Gender is required";
-    if (!birthDate) newErrors.birthDate = "Date of birth is required";
+    if (!birthDate) {
+      newErrors.birthDate = "Date of birth is required";
+    } else if (!isValidDate(birthDate)) {
+      newErrors.birthDate = "Date of birth is invalid";
+    } else if (birthDate > todayAsIsoDate()) {
+      newErrors.birthDate = "Date of birth cannot be in the future";
+    }
 
     if (!mrn.trim()) {
       newErrors.mrn = "MRN is required";

@@ -1,10 +1,11 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import styles from "../styles/CalibrationPage.module.css";
 import Header from "./Header.jsx";
 import VideoStream from "./VideoStream.jsx";
 import { toPynputKey } from "../utils/pynputKey.js";
 import { BACKEND_PORT } from "../constants.jsx";
+import usePatientName from "./shared/usePatientName.js";
 
 import captureNowIcon from "../assets/captureNowIcon.png";
 import timer3Icon from "../assets/3secsTimerIcon.png";
@@ -20,14 +21,25 @@ function CalibrationPage() {
 
   const {
     exerciseName = "",
-    targetPoseName = "",
-    startPoseName = "",
     recordStartPose = false,
     patientId = null,
+    returnPath = null,
   } = exerciseConfig || {};
+  const patientName = usePatientName(patientId);
+  const patientDetailsPath = patientId
+    ? `/patient/${encodeURIComponent(patientId)}`
+    : "/";
+  const saveDestination = returnPath || patientDetailsPath;
   const exerciseApiPath = patientId
     ? `/patients/${encodeURIComponent(patientId)}/exercises`
     : "/exercises";
+  const trimmedExerciseName = exerciseName.trim();
+  const draftUrl = `http://localhost:${BACKEND_PORT}${exerciseApiPath}/${encodeURIComponent(
+    trimmedExerciseName,
+  )}/draft`;
+  const exerciseSavedRef = useRef(false);
+  const discardRequestedRef = useRef(false);
+  const discardTimerRef = useRef(null);
 
   const [recording, setRecording] = useState(false);
   const [message, setMessage] = useState("")
@@ -60,9 +72,6 @@ function CalibrationPage() {
   const currentPoseLabel =
     currentPoseType === "start" ? "Start Pose" : "Target Pose";
 
-  const currentPoseName =
-    currentPoseType === "start" ? startPoseName : targetPoseName;
-
   useEffect(() => {
     if (!exerciseConfig || !exerciseName.trim()) {
       navigate(
@@ -73,6 +82,48 @@ function CalibrationPage() {
       );
     }
   }, [exerciseConfig, exerciseName, navigate, patientId]);
+
+  const discardDraft = useCallback(() => {
+    if (
+      !exerciseConfig ||
+      !trimmedExerciseName ||
+      exerciseSavedRef.current ||
+      discardRequestedRef.current
+    ) {
+      return Promise.resolve();
+    }
+
+    discardRequestedRef.current = true;
+    return fetch(draftUrl, {
+      method: "DELETE",
+      keepalive: true,
+    }).catch((error) => {
+      // A closed desktop window also terminates the backend process, so there
+      // is no persistent draft to recover if this best-effort request fails.
+      console.error("Failed to discard exercise draft:", error);
+    });
+  }, [draftUrl, exerciseConfig, trimmedExerciseName]);
+
+  useEffect(() => {
+    if (discardTimerRef.current !== null) {
+      window.clearTimeout(discardTimerRef.current);
+      discardTimerRef.current = null;
+    }
+
+    const handlePageHide = () => {
+      void discardDraft();
+    };
+    window.addEventListener("pagehide", handlePageHide);
+
+    return () => {
+      window.removeEventListener("pagehide", handlePageHide);
+      // Delay cleanup by one tick so React Strict Mode's development-only
+      // effect remount can cancel it. A real route exit leaves the timer live.
+      discardTimerRef.current = window.setTimeout(() => {
+        void discardDraft();
+      }, 0);
+    };
+  }, [discardDraft]);
 
   const startCountdown = (seconds) => {
     return new Promise((resolve) => {
@@ -98,14 +149,8 @@ function CalibrationPage() {
       setMessage("Exercise configuration is missing.");
       return;
     }
-    const trimmedExerciseName = exerciseName.trim();
     if (!trimmedExerciseName.trim()) {
       setMessage("Exercise name is missing.");
-      return;
-    }
-
-    if (!currentPoseName) {
-      setMessage(`${currentPoseLabel} name is missing.`);
       return;
     }
 
@@ -131,13 +176,6 @@ function CalibrationPage() {
         )}/poses/${currentPoseType}`,
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-
-          body: JSON.stringify({
-            pose_name: currentPoseName,
-          }),
         },
       );
 
@@ -171,6 +209,10 @@ function CalibrationPage() {
         `http://localhost:${BACKEND_PORT}${exerciseApiPath}/save`,
         {
           method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ name: trimmedExerciseName }),
         },
       );
       const data = await response.json();
@@ -237,7 +279,15 @@ function CalibrationPage() {
 
   return (
     <>
-      {!videoFullScreen && <Header />}
+      {!videoFullScreen && (
+        <Header>
+          {patientName && exerciseName && (
+            <h1 className={styles.contextTitle}>
+              {patientName} <span aria-hidden="true">|</span> {exerciseName}
+            </h1>
+          )}
+        </Header>
+      )}
 
       <div className={videoFullScreen ? styles.mainFullScreen : styles.main}>
         {/* Display video stream when no poses are recorded yet */}
