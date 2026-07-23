@@ -5,6 +5,21 @@
   background-color: #ffffff;
 }
 
+.contextTitle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: min(55vw, 700px);
+  margin: 0;
+  overflow: hidden;
+  color: #1f2330;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+
 /* main camera view area */
 .main {
   flex: 1;
@@ -53,15 +68,15 @@
   color: #1f2330;
 }
 
-.poseList {
+.exerciseList {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
 }
 
-/* style exercise cards of past poses */
-.poseCards {
+/* style exercise cards of past exercises */
+.exerciseCards {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -69,7 +84,7 @@
   overflow-y: auto;
 }
 
-.pose {
+.exercise {
   position: relative;
   background-color: #adcee1;
   border-radius: 12px;
@@ -77,24 +92,48 @@
   color: #ffffff;
 }
 
-.poseActive {
+.exerciseActive {
   background-color: #5667A8;
 }
 
-.pose h3 {
+.exercise h3 {
   margin: 0 0 0.3rem;
   font-size: 1rem;
   font-weight: 700;
 }
 
-.pose p {
+.exercise p {
   margin: 0 0 0.6rem;
   font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
 
-.pose input[type="checkbox"] {
+.editBtn {
+  display: block;
+  width: fit-content;
+  margin: 0.15rem auto 0;
+  border: none;
+  border-radius: 8px;
+  background: #a0b2c5;
+  color: #ffffff;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.12);
+}
+
+.editBtn:hover:not(:disabled) {
+  background: #8fa3b8;
+}
+
+.editBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.exercise input[type="checkbox"] {
   appearance: none;
   -webkit-appearance: none;
 
@@ -113,7 +152,7 @@
   transition: all 0.2s ease-in-out;
 }
 
-.pose input[type="checkbox"]::before {
+.exercise input[type="checkbox"]::before {
   content: "";
   width: 10px;
   height: 10px;
@@ -125,16 +164,16 @@
   clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
 }
 
-.pose input[type="checkbox"]:checked::before {
+.exercise input[type="checkbox"]:checked::before {
   transform: scale(1);
 }
 
-.pose input[type="checkbox"]:checked {
+.exercise input[type="checkbox"]:checked {
   background-color: #adcee1;
   border-color: #ffffff;
 }
 
-.poseInactive {
+.exerciseInactive {
   background-color: #d9d9d9;
   border-color: #ffffff;
 }
@@ -258,7 +297,7 @@
     margin-left: 0rem;
   }
 
-  .poseCards {
+  .exerciseCards {
     max-height: 380px;
   }
 }

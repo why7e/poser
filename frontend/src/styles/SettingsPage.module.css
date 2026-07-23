@@ -1,5 +1,7 @@
 .page {
-  min-height: 100vh;
+  position: relative;
+  height: 100vh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   background: #ffffff;
@@ -7,9 +9,10 @@
 
 .main {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 5rem 2.5rem 2rem;
+  padding: 4.75rem 2rem 1.75rem;
 }
 
 .messagePopup {
@@ -18,9 +21,9 @@
   right: 2rem;
   z-index: 1100;
   width: max-content;
-  max-width: min(90vw, 420px);
+  max-width: min(90vw, 640px);
   padding: 0.55rem 0.75rem;
-  background: #a0b2c5;
+  background: #d83a3a;
   border-radius: 12px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
@@ -36,6 +39,7 @@
   line-height: 1;
   color: #ffffff;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .messageClose {
@@ -59,11 +63,13 @@
 }
 
 .columns {
+  flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto auto;
+  grid-template-rows: auto minmax(0, 1fr);
   column-gap: 2rem;
-  row-gap: 1.25rem;
+  row-gap: 0.85rem;
 }
 
 .topLeftBox {
@@ -76,35 +82,171 @@
   grid-row: 1;
 }
 
-.calibrationSection {
+.leftLower {
   grid-column: 1;
   grid-row: 2;
-  align-self: start;
+  align-self: stretch;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  gap: 0.85rem;
+  overflow: hidden;
+  padding-bottom: 0.35rem;
+}
+
+.calibrationSection {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.calibrationSection .boxTitle {
+  flex-shrink: 0;
+}
+
+.poseStack {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 0.65rem;
+  width: 100%;
+}
+
+.poseColumn {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+}
+
+.poseLabel {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1f2330;
+  text-align: center;
+}
+
+.poseFrame {
+  /* Match recorded pose images (1280x720) — size by available height, keep 16:9 */
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 0;
+  display: flex;
   align-items: center;
-  padding: 0 0.25rem;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.poseFrameEmpty {
+  border-color: #7a8699;
+  color: #7a8699;
+  background: transparent;
+}
+
+.posePlaceholderText {
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+  padding: 0 0.5rem;
+}
+
+.poseImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  border-radius: 6px;
+}
+
+.poseOptionsBox {
+  flex-shrink: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.poseOptionsBox .boxTitle {
+  margin-bottom: 0.55rem;
+}
+
+.poseOption {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 0.45rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1f2330;
+  cursor: pointer;
+}
+
+.poseOption:last-child {
+  margin-bottom: 0;
+}
+
+.poseOption input {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  border: 1.5px solid #7a8699;
+  border-radius: 2px;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.poseOption input:checked {
+  background-color: transparent;
+  border-color: #7a8699;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 12 10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 5l3.5 3.5L11 1' fill='none' stroke='%231f2330' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 0.7rem;
+}
+
+.poseOption input:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.poseOptionLocked {
+  cursor: default;
+  color: #5a6475;
 }
 
 .rightLower {
   grid-column: 2;
   grid-row: 2;
-  align-self: start;
+  align-self: stretch;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 0.85rem;
+  overflow: visible;
+  padding-bottom: 0.35rem;
 }
 
 .box {
   background: #e7f0f2;
   border-radius: 16px;
-  padding: 1.25rem 1.5rem;
-  box-shadow: 0 4px 4px rgba(0, 0, 0, 0.1);
+  padding: 0.75rem 1.15rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
 }
 
 .boxTitle {
-  margin: 0 0 1rem;
-  font-size: 1.15rem;
+  margin: 0 0 0.7rem;
+  font-size: 1.05rem;
   font-weight: 700;
   color: #000000;
 }
@@ -115,11 +257,11 @@
   border: none;
   border-radius: 12px;
   background: #bccddf;
-  padding: 0.9rem 1rem;
-  font-size: 1rem;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.95rem;
   font-weight: 600;
   color: #ffffff;
-  text-align: center;
+  text-align: left;
   cursor: pointer;
 }
 
@@ -132,46 +274,203 @@ input.fieldInput {
   cursor: not-allowed;
 }
 
-.sectionTitle {
-  margin: 0 0 1rem;
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: #000000;
-  align-self: flex-start;
+.sliderBlock {
+  margin-bottom: 0;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
   width: 100%;
 }
 
-.poseLabel {
-  margin: 0.75rem 0 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: #1f2330;
-  text-align: center;
-}
-
-.poseImage {
-  display: block;
-  width: 70%;
-  border-radius: 8px;
-}
-
-.imagePlaceholder {
-  color: #7a8699;
-  margin: 0;
-  text-align: center;
-  width: 70%;
-}
-
-.sliderBlock {
-  margin-bottom: 1.5rem;
-}
-
 .sliderBlock:first-child {
-  margin-top: 0.5rem;
+  margin-top: 0;
 }
 
 .sliderBlock:last-child {
   margin-bottom: 0;
+}
+
+.sensitivityBox {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0.65rem 1rem;
+}
+
+.sensitivityBox .boxTitle {
+  margin-bottom: 0.45rem;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.sensitivitySliders {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 0.5rem;
+}
+
+.detectionBox {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 0.7rem 1rem;
+}
+
+.detectionTitleRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 0.55rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.detectionTitleRow .boxTitle {
+  margin-bottom: 0;
+  font-size: 1.05rem;
+}
+
+.fullBodyOption {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.35rem 0.55rem;
+  border-radius: 10px;
+  background: #b6c3d0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #ffffff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fullBodyOption input {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin: 0;
+  border: 1.5px solid #ffffff;
+  border-radius: 2px;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.fullBodyOption input:checked {
+  background-color: transparent;
+  border-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 12 10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 5l3.5 3.5L11 1' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 0.65rem;
+}
+
+.fullBodyOption input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.fullBodyOption:has(input:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.detectionGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto;
+  gap: 0.55rem;
+}
+
+.limbCard {
+  background: #bccddf;
+  border-radius: 10px;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.limbHeader {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border-bottom: 1px solid #ffffff;
+  background: #b6c3d0;
+  color: #ffffff;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: left;
+  flex-shrink: 0;
+}
+
+.limbTitle {
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.limbOptions {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0.28rem;
+  padding: 0.4rem 0.6rem 0.45rem;
+  background: #bccddf;
+  flex: 0 0 auto;
+}
+
+.jointOption {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #ffffff;
+  cursor: pointer;
+  line-height: 1.15;
+  flex-shrink: 0;
+}
+
+.jointOption input {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  border: 1.5px solid #ffffff;
+  border-radius: 2px;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.jointOption input:checked {
+  background-color: transparent;
+  border-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 12 10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 5l3.5 3.5L11 1' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 0.7rem;
+}
+
+.jointOption input:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.jointOption span {
+  color: #ffffff;
 }
 
 .sliderGroup {
@@ -180,8 +479,8 @@ input.fieldInput {
 }
 
 .sliderLabel {
-  margin: 0 0 0.4rem;
-  font-size: 0.78rem;
+  margin: 0 0 0.2rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: #000000;
   text-align: left;
@@ -205,8 +504,8 @@ input.fieldInput {
 
 .slider::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: #a0b2c5;
   cursor: pointer;
@@ -214,8 +513,8 @@ input.fieldInput {
 }
 
 .slider::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: #a0b2c5;
   cursor: pointer;
@@ -232,15 +531,16 @@ input.fieldInput {
   display: flex;
   justify-content: space-between;
   width: 100%;
-  margin: 0.5rem 0 0;
-  font-size: 0.72rem;
+  margin: 0.15rem 0 0;
+  font-size: 0.65rem;
   color: #1f2330;
 }
 
 .actionButtons {
   display: flex;
   width: 100%;
-  gap: 1rem;
+  gap: 0.85rem;
+  flex-shrink: 0;
 }
 
 .launchBtn,
@@ -251,11 +551,11 @@ input.fieldInput {
   gap: 0.5rem;
   border: none;
   border-radius: 15px;
-  padding: 0.85rem 1.4rem;
-  font-size: 1rem;
+  padding: 0.55rem 1rem;
+  font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 4px rgba(0, 0, 0, 0.26);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
 }
 
 .launchBtn {
@@ -281,21 +581,59 @@ input.fieldInput {
   height: 20px;
 }
 
-/* Same back button as Launch Session page */
-.backBtn {
-  display: inline-flex;
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
   align-items: center;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 0;
-  margin-top: auto;
-  align-self: flex-start;
+  justify-content: center;
+  padding: 1.5rem;
+  background-color: rgba(15, 23, 42, 0.55);
 }
 
-.backBtn img {
-  width: 40px;
-  height: 50px;
+.modal {
+  position: relative;
+  width: min(560px, 100%);
+  padding: 1.5rem;
+  border-radius: 16px;
+  background-color: #ffffff;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+}
+
+.modalClose {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #64748b;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modalClose:hover {
+  color: #1f2330;
+}
+
+.modalTitle {
+  margin: 0 0.75rem 0.75rem 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #000000;
+}
+
+.modalDescription {
+  margin: 0;
+  color: #475569;
+  line-height: 1.5;
 }
 
 @media (max-width: 900px) {
@@ -305,7 +643,7 @@ input.fieldInput {
 
   .topLeftBox,
   .topRightBox,
-  .calibrationSection,
+  .leftLower,
   .rightLower {
     grid-column: 1;
   }
@@ -318,7 +656,7 @@ input.fieldInput {
     grid-row: 2;
   }
 
-  .calibrationSection {
+  .leftLower {
     grid-row: 3;
   }
 

@@ -94,3 +94,10 @@ Both scripts build the frontend (`npm run build`) then run
   Gatekeeper (Known issue, need developer certificate)
 - **Windows prerequisite.** The webview uses the Edge **WebView2** runtime, present
   on current Windows 10/11.
+
+## Patient data and API
+
+Patient records and exercises are stored in `data/patients.json` (schema V2). When
+packaged, this lives in the per-user data directory (see **User data** above), not
+the project tree. `poses.json` and exercise-only files are not modified or migrated
+since they do not contain stable patient identities.

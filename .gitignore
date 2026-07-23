@@ -10,8 +10,11 @@ models/*.part
 *.vscode
 *.idea
 *dist
+exercises.json
 poses.json
-*data
+data/*
+*.db
+*target_pose_images
 
 # PyInstaller build artifacts (dist/ already ignored via *dist)
 build/
