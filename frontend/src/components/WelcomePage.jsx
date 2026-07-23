@@ -13,12 +13,9 @@ function WelcomePage() {
           Transform Rehabilitation Through Gaming
         </p>
         <div className={styles.heroButtons}>
-          <Link to="/calibration" className={styles.primaryBtn}>
-            Start Calibration →
-          </Link>
-
-          <Link to="/session" className={styles.secondaryBtn}>
-            Launch Session
+          {/* central dashboard to manage all patients */}
+          <Link to="/dashboard" className={styles.primaryBtn}>
+            Go to Dashboard
           </Link>
         </div>
         <img

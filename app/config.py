@@ -11,6 +11,7 @@ from pathlib import Path
 #: Project root (one level above this package).
 ROOT_DIR = Path(__file__).resolve().parent.parent
 MODELS_DIR = ROOT_DIR / "models"
+PATIENT_LIBRARY_PATH = ROOT_DIR / "data" / "patients.json"
 APP_NAME = "Poser"
 
 class ModelVariant(str, Enum):
@@ -85,11 +86,36 @@ class MatcherConfig:
 
 
 @dataclass(slots=True)
+class InputConfig:
+    """
+    Settings for keystroke simulation (see InputController).
+    """
+
+    # Minimum seconds between successive key presses. A new press requested
+    # sooner than this after the previous one is deferred until the window
+    # has elapsed, so pose flicker can't hammer the key.
+    debounce_seconds: float = 0.5
+
+
+@dataclass(slots=True)
+class SequencerConfig:
+    """
+    Settings for start-pose -> target-pose sequences (see PoseSequencer).
+    """
+
+    # Seconds an armed sequence stays armed after its start pose was last
+    # matched; None = never expires.
+    arm_timeout_seconds: float | None = 10.0
+
+
+@dataclass(slots=True)
 class AppConfig:
     camera: CameraConfig = field(default_factory=CameraConfig)
     model: ModelConfig = field(default_factory=ModelConfig)
     render: RenderConfig = field(default_factory=RenderConfig)
     matcher: MatcherConfig = field(default_factory=MatcherConfig)
+    input: InputConfig = field(default_factory=InputConfig)
+    sequencer: SequencerConfig = field(default_factory=SequencerConfig)
     #: Flip the frame horizontally so the preview behaves like a mirror.
     mirror: bool = True
     window_name: str = APP_NAME

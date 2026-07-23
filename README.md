@@ -42,6 +42,11 @@ npm run dev
 
 Then open http://localhost:5173
 
+## Patient data and API
+
+Patient records and exercises are now stored in `data/patients.json` (schema V2). `poses.json` and exercise-only files are not modified or migrated since they do not contain stable patient identities.
+
+
 ### Running Tests
 
 Activate the venv and install dependencies first (see Setup above), then run:
@@ -112,5 +117,5 @@ For these files, the following manual testing was performed to verify correctnes
 ### Running Coverage Report
 
 ```bash
-python -m pytest --cov=app --cov-report=term-missing
+python -m pytest --ignore=tests/legacy --cov=app --cov-report=term-missing
 ```

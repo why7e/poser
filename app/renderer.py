@@ -88,7 +88,14 @@ class SkeletonRenderer:
             text = "No match"
             color = YELLOW
         elif isinstance(match, MatchResult):
-            text = match.name
+            if match.exercise_name is not None and match.pose_type is not None:
+                pose_label = (
+                    "Start Pose" if match.pose_type == "start" else "Target Pose"
+                )
+                text = f"{match.exercise_name} - {pose_label}"
+            else:
+                # Compatibility fallback
+                text = match.name
             color = GREEN
         else:
             return frame

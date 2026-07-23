@@ -1,0 +1,120 @@
+.moreActionsWrapper {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.moreActionsBtn {
+  display: flex;
+  justify-content: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  align-items: center;
+}
+
+.moreActionsBtn:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.moreActionsIcon {
+  max-width: 90%;
+  max-height: 90%;
+  object-fit: contain;
+}
+
+/* custom tooltip */
+.moreActionsBtn {
+  position: relative;
+}
+
+.moreActionsBtn::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: 130%;
+  background: #2b2b2b;
+  color: #fff;
+  font-size: 0.75rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.moreActionsBtn:hover::after {
+  opacity: 1;
+  visibility: visible;
+}
+
+.actionsMenu {
+  position: absolute;
+  top: 110%;
+  background: #ffffff;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: 0.6rem;
+  z-index: 10;
+  gap: 0.4rem;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+}
+
+.alignLeft {
+  left: 0;
+}
+
+.alignRight {
+  right: 0;
+}
+
+.actionIcn {
+  width: 20px;
+  height: 20px
+}
+
+.actionsMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.6rem 0.75rem;
+  margin: 0.15rem 0;
+  text-align: left;
+  font-size: 0.85rem;
+  cursor: pointer;
+  font-weight: bold;
+  min-width: 180px;
+}
+
+.actionsMenuItemLaunch {
+  background: #526882;
+}
+
+.actionsMenuItemLaunch:hover {
+  background: #2b4162;
+}
+
+.actionsMenuItemEdit {
+  background: #adcee1;
+}
+
+.actionsMenuItemEdit:hover {
+  background: #A0B2C5;
+}
+
+.actionsMenuItemDelete {
+  background: #D83A3A;
+}
+
+.actionsMenuItemDelete:hover {
+  background: #b83a3a;
+}

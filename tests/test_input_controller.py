@@ -1,7 +1,7 @@
 from app.input_controller import _parse_key, InputController
 from pynput.keyboard import Key
 from app.pose_matcher import MatchResult
-from unittest.mock import patch
+from unittest.mock import patch, call
 
 # NOTE: comments in CAPITAL LETTERS describe the frame state being simulated
 # (e.g. pose detected, no pose, active key from previous frame). 
@@ -109,23 +109,40 @@ def test_correct_update_when_key_press_after_no_active_key():
         mock_keyboard.return_value.press.assert_called_once_with("w")
         mock_keyboard.return_value.release.assert_not_called()
 
-# check that update correctly presses a new key when there is an active key and releases the previous key
-def test_correct_update_when_key_press_after_existing_active_key():
-    with patch("app.input_controller.Controller") as mock_keyboard:
+# check that update correctly does not release the active key when a new pose is detected immediately after the previous pose (debounce)
+def test_no_press_when_new_pose_immediately_after_active_key():
+    with patch("app.input_controller.Controller") as mock_keyboard, \
+         patch("app.input_controller.time.monotonic") as mock_time:
+        mock_time.return_value = 0.0
         controller = InputController()
         pose = _make_match_result("w")
         pose_2 = _make_match_result("a", name="test_pose_2")
 
-        # POSE FOUND ON NEW FRAME, AND NO CURRENT POSE
         controller.update(pose)
 
-        # DIFFERENT POSE FOUND ON NEW FRAME, AND A CURRENT POSE IS DETECTED ON PREVIOUS FRAME
+        mock_time.return_value = 0.05
         controller.update(pose_2)
 
-        # check correct key is pressed and correct key is released
-        assert mock_keyboard.return_value.press.call_count == 2
+        mock_keyboard.return_value.press.assert_called_once_with("w")
         mock_keyboard.return_value.release.assert_called_once_with("w")
-        mock_keyboard.return_value.press.assert_called_with("a")
+        assert controller.active_keystroke is None
+
+# check that update correctly releases the active key when a new pose is detected after the previous pose after a certain time (debounce)
+def test_release_when_new_pose_after_debounce_window():
+    with patch("app.input_controller.Controller") as mock_keyboard, \
+         patch("app.input_controller.time.monotonic") as mock_time:
+        mock_time.return_value = 0.0
+        controller = InputController()
+        pose = _make_match_result("w")
+        pose_2 = _make_match_result("a", name="test_pose_2")
+
+        controller.update(pose)
+
+        mock_time.return_value = 1.0
+        controller.update(pose_2)
+
+        assert mock_keyboard.return_value.press.call_args_list == [call("w"), call("a")]
+        mock_keyboard.return_value.release.assert_called_once_with("w")
 
 # check that update correctly releases the active key when no pose is inputted
 def test_correct_update_when_no_key_after_existing_active_key():

@@ -1,37 +1,129 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import styles from "../styles/CalibrationPage.module.css";
 import Header from "./Header.jsx";
 import VideoStream from "./VideoStream.jsx";
 import { toPynputKey } from "../utils/pynputKey.js";
-import {
-  BACKEND_PORT,
-  TOLERANCE_DEGREE,
-  MIN_MATCH_RATIO,
-} from "../constants.jsx";
+import { BACKEND_PORT } from "../constants.jsx";
+import usePatientName from "./shared/usePatientName.js";
 
 import captureNowIcon from "../assets/captureNowIcon.png";
 import timer3Icon from "../assets/3secsTimerIcon.png";
 import timer5Icon from "../assets/5secsTimerIcon.png";
 import timer10Icon from "../assets/10secsTimerIcon.png";
 import completedRecordingIcon from "../assets/completedRecordingIcon.png";
-import savePosesIcon from "../assets/savePosesIcon.png";
+import saveExercisesIcon from "../assets/saveExercisesIcon.png";
 
 function CalibrationPage() {
   const navigate = useNavigate();
-  const [poseName, setPoseName] = useState("");
+  const location = useLocation();
+  const exerciseConfig = location.state?.exerciseConfig;
+
+  const {
+    exerciseName = "",
+    recordStartPose = false,
+    patientId = null,
+    returnPath = null,
+  } = exerciseConfig || {};
+  const patientName = usePatientName(patientId);
+  const patientDetailsPath = patientId
+    ? `/patient/${encodeURIComponent(patientId)}`
+    : "/";
+  const saveDestination = returnPath || patientDetailsPath;
+  const exerciseApiPath = patientId
+    ? `/patients/${encodeURIComponent(patientId)}/exercises`
+    : "/exercises";
+  const trimmedExerciseName = exerciseName.trim();
+  const draftUrl = `http://localhost:${BACKEND_PORT}${exerciseApiPath}/${encodeURIComponent(
+    trimmedExerciseName,
+  )}/draft`;
+  const exerciseSavedRef = useRef(false);
+  const discardRequestedRef = useRef(false);
+  const discardTimerRef = useRef(null);
+
   const [recording, setRecording] = useState(false);
-  const [recorded, setRecorded] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState("")
   const [streamError, setStreamError] = useState(false);
 
   const [countdownSeconds] = useState(5);
   const [countdown, setCountdown] = useState(null);
 
-  const [detectingKey, setDetectingKey] = useState(false);
-  const [detectedKey, setDetectedKey] = useState("");
-
   const [videoFullScreen, setVideoFullScreen] = useState(false);
+
+  const [currentPoseType, setCurrentPoseType] = useState(
+    recordStartPose ? "start" : "target",
+  );
+
+  const [recordedPoses, setRecordedPoses] = useState({
+    start: false,
+    target: false,
+  });
+
+  // Target pose is always required and start pose is only required when selected
+  const requiredPoseTypes = useMemo(() => {
+    return recordStartPose ? ["start", "target"] : ["target"];
+  }, [recordStartPose]);
+
+  const allRequiredPosesRecorded = requiredPoseTypes.every(
+    (poseType) => recordedPoses[poseType],
+  );
+
+  const currentPoseRecorded = recordedPoses[currentPoseType];
+  const currentPoseLabel =
+    currentPoseType === "start" ? "Start Pose" : "Target Pose";
+
+  useEffect(() => {
+    if (!exerciseConfig || !exerciseName.trim()) {
+      navigate(
+        patientId
+          ? `/patient/${encodeURIComponent(patientId)}/exercises/new`
+          : "/addExercise",
+        { replace: true },
+      );
+    }
+  }, [exerciseConfig, exerciseName, navigate, patientId]);
+
+  const discardDraft = useCallback(() => {
+    if (
+      !exerciseConfig ||
+      !trimmedExerciseName ||
+      exerciseSavedRef.current ||
+      discardRequestedRef.current
+    ) {
+      return Promise.resolve();
+    }
+
+    discardRequestedRef.current = true;
+    return fetch(draftUrl, {
+      method: "DELETE",
+      keepalive: true,
+    }).catch((error) => {
+      // A closed desktop window also terminates the backend process, so there
+      // is no persistent draft to recover if this best-effort request fails.
+      console.error("Failed to discard exercise draft:", error);
+    });
+  }, [draftUrl, exerciseConfig, trimmedExerciseName]);
+
+  useEffect(() => {
+    if (discardTimerRef.current !== null) {
+      window.clearTimeout(discardTimerRef.current);
+      discardTimerRef.current = null;
+    }
+
+    const handlePageHide = () => {
+      void discardDraft();
+    };
+    window.addEventListener("pagehide", handlePageHide);
+
+    return () => {
+      window.removeEventListener("pagehide", handlePageHide);
+      // Delay cleanup by one tick so React Strict Mode's development-only
+      // effect remount can cancel it. A real route exit leaves the timer live.
+      discardTimerRef.current = window.setTimeout(() => {
+        void discardDraft();
+      }, 0);
+    };
+  }, [discardDraft]);
 
   const startCountdown = (seconds) => {
     return new Promise((resolve) => {
@@ -51,92 +143,37 @@ function CalibrationPage() {
     });
   };
 
-  // Key input listener, and covert key to pynput format before storing to state 'detectedKey'
-  useEffect(() => {
-    if (!detectingKey) return;
-
-    const handleKeyDown = (e) => {
-      if (e.target.tagName === "INPUT") return;
-
-      const pynputKey = toPynputKey(e);
-
-      if (!pynputKey) {
-        setMessage(`Unsupported key: ${e.key}`);
-        return;
-      }
-
-      setDetectedKey(pynputKey);
-      setDetectingKey(false);
-      setMessage(`Choose a timer`);
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [detectingKey]);
-
   // Function to record pose and add pose name, keystroke and default tolerance degree & min match ratio
   const recordPose = async (seconds = countdownSeconds) => {
-    if (!poseName.trim()) {
-      setMessage("Please enter a pose name.");
+    if (!exerciseConfig) {
+      setMessage("Exercise configuration is missing.");
+      return;
+    }
+    if (!trimmedExerciseName.trim()) {
+      setMessage("Exercise name is missing.");
       return;
     }
 
-    if (!detectedKey) {
-      setMessage("Please assign a key before recording pose.");
+    if (!requiredPoseTypes.includes(currentPoseType)) {
+      setMessage("This pose type was not selected for calibration.");
       return;
     }
 
     try {
       setRecording(true);
+      setStreamError(false);
       if (seconds > 0) {
+        setMessage(`Prepare to record the ${currentPoseLabel.toLowerCase()}.`);
         await startCountdown(seconds);
       }
 
-      setMessage("Recording pose...");
+      setMessage(`Recording ${currentPoseLabel.toLowerCase()}...`);
 
+      // Update this part once backend is done
       const response = await fetch(
-        `http://localhost:${BACKEND_PORT}/poses/add`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-
-          body: JSON.stringify({
-            name: poseName.trim(),
-            keystroke: detectedKey || null,
-            overwrite: true,
-            tolerance_deg: TOLERANCE_DEGREE,
-            min_match_ratio: MIN_MATCH_RATIO,
-          }),
-        },
-      );
-
-      let data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || `Server error: ${response.status}`);
-      }
-
-      setMessage(`Pose "${data.name}" recorded successfully.`);
-      setRecorded(true);
-    } catch (err) {
-      console.error("Failed to record pose:", err);
-      setMessage(err.message);
-    } finally {
-      setRecording(false);
-      setCountdown(null);
-    }
-  };
-
-  // Save poses to database
-  const savePoses = async () => {
-    try {
-      setMessage("Saving poses...");
-      const response = await fetch(
-        `http://localhost:${BACKEND_PORT}/poses/save`,
+        `http://localhost:${BACKEND_PORT}${exerciseApiPath}/${encodeURIComponent(
+          trimmedExerciseName,
+        )}/poses/${currentPoseType}`,
         {
           method: "POST",
         },
@@ -146,48 +183,135 @@ function CalibrationPage() {
       if (!response.ok) {
         throw new Error(data.error || `Server error: ${response.status}`);
       }
-      setMessage("Pose saved successfully!");
-      navigate(`/settings?pose=${encodeURIComponent(poseName.trim())}`);
+
+      setRecordedPoses((current) => ({
+        ...current,
+        [currentPoseType]: true,
+      }));
+
+      setMessage(`${currentPoseLabel} recorded successfully.`);
     } catch (err) {
-      console.error("Failed to save poses:", err);
       setMessage(err.message);
+    } finally {
+      setRecording(false);
+      setCountdown(null);
     }
   };
 
-  const quitApp = async () => {
+  const saveExercises = async () => {
+    if (!allRequiredPosesRecorded) {
+      setMessage("Please record all selected poses before saving.");
+      return;
+    }
     try {
-      const response = await fetch(`http://localhost:${BACKEND_PORT}/quit`, {
-        method: "POST",
-      });
-
+      setMessage("Saving exercise poses...");
+      const response = await fetch(
+        `http://localhost:${BACKEND_PORT}${exerciseApiPath}/save`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ name: trimmedExerciseName }),
+        },
+      );
+      const data = await response.json();
       if (!response.ok) {
-        throw new Error("Server returned an error.");
+        throw new Error(data.error || `Server error: ${response.status}`);
       }
-    } catch (err) {
-      console.error("Failed to quit application:", err);
+
+      // Target-only recalibration: drop the old start pose after poses are saved.
+      if (!recordStartPose) {
+        const deleteRes = await fetch(
+          `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(
+            exerciseName.trim(),
+          )}/poses/start`,
+          { method: "DELETE" },
+        );
+        if (!deleteRes.ok) {
+          const deleteData = await deleteRes.json().catch(() => ({}));
+          throw new Error(
+            deleteData.error ||
+              deleteData.detail ||
+              "Could not remove start pose.",
+          );
+        }
+      }
+
+      setMessage("Exercise poses saved successfully.");
+      exerciseSavedRef.current = true;
+      const returnToSettings = location.state?.returnToSettings;
+      const returnFrom = location.state?.from;
+      if (returnToSettings) {
+        navigate(returnToSettings, {
+          state: {
+            from: returnFrom || "/session",
+            calibrationComplete: true,
+          },
+        });
+      } else {
+        navigate(saveDestination, { replace: true });
+      }
+    } catch (error) {
+      setMessage(error.message);
     }
   };
+
+  const resetPose = (poseType) => {
+    setRecordedPoses((current) => ({
+      ...current,
+      [poseType]: false,
+    }));
+    setCurrentPoseType(poseType);
+    setCountdown(null);
+    setMessage(
+      `Record the ${poseType === "start" ? "start pose" : "target pose"} again.`,
+    );
+    setStreamError(false);
+  };
+
+  const moveToTargetPose = () => {
+    setCurrentPoseType("target");
+    setCountdown(null);
+    setStreamError(false);
+  };
+
   return (
     <>
-      {!videoFullScreen && <Header />}
+      {!videoFullScreen && (
+        <Header>
+          {patientName && exerciseName && (
+            <h1 className={styles.contextTitle}>
+              {patientName} <span aria-hidden="true">|</span> {exerciseName}
+            </h1>
+          )}
+        </Header>
+      )}
 
       <div className={videoFullScreen ? styles.mainFullScreen : styles.main}>
         {/* Display video stream when no poses are recorded yet */}
-        {!recorded && (
+        {!currentPoseRecorded && (
           <VideoStream
-            title="Record Target Pose"
+            title={`Record ${currentPoseLabel}`}
             showHeader={!videoFullScreen}
             headerContent={
               <div className={styles.statusBar}>
-                <p>{recording ? `Capturing in ${countdown}...` : ""}</p>
+                <p>
+                  {recording && countdown != null
+                    ? `Capturing in ${countdown}...`
+                    : message}
+                </p>
               </div>
             }
             onLoadFailed={() => {
-              setMessage("Load failed");
+              setMessage("Video stream failed to load");
               setStreamError(true);
             }}
             onFullScreenChange={setVideoFullScreen}
-            onReconnect={() => setStreamError(false)}
+            onReconnect={() => {
+              setStreamError(false);
+              setMessage("Video stream connected.");
+            }}
           >
             {/* Display countdown overlay when recording countdown starts */}
             {countdown !== null && (
@@ -199,154 +323,156 @@ function CalibrationPage() {
         {!videoFullScreen && (
           <>
             {/* Display completed page when a pose is recorded */}
-            {recorded && (
+            {currentPoseRecorded && (
               <div className={styles.completedDisplay}>
                 <img
                   className={styles.completedIcon}
                   src={completedRecordingIcon}
                   alt="Completed Recording Icon"
                 />
-                <p className={styles.completedText}>Recording Completed!</p>
+                <p className={styles.completedText}>
+                  {" "}
+                  {currentPoseLabel} Recording Completed!
+                </p>
               </div>
             )}
-            {/* Display sidebar content with status display for both recording and completed pages */}
             <div className={styles.sideBar}>
-              <div className={styles.sideBarContent}>
-                <button className={styles.status}>
-                  <p className={styles.message}>
-                    <span
-                      className={`${styles.dot} ${
-                        message === "Load failed"
-                          ? styles.redDot
-                          : styles.greenDot
-                      }`}
-                    >
-                      ●
-                    </span>
-                    {recording
-                      ? "Recording..."
-                      : message || "Record Target Pose"}
-                  </p>
-                </button>
-                {/* Display input fields and timer options at pre-recording stage */}
-                {!recorded && (
-                  <>
-                    <p className={styles.stepTitle}>1. Enter pose name</p>
-                    <input
-                      className={styles.input}
-                      value={poseName}
-                      onChange={(e) => setPoseName(e.target.value)}
-                      placeholder="Pose name"
-                    />
-                    <p className={styles.stepTitle}>2. Choose control key</p>
+              <p className={styles.stepTitle}>
+                {currentPoseRecorded
+                  ? `${currentPoseLabel} recorded successfully`
+                  : `Choose a timer to capture the ${currentPoseLabel.toLowerCase()}`}
+              </p>
+              <div className={styles.poseMenu}>
+                <div className={styles.poseTypeButtons}>
+                  {currentPoseType === "start" && !recordedPoses.start && (
                     <button
-                      className={styles.btn}
-                      onClick={() => {
-                        setDetectedKey("");
-                        setDetectingKey(true);
-                        setMessage("Press any key...");
-                      }}
+                      type="button"
+                      className={styles.poseTypeBtn}
+                      onClick={() => setCurrentPoseType("start")}
                       disabled={recording}
                     >
-                      {detectingKey
-                        ? "Detecting..."
-                        : detectedKey
-                          ? `Detected Key: ${detectedKey}`
-                          : "Click To Start Detecting Key"}
+                      Start Pose
                     </button>
-                    <p className={styles.stepTitle}>
-                      3. Choose a timer to capture target pose
-                    </p>
-                    <div className={styles.poseMenu}>
-                      <button className={styles.targetBtn}>Target Pose</button>
-                      <div className={styles.timerMenuCard}>
-                        <button
-                          className={styles.timerMenuItem}
-                          onClick={() => recordPose(0)}
-                          disabled={recording || streamError}
-                        >
-                          <img
-                            className={styles.icon}
-                            src={captureNowIcon}
-                            alt="Capture Now Icon"
-                          />
-                          <span>Capture Now</span>
-                        </button>
-                        <button
-                          className={styles.timerMenuItem}
-                          onClick={() => recordPose(3)}
-                          disabled={recording || streamError}
-                        >
-                          <img
-                            className={styles.icon}
-                            src={timer3Icon}
-                            alt="3secs Timer Icon"
-                          />
-                          <span>Start 3s Timer</span>
-                        </button>
-                        <button
-                          className={`${styles.timerMenuItem} ${styles.active}`}
-                          onClick={() => recordPose(5)}
-                          disabled={recording || streamError}
-                        >
-                          <img
-                            className={styles.icon}
-                            src={timer5Icon}
-                            alt="5secsTimerIcon"
-                          />
+                  )}
 
-                          <span>Start 5s Timer</span>
-                        </button>
+                  {currentPoseType === "target" && !recordedPoses.target && (
+                    <button
+                      type="button"
+                      className={styles.poseTypeBtn}
+                      onClick={() => setCurrentPoseType("target")}
+                      disabled={recording}
+                    >
+                      Target Pose
+                    </button>
+                  )}
+                </div>
+                {!currentPoseRecorded && (
+                  <div className={styles.timerMenuCard}>
+                    <button
+                      className={styles.timerMenuItem}
+                      onClick={() => recordPose(0)}
+                      disabled={recording || streamError}
+                    >
+                      <img
+                        className={styles.icon}
+                        src={captureNowIcon}
+                        alt="Capture Now Icon"
+                      />
+                      <span>Capture Now</span>
+                    </button>
+                    <button
+                      className={styles.timerMenuItem}
+                      onClick={() => recordPose(3)}
+                      disabled={recording || streamError}
+                    >
+                      <img
+                        className={styles.icon}
+                        src={timer3Icon}
+                        alt="3secs Timer Icon"
+                      />
+                      <span>Start 3s Timer</span>
+                    </button>
+                    <button
+                      className={`${styles.timerMenuItem} ${styles.active}`}
+                      onClick={() => recordPose(5)}
+                      disabled={recording || streamError}
+                    >
+                      <img
+                        className={styles.icon}
+                        src={timer5Icon}
+                        alt="5secsTimerIcon"
+                      />
 
-                        <button
-                          className={styles.timerMenuItem}
-                          onClick={() => recordPose(10)}
-                          disabled={recording || streamError}
-                        >
-                          <img
-                            className={styles.icon}
-                            src={timer10Icon}
-                            alt="10secsTimerIcon"
-                          />
+                      <span>Start 5s Timer</span>
+                    </button>
 
-                          <span>Start 10s Timer</span>
-                        </button>
-                      </div>
-                    </div>
+                    <button
+                      className={styles.timerMenuItem}
+                      onClick={() => recordPose(10)}
+                      disabled={recording || streamError}
+                    >
+                      <img
+                        className={styles.icon}
+                        src={timer10Icon}
+                        alt="10secsTimerIcon"
+                      />
+
+                      <span>Start 10s Timer</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className={styles.bottomBtns}>
+                {currentPoseType === "start" && recordedPoses.start && (
+                  <>
+                    <button
+                      type="button"
+                      className={styles.btn}
+                      onClick={() => resetPose("start")}
+                      disabled={recording}
+                    >
+                      ↺ Redo Start Pose
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.btn}
+                      onClick={moveToTargetPose}
+                      disabled={recording}
+                    >
+                      Continue to Target Pose →
+                    </button>
                   </>
                 )}
-                <div className={styles.bottomBtns}>
-                  {/* Display save and reset calibration buttons after a pose is recorded */}
-                  {recorded && (
-                    <>
-                      <button className={styles.btn} onClick={savePoses}>
+
+                {currentPoseType === "target" && recordedPoses.target && (
+                  <>
+                    <button
+                      type="button"
+                      className={styles.btn}
+                      onClick={() => resetPose("target")}
+                      disabled={recording}
+                    >
+                      ↺ Redo Target Pose
+                    </button>
+
+                    {allRequiredPosesRecorded && (
+                      <button
+                        type="button"
+                        className={styles.btn}
+                        onClick={saveExercises}
+                        disabled={recording}
+                      >
                         <img
                           className={styles.saveIcon}
-                          src={savePosesIcon}
-                          alt="Save Poses Icon"
+                          src={saveExercisesIcon}
+                          alt="Save Exercise"
                         />
-                        Save Pose
+                        Save Exercise
                       </button>
-                      <button
-                        className={styles.btn}
-                        onClick={() => {
-                          setRecorded(false);
-                          setCountdown(null);
-                          setMessage("");
-                          setStreamError(false);
-                        }}
-                      >
-                        ↺ Reset Calibration
-                      </button>
-                    </>
-                  )}
-                  <button
-                    className={`${styles.btn} ${styles.quit}`}
-                    onClick={quitApp}
-                  >
-                    ⏻ Quit
-                  </button>
-                </div>
+                    )}
+                  </>
+                )}
               </div>
             </div>
           </>

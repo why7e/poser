@@ -10,6 +10,7 @@ models/*.part
 *.vscode
 *.idea
 *dist
+exercises.json
 poses.json
 *data
 
@@ -17,3 +18,8 @@ poses.json
 .coverage.*
 htmlcov/
 coverage.xml
+data/*
+*.db
+*target_pose_images
+
+build/

@@ -7,33 +7,41 @@
 .main {
   height: 100vh;
   display: grid;
-  grid-template-columns: 1fr 280px;
+  grid-template-columns: 1fr 380px;
   overflow: hidden;
   padding-top: 4rem;
+}
+
+.contextTitle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: min(65vw, 850px);
+  margin: 0;
+  overflow: hidden;
+  color: #1f2330;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
 }
 
 .sideBar {
   display: flex;
   flex-direction: column;
-  background-color: white;
+  background-color: #e7f0f2;
   border-radius: 16px;
   padding: 1rem;
   gap: 1.25rem;
-  min-height: 420px;
 
   margin-left: 1rem;
   margin-right: 1rem;
 
   align-items: center;
   text-align: start;
-}
-
-.sideBarContent {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .btn {
@@ -57,30 +65,11 @@
   color: #e8e8e8;
 }
 
-.quit {
-  border: 2px solid #e24b4a;
-  color: #e24b4a;
-  background: transparent;
-  margin-bottom: 10px;
-}
-
-.quit:hover {
-  background: #5d2d2d;
-}
-
 .bottomBtns {
   display: flex;
   flex-direction: column;
   margin-top: auto;
   gap: 6px;
-}
-
-.input {
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid #ccc;
-  font-size: 14px;
-  width: 180px;
 }
 
 .countdownOverlay {
@@ -146,7 +135,7 @@
   margin-right: 0.5rem;
 }
 
-.targetBtn {
+.poseTypeBtn {
   height: 30px;
   background-color: #5667a8;
   border: none;
@@ -154,43 +143,6 @@
   width: 12rem;
   border-radius: 20px 20px 0 0;
   font-size: 1rem;
-}
-
-.message {
-  font-size: 1rem;
-  display: flex;
-  align-self: center;
-}
-
-.dot {
-  font-size: 1rem;
-  width: 2rem;
-  align-self: center;
-}
-
-.redDot {
-  color: #e53935;
-}
-
-.greenDot {
-  color: #43a047;
-}
-
-.status {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  background-color: #F3F0F0;
-  border-radius: 50px;
-  padding: 0.4rem 0.9rem 0.4rem 0.5rem;
-  font-size: 0.9rem;
-  color: #1f2330;
-  border: none;
-  box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.1);
-
-  margin-top: 10px;
-
-  width: 200px;
 }
 
 .completedDisplay {
@@ -234,11 +186,6 @@
 
     align-items: center;
     justify-content: center;
-  }
-
-  .displayPanel {
-    width: 100%;
-    min-height: 420px;
   }
 
   .sideBar {
