@@ -54,7 +54,7 @@ function SettingsPage() {
   // Page that opened edit (Launch, patient details, etc.). Default to session.
   const returnTo = location.state?.from || "/session";
 
-  const [poseId, setPoseId] = useState("");
+  const [poseName, setPoseName] = useState("");
   const [exerciseName, setExerciseName] = useState("");
   const [keystroke, setKeystroke] = useState("");
   const [toleranceDeg, setToleranceDeg] = useState(20);
@@ -126,7 +126,7 @@ function SettingsPage() {
           ? null
           : exercise.selected_landmarks;
 
-      setPoseId(exercise.name);
+      setPoseName(exercise.name);
       setExerciseName(exercise.name);
       setKeystroke(exercise.keystroke ?? "");
       setToleranceDeg(exercise.tolerance_deg ?? 20);
@@ -202,7 +202,7 @@ function SettingsPage() {
   }
 
   async function handleSave() {
-    if (!poseId) {
+    if (!poseName) {
       setMessage("No exercise to save.");
       return;
     }
@@ -241,7 +241,7 @@ function SettingsPage() {
     setMessage("");
 
     try {
-      if (trimmedName !== poseId) {
+      if (trimmedName !== poseName) {
         const existsRes = await fetch(
           `http://localhost:${BACKEND_PORT}/exercises/exists?name=${encodeURIComponent(
             trimmedName,
@@ -262,7 +262,7 @@ function SettingsPage() {
       }
 
       const res = await fetch(
-        `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(poseId)}`,
+        `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(poseName)}`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -285,7 +285,7 @@ function SettingsPage() {
         return;
       }
 
-      setPoseId(data.name);
+      setPoseName(data.name);
       setExerciseName(data.name);
       setKeystroke(data.keystroke ?? "");
       setToleranceDeg(data.tolerance_deg);
@@ -307,7 +307,7 @@ function SettingsPage() {
   }
 
   async function handleRedoCalibration() {
-    if (!poseId) {
+    if (!poseName) {
       setMessage("No exercise to calibrate.");
       return;
     }
@@ -333,8 +333,8 @@ function SettingsPage() {
 
     try {
       // Rename first if needed (without changing joints).
-      let currentName = poseId;
-      if (trimmedName !== poseId) {
+      let currentName = poseName;
+      if (trimmedName !== poseName) {
         const existsRes = await fetch(
           `http://localhost:${BACKEND_PORT}/exercises/exists?name=${encodeURIComponent(
             trimmedName,
@@ -354,7 +354,7 @@ function SettingsPage() {
         }
 
         const renameRes = await fetch(
-          `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(poseId)}`,
+          `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(poseName)}`,
           {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
@@ -371,38 +371,13 @@ function SettingsPage() {
           throw new Error(renameData.detail || "Could not rename exercise.");
         }
         currentName = renameData.name;
-        setPoseId(currentName);
+        setPoseName(currentName);
       }
 
-      if (jointsDirty) {
-        // Overwrite clears recorded poses so new joint selection can be applied.
-        const createRes = await fetch(
-          `http://localhost:${BACKEND_PORT}/exercises`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              name: currentName,
-              keystroke: keystroke || null,
-              tolerance_deg: toleranceDeg,
-              min_match_ratio: minMatchRatio,
-              selected_landmarks: landmarksPayload(
-                selectedJoints,
-                allLandmarkIds,
-              ),
-              enabled,
-              overwrite: true,
-            }),
-          },
-        );
-        const createData = await createRes.json();
-        if (!createRes.ok) {
-          throw new Error(
-            createData.detail || "Could not update joint selection.",
-          );
-        }
-      } else {
-        // Keep existing poses; only sync name/key/sliders before re-recording.
+      // A joint change rides on the overwrite draft below (which clears poses so
+      // the new selection can apply). Other setting edits are patched onto the
+      // saved exercise now so they survive even if calibration is abandoned.
+      if (!jointsDirty) {
         const patchRes = await fetch(
           `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(currentName)}`,
           {
@@ -419,6 +394,30 @@ function SettingsPage() {
         if (!patchRes.ok) {
           throw new Error(patchData.detail || "Could not update settings.");
         }
+      }
+
+      // Re-recording poses operates on a calibration draft, so seed one from the
+      // current settings. Without this, capturing a pose 404s ("No calibration
+      // draft exists") on the settings -> redo calibration path.
+      const createRes = await fetch(
+        `http://localhost:${BACKEND_PORT}/exercises`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: currentName,
+            keystroke: keystroke || null,
+            tolerance_deg: toleranceDeg,
+            min_match_ratio: minMatchRatio,
+            selected_landmarks: landmarksPayload(selectedJoints, allLandmarkIds),
+            enabled,
+            overwrite: true,
+          }),
+        },
+      );
+      const createData = await createRes.json();
+      if (!createRes.ok) {
+        throw new Error(createData.detail || "Could not start recalibration.");
       }
 
       navigate("/calibration", {
@@ -529,7 +528,7 @@ function SettingsPage() {
               type="text"
               value={exerciseName}
               onChange={(e) => setExerciseName(e.target.value)}
-              disabled={!poseId}
+              disabled={!poseName}
             />
           </div>
 
@@ -539,7 +538,7 @@ function SettingsPage() {
               type="button"
               className={styles.fieldInput}
               onClick={() => setDetectingKey(true)}
-              disabled={!poseId}
+              disabled={!poseName}
             >
               {detectingKey
                 ? "Press a key..."
@@ -600,7 +599,7 @@ function SettingsPage() {
                   type="checkbox"
                   checked={hasStartPose}
                   onChange={(e) => handleStartPoseToggle(e.target.checked)}
-                  disabled={!poseId}
+                  disabled={!poseName}
                 />
                 <span>Include Start Pose (Optional)</span>
               </label>
@@ -620,7 +619,7 @@ function SettingsPage() {
                     type="checkbox"
                     checked={selectedJoints === null}
                     onChange={(e) => toggleFullBody(e.target.checked)}
-                    disabled={!poseId}
+                    disabled={!poseName}
                   />
                   <span>Full Body</span>
                 </label>
@@ -643,7 +642,7 @@ function SettingsPage() {
                             type="checkbox"
                             checked={isGroupFullySelected(group)}
                             onChange={() => toggleGroupSelectAll(group)}
-                            disabled={!poseId}
+                            disabled={!poseName}
                           />
                           <span>Select All</span>
                         </label>
@@ -653,7 +652,7 @@ function SettingsPage() {
                               type="checkbox"
                               checked={isJointSelected(joint.id)}
                               onChange={() => toggleJoint(joint.id)}
-                              disabled={!poseId}
+                              disabled={!poseName}
                             />
                             <span>{joint.label}</span>
                           </label>
@@ -679,7 +678,7 @@ function SettingsPage() {
                       max="45"
                       value={toleranceDeg}
                       onChange={(e) => setToleranceDeg(Number(e.target.value))}
-                      disabled={!poseId}
+                      disabled={!poseName}
                       style={{ "--fill": toleranceFill }}
                     />
                     <div className={styles.sliderTicks}>
@@ -701,7 +700,7 @@ function SettingsPage() {
                       step="0.01"
                       value={minMatchRatio}
                       onChange={(e) => setMinMatchRatio(Number(e.target.value))}
-                      disabled={!poseId}
+                      disabled={!poseName}
                       style={{ "--fill": ratioFill }}
                     />
                     <div className={styles.sliderTicks}>
@@ -719,7 +718,7 @@ function SettingsPage() {
                 type="button"
                 className={styles.launchBtn}
                 onClick={handleRedoCalibration}
-                disabled={!poseId || loading || saving}
+                disabled={!poseName || loading || saving}
               >
                 ↺ Redo Calibration
               </button>
@@ -727,7 +726,7 @@ function SettingsPage() {
                 type="button"
                 className={styles.saveBtn}
                 onClick={handleSave}
-                disabled={!poseId || loading || saving}
+                disabled={!poseName || loading || saving}
               >
                 <img src={saveExercisesIcon} alt="" className={styles.saveIcon} />
                 Save Edits
