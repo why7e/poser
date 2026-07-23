@@ -4,6 +4,7 @@ import styles from "../styles/AddNewExercisePage.module.css";
 import Header from "./Header.jsx";
 import { toPynputKey } from "../utils/pynputKey.js";
 import { BACKEND_PORT } from "../constants.jsx";
+import usePatientName from "./shared/usePatientName.js";
 
 function GroupCheckbox({ checked, indeterminate, onChange }) {
   const checkboxRef = useRef(null);
@@ -27,6 +28,7 @@ function GroupCheckbox({ checked, indeterminate, onChange }) {
 function AddNewExercisePage() {
   const navigate = useNavigate();
   const { patientId } = useParams();
+  const patientName = usePatientName(patientId);
   const patientExercisePath = patientId
     ? `/patients/${encodeURIComponent(patientId)}/exercises`
     : "/exercises";
@@ -198,14 +200,16 @@ function AddNewExercisePage() {
 
   const navigateToCalibration = (overwrite = false) => {
     const trimmedName = exerciseName.trim();
+    const patientDetailsPath = patientId
+      ? `/patient/${encodeURIComponent(patientId)}`
+      : "/";
     navigate("/calibration", {
       state: {
         exerciseConfig: {
           exerciseName: trimmedName,
-          targetPoseName: `${trimmedName}_targetPose`,
-          startPoseName: `${trimmedName}_startPose`,
           recordStartPose,
           patientId: patientId || null,
+          returnPath: patientDetailsPath,
         },
       },
     });
@@ -342,7 +346,11 @@ function AddNewExercisePage() {
 
   return (
     <>
-      <Header />
+      <Header>
+        {patientName && (
+          <h1 className={styles.contextTitle}>{patientName}</h1>
+        )}
+      </Header>
       <div className={styles.main}>
         <div className={styles.leftColumn}>
           <button className={styles.status}>

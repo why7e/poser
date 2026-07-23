@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { BACKEND_PORT } from "../constants.jsx";
+import usePatientName from "./shared/usePatientName.js";
 
 import styles from "../styles/LaunchSessionPage.module.css";
 import Header from "./Header.jsx";
@@ -8,13 +9,12 @@ import VideoStream from "./VideoStream.jsx";
 import activeIcon from "../assets/active-icon.png";
 import inactiveIcon from "../assets/inactive-icon.png";
 import backIcon from "../assets/back-icon.png";
-import fullScreenIcon from "../assets/full-screen-icon.png";
-import exitFullScreenIcon from "../assets/exit-full-screen-icon.png";
 
 function LaunchSessionPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const patientId = searchParams.get("patient");
+  const patientName = usePatientName(patientId);
 
   const [started, setStarted] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -26,6 +26,17 @@ function LaunchSessionPage() {
 
   const [matchedExercise, setMatchedExercise] = useState(null);
   const pollRef = useRef(null);
+
+  // A session must never outlive this page: leaving it should immediately
+  // release held keys and reset the pose sequencer on the backend.
+  useEffect(() => {
+    return () => {
+      fetch(`http://localhost:${BACKEND_PORT}/session/end`, {
+        method: "POST",
+        keepalive: true,
+      }).catch((err) => console.error("Failed to end session on exit:", err));
+    };
+  }, []);
 
   useEffect(() => {
     if (!started) {
@@ -39,7 +50,7 @@ function LaunchSessionPage() {
         const res = await fetch(`http://localhost:${BACKEND_PORT}/match`);
         if (!res.ok) throw new Error("Failed to fetch match status");
         const data = await res.json();
-        setMatchedExercise(data.matched ? data.name : null);
+        setMatchedExercise(data.matched ? data.exercise_name : null);
       } catch (err) {
         console.error("Match polling failed:", err);
       }
@@ -86,8 +97,6 @@ function LaunchSessionPage() {
   }, [patientId]);
 
   const toggleExercise = (name) => {
-    const previousExercises = exercises;
-
     // Update the interface immediately
     setExercises((currentExercises) =>
       currentExercises.map((exercise) =>
@@ -128,12 +137,18 @@ function LaunchSessionPage() {
 
   return (
     <div className={styles.sessionPage}>
-      {!isFullScreen && <Header />}
+      {!isFullScreen && (
+        <Header>
+          {patientName && (
+            <h1 className={styles.contextTitle}>{patientName}</h1>
+          )}
+        </Header>
+      )}
 
       <div className={isFullScreen ? styles.mainFullScreen : styles.main}>
         {!isFullScreen && (
           <h1 className={styles.heading}>
-            {started ? "Session In Progress" : "Ready to Launch"}
+            {started ? "Session In Progress" : "Session Preview"}
           </h1>
         )}
         <div
