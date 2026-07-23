@@ -12,8 +12,8 @@ models/*.part
 *dist
 exercises.json
 poses.json
-patients.json
-*data
+data/*
+*.db
 *target_pose_images
 
 build/

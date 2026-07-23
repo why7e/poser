@@ -18,6 +18,18 @@ import searchIcn from '../../assets/search-icon.png';
 import addPersonIcn from '../../assets/add-person-icon.png';
 import defaultProfileIcn from '../../assets/default-profile-icon.png';
 
+const responseError = async (response, fallbackMessage) => {
+  try {
+    const body = await response.json();
+    if (typeof body.detail === 'string' && body.detail.trim()) {
+      return new Error(body.detail);
+    }
+  } catch {
+    // The fallback below covers empty and non-JSON error responses.
+  }
+  return new Error(fallbackMessage);
+};
+
 function DashboardPage() {
   const navigate = useNavigate();
   const [patients, setPatients] = useState([]);
@@ -75,7 +87,7 @@ function DashboardPage() {
         },
         body: JSON.stringify(newPatient),
       });
-      if (!res.ok) throw new Error('Failed to add patients');
+      if (!res.ok) throw await responseError(res, 'Failed to add patient');
       const data = await res.json();
 
       // update patient list with new patient 
@@ -111,7 +123,9 @@ function DashboardPage() {
         },
       );
 
-      if (!res.ok) throw new Error('Failed to update patient details');
+      if (!res.ok) {
+        throw await responseError(res, 'Failed to update patient details');
+      }
       const data = await res.json();
 
       setPatients((prev) =>

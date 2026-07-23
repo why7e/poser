@@ -5,6 +5,21 @@
   background-color: #ffffff;
 }
 
+.contextTitle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: min(55vw, 700px);
+  margin: 0;
+  overflow: hidden;
+  color: #1f2330;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+
 /* main camera view area */
 .main {
   flex: 1;

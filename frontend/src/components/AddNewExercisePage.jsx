@@ -4,6 +4,7 @@ import styles from "../styles/AddNewExercisePage.module.css";
 import Header from "./Header.jsx";
 import { toPynputKey, formatKeyDisplay } from "../utils/pynputKey.js";
 import { BACKEND_PORT } from "../constants.jsx";
+import usePatientName from "./shared/usePatientName.js";
 
 const DETECTION_GROUP_META = [
   { id: "left_upper", label: "Upper Left Limb" },
@@ -15,6 +16,7 @@ const DETECTION_GROUP_META = [
 function AddNewExercisePage() {
   const navigate = useNavigate();
   const { patientId } = useParams();
+  const patientName = usePatientName(patientId);
   const patientExercisePath = patientId
     ? `/patients/${encodeURIComponent(patientId)}/exercises`
     : "/exercises";
@@ -202,14 +204,16 @@ function AddNewExercisePage() {
 
   const navigateToCalibration = () => {
     const trimmedName = exerciseName.trim();
+    const patientDetailsPath = patientId
+      ? `/patient/${encodeURIComponent(patientId)}`
+      : "/";
     navigate("/calibration", {
       state: {
         exerciseConfig: {
           exerciseName: trimmedName,
-          targetPoseName: `${trimmedName}_targetPose`,
-          startPoseName: `${trimmedName}_startPose`,
           recordStartPose,
           patientId: patientId || null,
+          returnPath: patientDetailsPath,
         },
       },
     });
@@ -272,7 +276,11 @@ function AddNewExercisePage() {
 
   return (
     <div className={styles.page}>
-      <Header variant="blue" />
+      <Header variant="blue">
+        {patientName && (
+          <h1 className={styles.contextTitle}>{patientName}</h1>
+        )}
+      </Header>
 
       <main className={styles.main}>
         {message && (
