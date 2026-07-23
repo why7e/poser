@@ -427,8 +427,6 @@ function SettingsPage() {
           returnToSettings: `/settings?pose=${encodeURIComponent(currentName)}`,
           exerciseConfig: {
             exerciseName: currentName,
-            targetPoseName: `${currentName}_targetPose`,
-            startPoseName: `${currentName}_startPose`,
             recordStartPose: hasStartPose,
           },
         },
