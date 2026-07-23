@@ -23,7 +23,7 @@
   width: max-content;
   max-width: min(90vw, 640px);
   padding: 0.55rem 0.75rem;
-  background: #a0b2c5;
+  background: #d83a3a;
   border-radius: 12px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
@@ -207,9 +207,12 @@
 }
 
 .poseOption input:checked {
-  background: #bccddf;
-  border-color: #bccddf;
-  box-shadow: inset 0 0 0 2px #e7f0f2;
+  background-color: transparent;
+  border-color: #7a8699;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 12 10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 5l3.5 3.5L11 1' fill='none' stroke='%231f2330' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 0.7rem;
 }
 
 .poseOption input:disabled {
@@ -317,9 +320,67 @@ input.fieldInput {
   padding: 0.7rem 1rem;
 }
 
-.detectionBox .boxTitle {
+.detectionTitleRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 0.55rem;
+  align-items: center;
   margin-bottom: 0.5rem;
+}
+
+.detectionTitleRow .boxTitle {
+  margin-bottom: 0;
   font-size: 1.05rem;
+}
+
+.fullBodyOption {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.35rem 0.55rem;
+  border-radius: 10px;
+  background: #b6c3d0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #ffffff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fullBodyOption input {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin: 0;
+  border: 1.5px solid #ffffff;
+  border-radius: 2px;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.fullBodyOption input:checked {
+  background-color: transparent;
+  border-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 12 10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 5l3.5 3.5L11 1' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 0.65rem;
+}
+
+.fullBodyOption input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.fullBodyOption:has(input:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .detectionGrid {
@@ -343,46 +404,20 @@ input.fieldInput {
 .limbHeader {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
   width: 100%;
-  border: none;
   border-bottom: 1px solid #ffffff;
-  background: #bccddf;
+  background: #b6c3d0;
   color: #ffffff;
   padding: 0.35rem 0.55rem;
   font-size: 0.75rem;
   font-weight: 700;
   text-align: left;
-  cursor: pointer;
   flex-shrink: 0;
-}
-
-.limbCardOpen .limbHeader {
-  background: #b6c3d0;
-}
-
-.limbHeader:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .limbTitle {
   color: #ffffff;
   line-height: 1.2;
-}
-
-.limbArrow {
-  flex-shrink: 0;
-  width: 10px;
-  height: 6px;
-  color: #ffffff;
-  transition: transform 0.15s ease;
-  transform: rotate(0deg);
-}
-
-.limbCardOpen .limbArrow {
-  transform: rotate(180deg);
 }
 
 .limbOptions {
@@ -393,11 +428,6 @@ input.fieldInput {
   padding: 0.4rem 0.6rem 0.45rem;
   background: #bccddf;
   flex: 0 0 auto;
-}
-
-.limbCard:not(.limbCardOpen) .jointOption {
-  visibility: hidden;
-  pointer-events: none;
 }
 
 .jointOption {
@@ -426,8 +456,12 @@ input.fieldInput {
 }
 
 .jointOption input:checked {
-  background: #ffffff;
-  box-shadow: inset 0 0 0 2px #bccddf;
+  background-color: transparent;
+  border-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 12 10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 5l3.5 3.5L11 1' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 0.7rem;
 }
 
 .jointOption input:disabled {

@@ -74,7 +74,6 @@ function SettingsPage() {
   const [selectedJoints, setSelectedJoints] = useState(null);
   const [originalSelectedJoints, setOriginalSelectedJoints] = useState(null);
   const [landmarks, setLandmarks] = useState([]);
-  const [openGroups, setOpenGroups] = useState(() => new Set());
 
   const allLandmarkIds = landmarks.map((landmark) => landmark.id);
   const jointsDirty = !jointsEqual(
@@ -444,16 +443,12 @@ function SettingsPage() {
   const toleranceFill = `${(toleranceDeg / 45) * 100}%`;
   const ratioFill = `${((minMatchRatio - 0.5) / 0.5) * 100}%`;
 
-  function toggleGroupOpen(groupId) {
-    setOpenGroups((current) => {
-      const next = new Set(current);
-      if (next.has(groupId)) {
-        next.delete(groupId);
-      } else {
-        next.add(groupId);
-      }
-      return next;
-    });
+  function toggleFullBody(checked) {
+    if (checked) {
+      setSelectedJoints(null);
+    } else {
+      setSelectedJoints([]);
+    }
   }
 
   function isJointSelected(jointId) {
@@ -620,39 +615,29 @@ function SettingsPage() {
 
           <div className={styles.rightLower}>
             <div className={`${styles.box} ${styles.detectionBox}`}>
-              <h2 className={styles.boxTitle}>Detection Area</h2>
+              <div className={styles.detectionTitleRow}>
+                <h2 className={styles.boxTitle}>Detection Area</h2>
+                <label className={styles.fullBodyOption}>
+                  <input
+                    type="checkbox"
+                    checked={selectedJoints === null}
+                    onChange={(e) => toggleFullBody(e.target.checked)}
+                    disabled={!poseId}
+                  />
+                  <span>Full Body</span>
+                </label>
+              </div>
               <div className={styles.detectionGrid}>
                 {detectionGroups.map((group) => {
                   const selectedCount = getGroupSelectedCount(group);
-                  const isOpen = openGroups.has(group.id);
 
                   return (
-                    <div
-                      key={group.id}
-                      className={`${styles.limbCard} ${
-                        isOpen ? styles.limbCardOpen : ""
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        className={styles.limbHeader}
-                        onClick={() => toggleGroupOpen(group.id)}
-                        disabled={!poseId}
-                        aria-expanded={isOpen}
-                      >
+                    <div key={group.id} className={styles.limbCard}>
+                      <div className={styles.limbHeader}>
                         <span className={styles.limbTitle}>
                           {selectedCount}/{group.joints.length} {group.label}
                         </span>
-                        <svg
-                          className={styles.limbArrow}
-                          viewBox="0 0 10 6"
-                          width="10"
-                          height="6"
-                          aria-hidden="true"
-                        >
-                          <path d="M0 0l5 6 5-6z" fill="currentColor" />
-                        </svg>
-                      </button>
+                      </div>
 
                       <div className={styles.limbOptions}>
                         <label className={styles.jointOption}>
