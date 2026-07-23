@@ -31,7 +31,6 @@ function AddNewExercisePage() {
   const [landmarks, setLandmarks] = useState([]);
   // null = all joints selected (same as edit page)
   const [selectedLandmarks, setSelectedLandmarks] = useState(null);
-  const [openGroups, setOpenGroups] = useState(() => new Set());
 
   const toleranceFill = `${(toleranceDeg / 45) * 100}%`;
   const ratioFill = `${((minMatchRatio - 0.5) / 0.5) * 100}%`;
@@ -216,16 +215,12 @@ function AddNewExercisePage() {
     });
   };
 
-  function toggleGroupOpen(groupId) {
-    setOpenGroups((current) => {
-      const next = new Set(current);
-      if (next.has(groupId)) {
-        next.delete(groupId);
-      } else {
-        next.add(groupId);
-      }
-      return next;
-    });
+  function toggleFullBody(checked) {
+    if (checked) {
+      setSelectedLandmarks(null);
+    } else {
+      setSelectedLandmarks([]);
+    }
   }
 
   function isJointSelected(jointId) {
@@ -310,7 +305,17 @@ function AddNewExercisePage() {
             </div>
 
             <div className={`${styles.box} ${styles.detectionBox}`}>
-              <h2 className={styles.boxTitle}>Detection Area</h2>
+              <div className={styles.detectionTitleRow}>
+                <h2 className={styles.boxTitle}>Detection Area</h2>
+                <label className={styles.fullBodyOption}>
+                  <input
+                    type="checkbox"
+                    checked={selectedLandmarks === null}
+                    onChange={(e) => toggleFullBody(e.target.checked)}
+                  />
+                  <span>Full Body</span>
+                </label>
+              </div>
               <p className={styles.description}>
                 Select connected joints that should be used when matching this
                 exercise
@@ -318,34 +323,14 @@ function AddNewExercisePage() {
               <div className={styles.detectionGrid}>
                 {detectionGroups.map((group) => {
                   const selectedCount = getGroupSelectedCount(group);
-                  const isOpen = openGroups.has(group.id);
 
                   return (
-                    <div
-                      key={group.id}
-                      className={`${styles.limbCard} ${
-                        isOpen ? styles.limbCardOpen : ""
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        className={styles.limbHeader}
-                        onClick={() => toggleGroupOpen(group.id)}
-                        aria-expanded={isOpen}
-                      >
+                    <div key={group.id} className={styles.limbCard}>
+                      <div className={styles.limbHeader}>
                         <span className={styles.limbTitle}>
                           {selectedCount}/{group.joints.length} {group.label}
                         </span>
-                        <svg
-                          className={styles.limbArrow}
-                          viewBox="0 0 10 6"
-                          width="10"
-                          height="6"
-                          aria-hidden="true"
-                        >
-                          <path d="M0 0l5 6 5-6z" fill="currentColor" />
-                        </svg>
-                      </button>
+                      </div>
 
                       <div className={styles.limbOptions}>
                         <label className={styles.jointOption}>
