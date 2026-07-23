@@ -639,7 +639,7 @@ def _capture_loop() -> None:
         elif matcher is not None:
             # Show matching feedback in the preview without arming sequences
             # or sending keyboard input before the session starts.
-            renderer.show_pose_name(frame, matcher.match(result))
+            matcher.match(result)
         success, buffer = cv2.imencode(
             ".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80]
         )
