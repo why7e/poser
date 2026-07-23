@@ -93,10 +93,10 @@ function PatientExerciseDetailsPage() {
     return () => controller.abort();
   }, [loadPatient, selectPatient]);
 
-  const navigateForPatient = async (destination) => {
+  const navigateForPatient = async (destination, options) => {
     try {
       await selectPatient();
-      navigate(destination);
+      navigate(destination, options);
     } catch (selectionError) {
       setError(selectionError.message);
     }
@@ -253,9 +253,17 @@ function PatientExerciseDetailsPage() {
                         <button
                           type="button"
                           className={styles.editButton}
-                          disabled
-                          aria-label={`Editing ${exerciseDisplayName(exercise)} is not yet available`}
-                          title="Exercise editing is not yet available"
+                          aria-label={`Edit ${exerciseDisplayName(exercise)}`}
+                          onClick={() =>
+                            navigateForPatient(
+                              `/settings?pose=${encodeURIComponent(exercise.name)}`,
+                              {
+                                state: {
+                                  from: `/patient/${encodedPatientId}`,
+                                },
+                              },
+                            )
+                          }
                         >
                           Edit
                         </button>

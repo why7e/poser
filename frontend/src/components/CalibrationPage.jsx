@@ -220,9 +220,38 @@ function CalibrationPage() {
         throw new Error(data.error || `Server error: ${response.status}`);
       }
 
+      // Target-only recalibration: drop the old start pose after poses are saved.
+      if (!recordStartPose) {
+        const deleteRes = await fetch(
+          `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(
+            exerciseName.trim(),
+          )}/poses/start`,
+          { method: "DELETE" },
+        );
+        if (!deleteRes.ok) {
+          const deleteData = await deleteRes.json().catch(() => ({}));
+          throw new Error(
+            deleteData.error ||
+              deleteData.detail ||
+              "Could not remove start pose.",
+          );
+        }
+      }
+
       setMessage("Exercise poses saved successfully.");
       exerciseSavedRef.current = true;
-      navigate(saveDestination, { replace: true });
+      const returnToSettings = location.state?.returnToSettings;
+      const returnFrom = location.state?.from;
+      if (returnToSettings) {
+        navigate(returnToSettings, {
+          state: {
+            from: returnFrom || "/session",
+            calibrationComplete: true,
+          },
+        });
+      } else {
+        navigate(saveDestination, { replace: true });
+      }
     } catch (error) {
       setMessage(error.message);
     }
