@@ -23,7 +23,8 @@ from .config import AppConfig, ROOT_DIR
 from .exercise import Exercise, ExerciseLibrary, PoseType
 from .input_controller import InputController
 from .landmarks import PoseLandmark
-from .patients import IncompatiblePatientLibraryError, Patient, PatientLibrary
+from .database import DatabaseSchemaError
+from .patients import Patient, PatientLibrary
 from .pipeline import PosePipeline
 from .pose_matcher import PoseMatcher
 from .pose_sequencer import PoseSequencer
@@ -47,9 +48,9 @@ try:
     patient_library.load()
 except FileNotFoundError:
     print("No existing patient library found. Starting with an empty library.")
-except (IncompatiblePatientLibraryError, ValueError) as error:
-    # Leave an incompatible file untouched and prevent mutation endpoints from
-    # overwriting it.
+except (DatabaseSchemaError, ValueError) as error:
+    # Leave an incompatible database untouched and prevent mutation endpoints
+    # from overwriting it.
     persistence_error = str(error)
     print(f"Failed to load patient library: {error}")
 
@@ -238,7 +239,7 @@ def _ensure_writable() -> None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=(
-                "Patient persistence is locked because the existing file is "
+                "Patient persistence is locked because the existing database is "
                 f"incompatible or malformed: {persistence_error}"
             ),
         )
@@ -964,7 +965,7 @@ def discard_active_exercise_draft(exercise_name: str) -> Response:
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-# Save the current patient exercise library to JSON.
+# Save the current patient exercise library to SQLite.
 @app.post("/exercises/save")
 def save_exercises(data: ExerciseSave | None = None) -> dict[str, Any]:
     patient = _active_patient_or_409()
@@ -980,7 +981,7 @@ def save_exercises(data: ExerciseSave | None = None) -> dict[str, Any]:
     }
 
 
-# Load exercises from the patient library JSON.
+# Load exercises from the patient database.
 @app.post("/exercises/load")
 def load_exercises() -> dict[str, Any]:
     global matcher, persistence_error, selected_patient_id
@@ -989,7 +990,7 @@ def load_exercises() -> dict[str, Any]:
         loaded = patient_library.load()
     except FileNotFoundError:
         return {"message": "No saved patient library found", "patients": []}
-    except (IncompatiblePatientLibraryError, ValueError) as exc:
+    except (DatabaseSchemaError, ValueError) as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     persistence_error = None
     controller.release_all()
