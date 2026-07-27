@@ -1,0 +1,390 @@
+.page {
+  min-height: 100vh;
+  padding-top: 63px;
+  box-sizing: border-box;
+  color: #202020;
+  background: #fff;
+}
+
+.headerControls {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.headerPatientName {
+  position: absolute;
+  left: 50%;
+  margin: 0;
+  transform: translateX(-50%);
+  color: #111;
+  font-size: clamp(1.4rem, 2.2vw, 2rem);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.launchButton,
+.addExerciseButton {
+  border: 1px solid #a0b7c6;
+  background: #edf5f8;
+  box-shadow: 0 3px 5px rgb(0 0 0 / 22%);
+  color: #202020;
+  cursor: pointer;
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.launchButton {
+  min-width: 180px;
+  padding: 0.75rem 1.5rem;
+  border-radius: 999px;
+  font-size: 1rem;
+}
+
+.launchButton:hover:not(:disabled),
+.addExerciseButton:hover {
+  background: #fff;
+  transform: translateY(-1px);
+}
+
+.launchButton:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.main {
+  width: min(1044px, calc(100% - 48px));
+  min-height: calc(100vh - 63px);
+  margin: 0 auto;
+  padding: 56px 0 95px;
+  box-sizing: border-box;
+}
+
+.patientSection {
+  display: grid;
+  grid-template-columns: minmax(288px, 405px) minmax(351px, 1fr);
+  align-items: center;
+  gap: clamp(32px, 4.5vw, 58px);
+}
+
+.photoContainer {
+  width: 100%;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #e5f0f2;
+  box-shadow: 0 3px 4px rgb(0 0 0 / 22%);
+}
+
+.patientPhoto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.placeholderIcon {
+  width: 66%;
+  height: 66%;
+  object-fit: contain;
+  opacity: 0.58;
+}
+
+.detailsPanel {
+  min-width: 0;
+}
+
+.sectionTitle,
+.exerciseTitle {
+  margin: 0;
+  color: #161616;
+  font-size: clamp(1.8rem, 2.6vw, 2.25rem);
+  line-height: 1.15;
+  font-weight: 750;
+}
+
+.sectionTitle {
+  margin-bottom: 20px;
+}
+
+.detailsList {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.detailField {
+  min-height: 47px;
+  padding: 0 23px;
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  box-sizing: border-box;
+  background: #f3f0f0;
+  box-shadow: 0 3px 4px rgb(0 0 0 / 18%);
+  font-size: 1.05rem;
+}
+
+.detailField dt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.detailField dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.exerciseSection {
+  margin-top: 27px;
+}
+
+.exerciseHeader {
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+}
+
+.addExerciseButton {
+  padding: 0.65rem 1.1rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.exerciseGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 31px;
+}
+
+.exerciseCard {
+  min-height: 225px;
+  padding: 32px 22px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 10px;
+  box-sizing: border-box;
+  background: #e5f0f2;
+  box-shadow: 0 3px 4px rgb(0 0 0 / 22%);
+}
+
+.exerciseName {
+  margin: 0;
+  color: #5667a8;
+  text-align: center;
+  font-size: clamp(1.3rem, 2vw, 1.65rem);
+  line-height: 1.2;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.exerciseKey {
+  margin: 13px 0 20px;
+  color: #111;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.cardActions {
+  width: 100%;
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.editButton,
+.deleteButton {
+  min-height: 44px;
+  border: 0;
+  border-radius: 5px;
+  box-shadow: 0 3px 4px rgb(0 0 0 / 24%);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 120ms ease, transform 120ms ease;
+}
+
+.editButton {
+  background: #9db3c9;
+}
+
+.deleteButton {
+  background: #e43439;
+}
+
+.editButton:hover,
+.deleteButton:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.editButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  filter: none;
+  transform: none;
+}
+
+.deleteButton:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.backButton {
+  position: fixed;
+  z-index: 20;
+  bottom: 22px;
+  left: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.backButton img {
+  width: 40px;
+  height: 50px;
+  display: block;
+}
+
+.statusMessage,
+.errorState,
+.emptyState {
+  text-align: center;
+  color: #596775;
+}
+
+.statusMessage {
+  margin-top: 18vh;
+  font-size: 1.1rem;
+}
+
+.errorState {
+  margin-top: 18vh;
+}
+
+.errorState button {
+  padding: 0.65rem 1rem;
+  border: 0;
+  border-radius: 8px;
+  background: #5667a8;
+  color: #fff;
+  cursor: pointer;
+}
+
+.inlineError {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fff0f0;
+  color: #b4232a;
+}
+
+.emptyState {
+  padding: 38px 22px;
+  border: 2px dashed #adcee1;
+  border-radius: 10px;
+  background: #f7fbfc;
+}
+
+@media (max-width: 900px) {
+  .main {
+    width: min(648px, calc(100% - 40px));
+    padding-top: 38px;
+  }
+
+  .patientSection {
+    grid-template-columns: minmax(225px, 0.8fr) minmax(306px, 1.2fr);
+    gap: 25px;
+  }
+
+  .exerciseGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+  }
+
+  .headerPatientName {
+    font-size: 1.35rem;
+  }
+
+  .launchButton {
+    min-width: 145px;
+    padding: 0.65rem 1rem;
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 700px) {
+  .page {
+    padding-top: 112px;
+  }
+
+  .headerControls {
+    padding-top: 8px;
+    justify-content: center;
+  }
+
+  .headerPatientName {
+    position: static;
+    transform: none;
+  }
+
+  .launchButton {
+    position: absolute;
+    right: 16px;
+    top: 70px;
+  }
+
+  .main {
+    width: min(520px, calc(100% - 32px));
+    padding-top: 25px;
+  }
+
+  .patientSection,
+  .exerciseGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .photoContainer {
+    width: min(100%, 387px);
+    justify-self: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .exerciseHeader {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .addExerciseButton {
+    align-self: stretch;
+  }
+
+  .exerciseCard {
+    min-height: 220px;
+  }
+
+  .backButton {
+    bottom: 14px;
+    left: 14px;
+  }
+}
