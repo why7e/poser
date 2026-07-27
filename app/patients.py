@@ -575,6 +575,16 @@ class PatientLibrary:
         self._patients.clear()
 
 
+    def snapshot(self) -> dict[str, Patient]:
+        """Return a deep copy of the current patient library for safe persistence."""
+        return copy.deepcopy(self._patients)
+
+
+    def restore(self, snapshot: Mapping[str, Patient]) -> None:
+        """Restore the patient library from a snapshot, replacing all existing patients."""
+        self._patients = copy.deepcopy(dict(snapshot))
+
+
     @staticmethod
     def _validate_unique_pose_names(patients: Iterable[Patient]) -> None:
         pose_names: set[str] = set()

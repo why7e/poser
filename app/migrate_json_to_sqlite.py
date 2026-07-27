@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
@@ -77,7 +79,27 @@ def migrate_json_to_sqlite(
     source = Path(json_path)
     destination = Path(database_path)
     patients = _load_legacy_patients(source)
-    save_patients(destination, patients, require_empty=True)
+
+    if destination.exists():
+        save_patients(destination, patients, require_empty=True)
+    else:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        temporary_path: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                prefix=f".{destination.name}.",
+                suffix=".tmp",
+                dir=destination.parent,
+                delete=False,
+            ) as temporary:
+                temporary_path = Path(temporary.name)
+
+            save_patients(temporary_path, patients, require_empty=True)
+            os.replace(temporary_path, destination)
+            temporary_path = None
+        finally:
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
 
     exercise_count = 0
     pose_count = 0

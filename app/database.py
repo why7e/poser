@@ -1,3 +1,13 @@
+"""SQLite schema management and persistence for patient exercise data.
+
+The database stores the complete patient hierarchy: patients, exercises,
+selected landmarks, calibrated poses, and pose landmarks. Pose images remain
+separate JPEG files; the database stores only their relative paths.
+
+``save_patients`` replaces the hierarchy inside one SQLite transaction, so a
+failed write leaves the previously committed snapshot intact.
+"""
+
 from __future__ import annotations
 
 import sqlite3
@@ -11,12 +21,13 @@ from .patients import Patient
 
 SCHEMA_VERSION = 1
 
+
 class DatabaseSchemaError(ValueError):
-    """Raised when the database schema is incompatible with this version of the app."""
+    """Raised when a database cannot be safely read or written by this build."""
 
 
-class UnsupportedDatabaseError(ValueError):
-    """Raised when the database file is not a SQLite database."""
+class UnsupportedDatabaseError(DatabaseSchemaError):
+    """Raised when the database uses an unsupported application schema version."""
 
     def __init__(self, found: int, expected: int = SCHEMA_VERSION) -> None:
         self.found = found
@@ -31,6 +42,8 @@ class DatabaseNotEmptyError(ValueError):
     """Raised when an import destination already contains patient data."""
 
 
+# Schema created for a new database. Changes that make an existing database
+# incompatible must increment SCHEMA_VERSION and provide an explicit migration.
 SCHEMA_SQL = """
 CREATE TABLE patients (
     patient_id TEXT PRIMARY KEY,
@@ -107,8 +120,17 @@ CREATE TABLE pose_landmarks (
 CREATE INDEX pose_landmarks_pose_id_idx ON pose_landmarks(pose_id);
 """
 
+_EXPECTED_TABLES = {
+    "patients",
+    "exercises",
+    "exercise_selected_landmarks",
+    "exercise_poses",
+    "pose_landmarks",
+}
+
 
 def _open_connection(path: Path) -> sqlite3.Connection:
+    """Open a configured SQLite connection with foreign-key enforcement and a busy timeout."""
     connection = sqlite3.connect(path, timeout=5.0)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
@@ -118,7 +140,7 @@ def _open_connection(path: Path) -> sqlite3.Connection:
 
 @contextmanager
 def connect(path: str | Path) -> Iterator[sqlite3.Connection]:
-    """Open a connection to the patient database, ensuring it is closed."""
+    """Yield a transactional connection and always close it afterward."""
     connection = _open_connection(Path(path))
     try:
         with connection:
@@ -128,7 +150,7 @@ def connect(path: str | Path) -> Iterator[sqlite3.Connection]:
 
 
 def _application_tables(connection: sqlite3.Connection) -> set[str]:
-    """Return the set of application tables in the database."""
+    """Return non-internal table names from the connected database."""
     return {
         row["name"]
         for row in connection.execute(
@@ -137,8 +159,34 @@ def _application_tables(connection: sqlite3.Connection) -> set[str]:
     }
 
 
-def init_db(path: str | Path) -> Path:
-    """Create a new patient database at the given path, or raise an error if it exists."""
+def _validate_schema(connection: sqlite3.Connection) -> None:
+    """Validate the current schema and basic database integrity. """
+    tables = _application_tables(connection)
+
+    if tables != _EXPECTED_TABLES:
+        missing = _EXPECTED_TABLES - tables
+        unexpected = tables - _EXPECTED_TABLES
+        details = []
+
+        if missing:
+            details.append(f"missing tables: {', '.join(sorted(missing))}")
+
+        if unexpected:
+            details.append(f"unexpected tables: {', '.join(sorted(unexpected))}")
+
+        raise DatabaseSchemaError("Database schema mismatch (" + "; ".join(details) + ").")
+
+    integrity = connection.execute("PRAGMA quick_check").fetchone()[0]
+
+    if integrity != "ok":
+        raise DatabaseSchemaError(f"Database integrity check failed: {integrity}")
+
+    if connection.execute("PRAGMA foreign_key_check").fetchone() is not None:
+        raise DatabaseSchemaError("Database contains invalid foreign-key references.")
+
+
+def initialise_database(path: str | Path) -> Path:
+    """Create a new patient database or validate an existing database. """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -164,19 +212,7 @@ def init_db(path: str | Path) -> Path:
                     )
                 raise UnsupportedDatabaseError(version, SCHEMA_VERSION)
 
-            expected = {
-                "patients",
-                "exercises",
-                "exercise_selected_landmarks",
-                "exercise_poses",
-                "pose_landmarks",
-            }
-
-            missing = expected - _application_tables(connection)
-            if missing:
-                raise DatabaseSchemaError(
-                    f"Database is missing expected tables: {', '.join(sorted(missing))}"
-                )
+            _validate_schema(connection)
 
         except sqlite3.DatabaseError as error:
             raise DatabaseSchemaError(f"Could not initialise database: {error}") from error
@@ -187,17 +223,13 @@ def init_db(path: str | Path) -> Path:
     return path
 
 
-# Keep the original public name for existing callers.
-initialise_database = init_db
-
-
 def _insert_landmarks(
     connection: sqlite3.Connection,
     pose_id: int,
     space: str,
     landmarks: dict,
 ) -> None:
-    """Insert a set of landmarks into the database for a given pose."""
+    """Insert ordered image- or world-space landmarks for one pose."""
     connection.executemany(
         """
         INSERT INTO pose_landmarks (
@@ -226,7 +258,11 @@ def _insert_patients(
     connection: sqlite3.Connection,
     patients: Sequence[Patient],
 ) -> None:
-    """Insert a set of patients into the database."""
+    """Insert a complete ordered patient hierarchy on one connection.
+
+    Parent rows are inserted before their children. Foreign-key cascades remove
+    child rows when the parent is deleted.
+    """
     for patient_position, patient in enumerate(patients):
         connection.execute(
             """
@@ -319,13 +355,9 @@ def save_patients(
     *,
     require_empty: bool = False,
 ) -> Path:
-    """Write a complete patient snapshot in one transaction.
+    """Save a complete ordered patient hierarchy to a database."""
 
-    Existing patient data is replaced by default. If ``require_empty`` is true,
-    raise an error instead when the database already contains patient data.
-    """    
-
-    path = init_db(path)
+    path = initialise_database(path)
 
     try:
         with connect(path) as connection:
@@ -360,6 +392,7 @@ def _read_landmarks(
     pose_id: int,
     space: str,
 ) -> dict:
+    """Load one pose's landmarks in their original order and coordinate space."""
     landmark_type = Landmark if space == "image" else WorldLandmark
     rows = connection.execute(
         """
@@ -387,6 +420,7 @@ def _read_exercise(
     connection: sqlite3.Connection,
     row: sqlite3.Row,
 ):
+    """Reconstruct and validate one exercise and its nested pose data."""
     poses = {}
     for pose_row in connection.execute(
         """
@@ -435,38 +469,46 @@ def _read_exercise(
 
 
 def load_patients(path: str | Path) -> tuple[Patient, ...]:
-    """Load all patients from the database, returning them in order of their position."""
+    """Load and validate the complete patient hierarchy."""
 
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(f"Database file {path} does not exist.")
 
-    init_db(path)
+    initialise_database(path)
 
     patients = []
-    with connect(path) as connection:
-        for patient_row in connection.execute(
-            "SELECT * FROM patients ORDER BY position"
-        ):
-            exercises = {}
-            for exercise_row in connection.execute(
-                "SELECT * FROM exercises WHERE patient_id = ? ORDER BY position",
-                (patient_row["patient_id"],),
+    try:
+        with connect(path) as connection:
+            for patient_row in connection.execute(
+                "SELECT * FROM patients ORDER BY position"
             ):
-                exercise = _read_exercise(connection, exercise_row)
-                exercises[exercise.name] = exercise
+                exercises = {}
+                for exercise_row in connection.execute(
+                    "SELECT * FROM exercises WHERE patient_id = ? ORDER BY position",
+                    (patient_row["patient_id"],),
+                ):
+                    exercise = _read_exercise(connection, exercise_row)
+                    exercises[exercise.name] = exercise
 
-            patients.append(
-                Patient(
-                    patient_id = patient_row["patient_id"],
-                    mrn = patient_row["mrn"],
-                    first_name = patient_row["first_name"],
-                    last_name = patient_row["last_name"],
-                    gender = patient_row["gender"],
-                    date_of_birth = patient_row["date_of_birth"],
-                    rehabilitation_type = patient_row["rehabilitation_type"],
-                    photo = patient_row["photo"],
-                    exercises = exercises,
+                patients.append(
+                    Patient(
+                        patient_id=patient_row["patient_id"],
+                        mrn=patient_row["mrn"],
+                        first_name=patient_row["first_name"],
+                        last_name=patient_row["last_name"],
+                        gender=patient_row["gender"],
+                        date_of_birth=patient_row["date_of_birth"],
+                        rehabilitation_type=patient_row["rehabilitation_type"],
+                        photo=patient_row["photo"],
+                        exercises=exercises,
+                    )
                 )
-            )
+
+    except sqlite3.DatabaseError as error:
+        raise DatabaseSchemaError(f"Could not load patients: {error}") from error
+
+    except (IndexError, KeyError, TypeError) as error:
+        raise DatabaseSchemaError(f"Patient database contains invalid data: {error}") from error
+
     return tuple(patients)
