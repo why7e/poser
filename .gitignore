@@ -10,10 +10,14 @@ models/*.part
 *.vscode
 *.idea
 *dist
+
 exercises.json
 poses.json
+patients.json
+
 data/*
 *.db
 *target_pose_images
+*pose_images
 
 build/
