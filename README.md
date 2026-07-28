@@ -33,9 +33,13 @@ http://localhost:5173
 
 ## Patient data and API
 
-Patient records and their exercises, poses, and landmarks are stored in `data/patients.db`, using SQLite's built-in transactions and foreign keys.
+Patient records and their exercises, poses, and landmarks are stored only in
+`data/patients.db`, using SQLite's built-in transactions and foreign keys. The
+application does not read or write the legacy `exercises.json` or
+`patients.json` libraries at runtime.
 
-On the first run, an existing version-2 `data/patients.json` is imported automatically if the database does not exist. The JSON file is left unchanged as a backup. The same migration can be run explicitly:
+To import an existing version-2 `data/patients.json` library, run the migration
+helper explicitly:
 
 ```bash
 python -m app.migrate_json_to_sqlite \
@@ -43,14 +47,13 @@ python -m app.migrate_json_to_sqlite \
   --database data/patients.db
 ```
 
-Or simply,
+The default source and destination paths are `data/patients.json` and
+`data/patients.db`, so this is equivalent:
 
 ```bash
 python -m app.migrate_json_to_sqlite
 ```
 
-The explicit importer only writes to an empty database. Legacy `poses.json` and exercise-only files are still left untouched because they do not contain stable patient identities.
-
-Once the old JSON library has been migrated to SQLite, `patients.json` and the helper file `migrate_json_to_sqlite.py` can be deleted safely.
-
-
+The helper only writes to an empty database and leaves the source JSON
+unchanged. It is retained solely for manual migration; `exercises.json` files
+are not supported because they do not contain stable patient identities.

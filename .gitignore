@@ -11,10 +11,6 @@ models/*.part
 *.idea
 *dist
 
-exercises.json
-poses.json
-patients.json
-
 data/*
 *.db
 *target_pose_images

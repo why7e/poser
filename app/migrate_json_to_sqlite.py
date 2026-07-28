@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
-from .config import LEGACY_PATIENT_LIBRARY_PATH, PATIENT_LIBRARY_PATH
+from .config import PATIENT_LIBRARY_PATH, ROOT_DIR
 from .database import save_patients
 from .patients import (
     PATIENT_LIBRARY_VERSION,
@@ -18,6 +18,8 @@ from .patients import (
     Patient,
     PatientLibrary,
 )
+
+LEGACY_PATIENT_LIBRARY_PATH = ROOT_DIR / "data" / "patients.json"
 
 
 @dataclass(frozen=True, slots=True)
