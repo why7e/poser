@@ -21,7 +21,8 @@ from .pose_matcher import PoseMatcher
 from .pose_sequencer import PoseSequencer
 from .renderer import SkeletonRenderer
 from .input_controller import InputController
-from .patients import IncompatiblePatientLibraryError, Patient, PatientLibrary
+from .database import DatabaseSchemaError
+from .patients import Patient, PatientLibrary
 
 
 class _PatientExercises:
@@ -42,8 +43,8 @@ def run(config: AppConfig | None = None) -> None:
         patient_library.load()
     except FileNotFoundError:
         print(f"[{APP_NAME}] No patient library found, starting fresh.")
-    except (IncompatiblePatientLibraryError, ValueError) as error:
-        print(f"[{APP_NAME}] Patient library could not be loaded: {error}")
+    except (DatabaseSchemaError, ValueError) as error:
+        print(f"[{APP_NAME}] Patient database could not be loaded: {error}")
 
     matcher = None
     if patient_library.patients:

@@ -119,3 +119,24 @@ For these files, the following manual testing was performed to verify correctnes
 ```bash
 python -m pytest --ignore=tests/legacy --cov=app --cov-report=term-missing
 ```
+Patient records and their exercises, poses, and landmarks are stored in `data/patients.db`, using SQLite's built-in transactions and foreign keys.
+
+On the first run, an existing version-2 `data/patients.json` is imported automatically if the database does not exist. The JSON file is left unchanged as a backup. The same migration can be run explicitly:
+
+```bash
+python -m app.migrate_json_to_sqlite \
+  --json data/patients.json \
+  --database data/patients.db
+```
+
+Or simply,
+
+```bash
+python -m app.migrate_json_to_sqlite
+```
+
+The explicit importer only writes to an empty database. Legacy `poses.json` and exercise-only files are still left untouched because they do not contain stable patient identities.
+
+Once the old JSON library has been migrated to SQLite, `patients.json` and the helper file `migrate_json_to_sqlite.py` can be deleted safely.
+
+

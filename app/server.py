@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
+import copy
 import os
-import re
 import signal
 import threading
 import time
 from collections import deque
 from dataclasses import dataclass
-from typing import cast, Any
 from pathlib import Path
+from typing import Any, cast
+from uuid import uuid4
 
 import cv2
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Response, status
@@ -23,7 +24,8 @@ from .config import AppConfig, ROOT_DIR
 from .exercise import Exercise, ExerciseLibrary, PoseType
 from .input_controller import InputController
 from .landmarks import PoseLandmark
-from .patients import IncompatiblePatientLibraryError, Patient, PatientLibrary
+from .database import DatabaseSchemaError
+from .patients import Patient, PatientLibrary
 from .pipeline import PosePipeline
 from .pose_matcher import PoseMatcher
 from .pose_sequencer import PoseSequencer
@@ -42,14 +44,16 @@ app.add_middleware(
 config = AppConfig()
 patient_library = PatientLibrary()
 persistence_error: str | None = None
+# Serialize each in-memory mutation with its complete SQLite snapshot write.
+persistence_lock = threading.RLock()
 
 try:
     patient_library.load()
 except FileNotFoundError:
     print("No existing patient library found. Starting with an empty library.")
-except (IncompatiblePatientLibraryError, ValueError) as error:
-    # Leave an incompatible file untouched and prevent mutation endpoints from
-    # overwriting it.
+except (DatabaseSchemaError, ValueError) as error:
+    # Leave an incompatible database untouched and prevent mutation endpoints
+    # from overwriting it.
     persistence_error = str(error)
     print(f"Failed to load patient library: {error}")
 
@@ -223,14 +227,55 @@ pending_pose_images: dict[str, bytes] = {}
 pending_exercise_drafts: dict[tuple[str, str], ExerciseDraft] = {}
 calibration_lock = threading.RLock()
 
-POSE_IMAGE_DIR = ROOT_DIR / "data" / "target_pose_images"
+POSE_IMAGE_DIR = ROOT_DIR / "data" / "pose_images"
 DIST_DIR = ROOT_DIR / "frontend" / "dist"
 ASSETS_DIR = DIST_DIR / "assets"
 INDEX_FILE = DIST_DIR / "index.html"
 
 
-def _safe_filename(name: str) -> str:
-    return re.sub(r"[^a-zA-Z0-9_-]", "_", name)
+def _new_pose_image() -> str:
+    """Return a unique URL path for a newly captured pose image."""
+    return f"pose_images/{uuid4().hex}.jpg"
+
+
+def _pose_image_file(image: str | None) -> Path | None:
+    """Resolve a stored image URL to a file in the managed image directory."""
+    if image is None:
+        return None
+    return POSE_IMAGE_DIR / Path(image).name
+
+
+def _write_pose_image(image: str, contents: bytes) -> Path:
+    """Atomically write a new immutable pose image and return its final path."""
+    destination = _pose_image_file(image)
+    if destination is None:
+        raise ValueError("Pose image path is required.")
+
+    POSE_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+    if destination.exists():
+        raise FileExistsError(f"Pose image already exists: {destination.name}")
+
+    temporary = destination.with_name(f".{destination.name}.{uuid4().hex}.tmp")
+    try:
+        with temporary.open("xb") as file:
+            file.write(contents)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(temporary, destination)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return destination
+
+
+def _delete_pose_image(image: str | None) -> None:
+    """Best-effort delete a pose image that is no longer referenced by SQLite."""
+    image_file = _pose_image_file(image)
+    if image_file is None:
+        return
+    try:
+        image_file.unlink(missing_ok=True)
+    except OSError:
+        pass
 
 
 def _ensure_writable() -> None:
@@ -238,7 +283,7 @@ def _ensure_writable() -> None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=(
-                "Patient persistence is locked because the existing file is "
+                "Patient persistence is locked because the existing database is "
                 f"incompatible or malformed: {persistence_error}"
             ),
         )
@@ -296,6 +341,7 @@ def _select_active_patient(patient_id: str) -> Patient:
 
 
 def _persist() -> Path:
+    """Persist the patient library to SQLite and return the database path."""
     _ensure_writable()
     try:
         return patient_library.save()
@@ -303,10 +349,24 @@ def _persist() -> Path:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-def _rename_exercise_pose_images(
+def _restore_patient_library(snapshot: dict[str, Patient]) -> None:
+    """Restore memory after a failed SQLite save and refresh the matcher."""
+    global matcher
+
+    patient_library.restore(snapshot)
+    if selected_patient_id is not None and selected_patient_id in patient_library:
+        matcher = PoseMatcher(
+            _PatientExerciseView(patient_library.get_patient(selected_patient_id)),
+            config.matcher,
+        )
+    else:
+        matcher = None
+
+
+def _rename_exercise_poses(
     patient: Patient, exercise: Exercise, new_exercise_name: str
 ) -> None:
-    """Rename the .jpg on disk when the user renames an exercise on the settings page."""
+    """Update logical pose names while retaining immutable image filenames."""
     poses = (
         ("startPose", exercise.start_pose),
         ("targetPose", exercise.target_pose),
@@ -316,24 +376,13 @@ def _rename_exercise_pose_images(
         if pose is None:
             continue
 
-
         old_pose_name = pose.pose_name
         new_pose_name = f"{patient.patient_id}_{new_exercise_name}_{suffix}"
-        old_file = POSE_IMAGE_DIR / f"{_safe_filename(old_pose_name)}.jpg"
-        new_file = POSE_IMAGE_DIR / f"{_safe_filename(new_pose_name)}.jpg"
-
-        if old_file.exists() and old_file != new_file:
-            if new_file.exists():
-                new_file.unlink()
-            old_file.rename(new_file)
-
         # Rename an image that has been captured but not saved yet.
         if old_pose_name in pending_pose_images:
             pending_pose_images[new_pose_name] = pending_pose_images.pop(old_pose_name)
 
         pose.pose_name = new_pose_name
-        if pose.image is not None:
-            pose.image = "target_pose_images/" f"{_safe_filename(new_pose_name)}.jpg"
 
 
 # Create an exercise draft without exposing it through the patient library.
@@ -382,8 +431,12 @@ def _create_exercise_for_patient(
 def _update_exercise_for_patient(
     patient: Patient, name: str, body: ExerciseUpdate
 ) -> Exercise:
+    """Update one patient's saved exercise under the persistence lock."""
     fields = _fields_set(body)
     current_name = name
+    previous_exercises = copy.deepcopy(patient.exercises)
+    previous_pending_images = dict(pending_pose_images)
+
     try:
         exercise = patient.get_exercise(name)
         new_name = body.new_name.strip() if body.new_name is not None else name
@@ -391,7 +444,7 @@ def _update_exercise_for_patient(
             raise ValueError("Exercise name is required.")
         if new_name != name:
             patient.rename_exercise(name, new_name)
-            _rename_exercise_pose_images(patient, exercise, new_name)
+            _rename_exercise_poses(patient, exercise, new_name)
             current_name = new_name
         exercise = patient.edit_exercise(
             current_name,
@@ -405,13 +458,25 @@ def _update_exercise_for_patient(
             exercise = patient.set_selected_landmarks(
                 current_name, body.selected_landmarks
             )
-        if body.enabled is False:
-            controller.release_all()
-            sequencer.reset()
+
         _persist()
-        return exercise
+
     except ValueError as exc:
+        patient.exercises = previous_exercises
+        pending_pose_images.clear()
+        pending_pose_images.update(previous_pending_images)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    except Exception:
+        patient.exercises = previous_exercises
+        pending_pose_images.clear()
+        pending_pose_images.update(previous_pending_images)
+        raise
+
+    if body.enabled is False:
+        controller.release_all()
+        sequencer.reset()
+    return exercise
 
 
 # Add pose
@@ -456,7 +521,7 @@ def _record_pose(
         # when this specific exercise is committed.
         if frame is not None:
             pending_pose_images[pose.pose_name] = frame
-            pose.image = f"target_pose_images/{_safe_filename(pose.pose_name)}.jpg"
+            pose.image = _new_pose_image()
 
     return {
         "message": "Pose recorded. Save exercises to persist the calibration.",
@@ -466,17 +531,26 @@ def _record_pose(
 
 
 def _remove_start_pose(patient: Patient, exercise_name: str) -> dict[str, Any]:
+    """Remove an optional start pose and persist the patient hierarchy."""
+    previous_exercises = copy.deepcopy(patient.exercises)
     try:
         exercise = patient.get_exercise(exercise_name)
         old_pose = exercise.start_pose
         patient.remove_start_pose(exercise_name)
+        _persist()
+
     except ValueError as exc:
+        patient.exercises = previous_exercises
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    except Exception:
+        patient.exercises = previous_exercises
+        raise
+
     if old_pose is not None:
         pending_pose_images.pop(old_pose.pose_name, None)
-        image_file = POSE_IMAGE_DIR / f"{_safe_filename(old_pose.pose_name)}.jpg"
-        image_file.unlink(missing_ok=True)
-    _persist()
+        _delete_pose_image(old_pose.image)
+
     return {
         "message": "Start pose removed.",
         "exercise": _exercise_settings(exercise),
@@ -484,13 +558,12 @@ def _remove_start_pose(patient: Patient, exercise_name: str) -> dict[str, Any]:
 
 
 def _delete_exercise_pose_images(exercise: Exercise) -> None:
-    """Delete all persisted and pending images owned by an exercise."""
+    """Best-effort delete images after an exercise is removed from SQLite."""
     for pose in (exercise.start_pose, exercise.target_pose):
         if pose is None:
             continue
         pending_pose_images.pop(pose.pose_name, None)
-        image_file = POSE_IMAGE_DIR / f"{_safe_filename(pose.pose_name)}.jpg"
-        image_file.unlink(missing_ok=True)
+        _delete_pose_image(pose.image)
 
 
 def _delete_patient_pose_images(patient: Patient) -> None:
@@ -525,28 +598,10 @@ def _discard_patient_exercise_drafts(patient_id: str) -> None:
             _discard_exercise_draft(patient_id, exercise_name)
 
 
-def _save_pose_images(exercise: Exercise) -> None:
-    """Persist and clear only the images owned by one committed draft."""
-    frames = {
-        pose.pose_name: pending_pose_images[pose.pose_name]
-        for pose in (exercise.start_pose, exercise.target_pose)
-        if pose is not None and pose.pose_name in pending_pose_images
-    }
-    
-    if frames:
-        POSE_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
-    
-    for pose_name, frame_bytes in frames.items():
-        image_file = POSE_IMAGE_DIR / f"{_safe_filename(pose_name)}.jpg"
-        with image_file.open("wb") as file:
-            file.write(frame_bytes)
-        pending_pose_images.pop(pose_name, None)
-
-
 def _delete_replaced_pose_images(
     previous: Exercise | None, committed: Exercise
 ) -> None:
-    """Remove old photos that are no longer referenced after an overwrite."""
+    """Best-effort remove old images no longer referenced after a commit."""
     if previous is None:
         return
     for old_pose, new_pose in (
@@ -555,16 +610,17 @@ def _delete_replaced_pose_images(
     ):
         if old_pose is None:
             continue
-        if new_pose is not None and new_pose.image is not None:
+
+        if new_pose is not None and new_pose.image == old_pose.image:
             continue
-        image_file = POSE_IMAGE_DIR / f"{_safe_filename(old_pose.pose_name)}.jpg"
-        image_file.unlink(missing_ok=True)
+
+        _delete_pose_image(old_pose.image)
 
 
 def _commit_exercise_draft(
     patient: Patient, exercise_name: str | None = None
 ) -> tuple[Exercise, Path]:
-    """Commit exactly one calibrated draft and its captured images."""
+    """Commit one calibrated draft and its captured images."""
     with calibration_lock:
         if exercise_name is None:
             matching_keys = [
@@ -592,26 +648,47 @@ def _commit_exercise_draft(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
         previous = patient.exercises.get(draft.exercise.name)
-        
+        previous_exercises = copy.deepcopy(patient.exercises)
+
+        pose_frames = [
+            (pose, pending_pose_images[pose.pose_name])
+            for pose in (draft.exercise.start_pose, draft.exercise.target_pose)
+            if pose is not None and pose.pose_name in pending_pose_images
+        ]
+
+        written_images: list[Path] = []
         try:
+            for pose, frame in pose_frames:
+                if pose.image is None:
+                    raise ValueError(f"Pose {pose.pose_name!r} has no image path.")
+                written_images.append(_write_pose_image(pose.image, frame))
+
             committed = patient.add_exercise(
                 draft.exercise,
                 overwrite=draft.overwrite,
             )
             path = _persist()
-            _save_pose_images(committed)
+
         except ValueError as exc:
-            if previous is None:
-                patient.exercises.pop(draft.exercise.name, None)
-            else:
-                patient.exercises[draft.exercise.name] = previous
+            for image_file in written_images:
+                try:
+                    image_file.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            patient.exercises = previous_exercises
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
         except Exception:
-            if previous is None:
-                patient.exercises.pop(draft.exercise.name, None)
-            else:
-                patient.exercises[draft.exercise.name] = previous
+            for image_file in written_images:
+                try:
+                    image_file.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            patient.exercises = previous_exercises
             raise
+
+        for pose, _ in pose_frames:
+            pending_pose_images.pop(pose.pose_name, None)
 
         _delete_replaced_pose_images(previous, committed)
         pending_exercise_drafts.pop(key, None)
@@ -639,7 +716,7 @@ def _capture_loop() -> None:
         elif matcher is not None:
             # Show matching feedback in the preview without arming sequences
             # or sending keyboard input before the session starts.
-            renderer.show_pose_name(frame, matcher.match(result))
+            matcher.match(result)
         success, buffer = cv2.imencode(
             ".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80]
         )
@@ -688,14 +765,25 @@ async def list_patients() -> dict[str, Any]:
 
 @app.post("/patients", status_code=status.HTTP_201_CREATED)
 async def create_patient(data: PatientCreate) -> dict[str, Any]:
+    """Create a patient and persist it, restoring memory if SQLite rejects it."""
     _ensure_writable()
-    try:
-        patient = patient_library.create_patient(**_model_data(data))
-        _persist()
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    with persistence_lock:
+        snapshot = patient_library.snapshot()
+        try:
+            patient = patient_library.create_patient(**_model_data(data))
+            _persist()
+
+        except ValueError as exc:
+            _restore_patient_library(snapshot)
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        except Exception:
+            _restore_patient_library(snapshot)
+            raise
+
     if selected_patient_id is None:
         _select_active_patient(patient.patient_id)
+
     return _patient_settings(patient)
 
 
@@ -706,33 +794,54 @@ async def get_patient(patient_id: str) -> dict[str, Any]:
 
 @app.patch("/patients/{patient_id}")
 async def update_patient(patient_id: str, data: PatientUpdate) -> dict[str, Any]:
+    """Update and persist a patient with in-memory rollback on failure."""
     _ensure_writable()
     _patient_or_404(patient_id)
-    try:
-        patient = patient_library.edit_patient(
-            patient_id, **_model_data(data, exclude_unset=True)
-        )
-        _persist()
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    with persistence_lock:
+        snapshot = patient_library.snapshot()
+
+        try:
+            patient = patient_library.edit_patient(
+                patient_id, **_model_data(data, exclude_unset=True)
+            )
+            _persist()
+
+        except ValueError as exc:
+            _restore_patient_library(snapshot)
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        except Exception:
+            _restore_patient_library(snapshot)
+            raise
+
     return _patient_settings(patient)
 
 
 # Removes a patient and all its exercises. If the deleted patient is the selected one, it also resets the session and matcher.
 @app.delete("/patients/{patient_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_patient(patient_id: str) -> Response:
+    """Persistently delete a patient, then clean up its session and images."""
     global matcher, selected_patient_id, session_active
 
     _ensure_writable()
     patient = _patient_or_404(patient_id)
+    with persistence_lock:
+        snapshot = patient_library.snapshot()
+        try:
+            patient_library.remove_patient(patient_id)
+            _persist()
+
+        except Exception:
+            _restore_patient_library(snapshot)
+            raise
+
     if selected_patient_id == patient_id:
         session_active = False
         controller.release_all()
         sequencer.reset()
         selected_patient_id = None
         matcher = None
-    patient_library.remove_patient(patient_id)
-    _persist()
+
     _discard_patient_exercise_drafts(patient_id)
     _delete_patient_pose_images(patient)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -786,12 +895,14 @@ def get_patient_exercise(patient_id: str, exercise_name: str) -> dict[str, Any]:
 def update_patient_exercise(
     patient_id: str, exercise_name: str, data: ExerciseUpdate
 ) -> dict[str, Any]:
+    """Update one patient's saved exercise under the persistence lock."""
     _ensure_writable()
-    return _exercise_settings(
-        _update_exercise_for_patient(
-            _patient_or_404(patient_id), exercise_name, data
+    with persistence_lock:
+        return _exercise_settings(
+            _update_exercise_for_patient(
+                _patient_or_404(patient_id), exercise_name, data
+            )
         )
-    )
 
 # Removes an exercise and its pose images from a patient. If the deleted
 # exercise belongs to the selected patient, it also resets session state.
@@ -800,14 +911,25 @@ def update_patient_exercise(
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def delete_patient_exercise(patient_id: str, exercise_name: str) -> Response:
+    """Persistently delete an exercise before best-effort image cleanup."""
     _ensure_writable()
     patient = _patient_or_404(patient_id)
     exercise = _exercise_or_404(patient_id, exercise_name)
+
+    with persistence_lock:
+        previous_exercises = copy.deepcopy(patient.exercises)
+        try:
+            patient.remove_exercise(exercise_name)
+            _persist()
+
+        except Exception:
+            patient.exercises = previous_exercises
+            raise
+
     if selected_patient_id == patient_id:
         controller.release_all()
         sequencer.reset()
-    patient.remove_exercise(exercise_name)
-    _persist()
+
     _discard_exercise_draft(patient_id, exercise_name)
     _delete_exercise_pose_images(exercise)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -840,18 +962,24 @@ def record_patient_exercise_pose(
 def remove_patient_exercise_start_pose(
     patient_id: str, exercise_name: str
 ) -> dict[str, Any]:
+    """Remove and persist one patient's optional exercise start pose."""
     _ensure_writable()
-    return _remove_start_pose(_patient_or_404(patient_id), exercise_name)
+    with persistence_lock:
+        return _remove_start_pose(_patient_or_404(patient_id), exercise_name)
 
 
 @app.post("/patients/{patient_id}/exercises/save")
 def save_patient_exercises(
     patient_id: str, data: ExerciseSave | None = None
 ) -> dict[str, Any]:
+    """Commit a calibrated exercise draft to the patient SQLite hierarchy."""
     patient = _patient_or_404(patient_id)
-    exercise, path = _commit_exercise_draft(
-        patient, data.name if data is not None else None
-    )
+
+    with persistence_lock:
+        exercise, path = _commit_exercise_draft(
+            patient, data.name if data is not None else None
+        )
+
     return {
         "message": "Exercise saved to the patient library",
         "path": str(path),
@@ -950,8 +1078,10 @@ def record_active_exercise_pose(
 
 @app.delete("/exercises/{exercise_name}/poses/start")
 def remove_active_exercise_start_pose(exercise_name: str) -> dict[str, Any]:
+    """Remove and persist the active patient's optional start pose."""
     _ensure_writable()
-    return _remove_start_pose(_active_patient_or_409(), exercise_name)
+    with persistence_lock:
+        return _remove_start_pose(_active_patient_or_409(), exercise_name)
 
 
 @app.delete(
@@ -964,13 +1094,15 @@ def discard_active_exercise_draft(exercise_name: str) -> Response:
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-# Save the current patient exercise library to JSON.
+# Save the current patient exercise library to SQLite.
 @app.post("/exercises/save")
 def save_exercises(data: ExerciseSave | None = None) -> dict[str, Any]:
+    """Commit the active patient's calibrated draft to SQLite."""
     patient = _active_patient_or_409()
-    exercise, path = _commit_exercise_draft(
-        patient, data.name if data is not None else None
-    )
+    with persistence_lock:
+        exercise, path = _commit_exercise_draft(
+            patient, data.name if data is not None else None
+        )
     return {
         "message": "Exercise saved to the patient library",
         "path": str(path),
@@ -980,28 +1112,39 @@ def save_exercises(data: ExerciseSave | None = None) -> dict[str, Any]:
     }
 
 
-# Load exercises from the patient library JSON.
+# Load exercises from the patient database.
 @app.post("/exercises/load")
 def load_exercises() -> dict[str, Any]:
+    """Load the patient library from SQLite and reset the session state.
+
+    If no database exists, return an empty list of patients.
+    """
     global matcher, persistence_error, selected_patient_id
 
-    try:
-        loaded = patient_library.load()
-    except FileNotFoundError:
-        return {"message": "No saved patient library found", "patients": []}
-    except (IncompatiblePatientLibraryError, ValueError) as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
-    persistence_error = None
-    controller.release_all()
-    sequencer.reset()
-    with calibration_lock:
-        pending_exercise_drafts.clear()
-        pending_pose_images.clear()
-    if loaded:
-        _select_active_patient(loaded[0])
-    else:
-        selected_patient_id = None
-        matcher = None
+    with persistence_lock:
+        try:
+            loaded = patient_library.load()
+
+        except FileNotFoundError:
+            return {"message": "No saved patient library found", "patients": []}
+
+        except (DatabaseSchemaError, ValueError) as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+        persistence_error = None
+        controller.release_all()
+        sequencer.reset()
+
+        with calibration_lock:
+            pending_exercise_drafts.clear()
+            pending_pose_images.clear()
+
+        if loaded:
+            _select_active_patient(loaded[0])
+        else:
+            selected_patient_id = None
+            matcher = None
+
     return {"message": "Patient library loaded", "patients": loaded}
 
 
@@ -1031,10 +1174,12 @@ def get_active_exercise(name: str) -> dict[str, Any]:
 
 @app.patch("/exercises/{name}")
 def update_active_exercise(name: str, data: ExerciseUpdate) -> dict[str, Any]:
+    """Update and persist one exercise belonging to the active patient."""
     _ensure_writable()
-    return _exercise_settings(
-        _update_exercise_for_patient(_active_patient_or_409(), name, data)
-    )
+    with persistence_lock:
+        return _exercise_settings(
+            _update_exercise_for_patient(_active_patient_or_409(), name, data)
+        )
 
 
 @app.delete("/exercises/{name}", status_code=status.HTTP_204_NO_CONTENT)
@@ -1046,11 +1191,13 @@ def delete_active_exercise(name: str) -> Response:
 # Toggle the 'enabled' state of a saved exercise.
 @app.post("/exercises/{name}/toggle")
 def toggle_active_exercise(name: str) -> dict[str, Any]:
-    patient = _active_patient_or_409()
-    exercise = _exercise_or_404(patient.patient_id, name)
-    updated = _update_exercise_for_patient(
-        patient, name, ExerciseUpdate(enabled=not exercise.enabled)
-    )
+    """Toggle and persist the active patient's exercise enabled state."""
+    with persistence_lock:
+        patient = _active_patient_or_409()
+        exercise = _exercise_or_404(patient.patient_id, name)
+        updated = _update_exercise_for_patient(
+            patient, name, ExerciseUpdate(enabled=not exercise.enabled)
+        )
     return {"name": updated.name, "enabled": updated.enabled}
 
 
@@ -1146,9 +1293,9 @@ if ASSETS_DIR.exists():
     app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
 POSE_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
 app.mount(
-    "/target_pose_images",
+    "/pose_images",
     StaticFiles(directory=POSE_IMAGE_DIR),
-    name="target_pose_images",
+    name="pose_images",
 )
 
 
