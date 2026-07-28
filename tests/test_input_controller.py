@@ -2,6 +2,7 @@ from app.input_controller import _parse_key, InputController
 from pynput.keyboard import Key
 from app.pose_matcher import MatchResult
 from unittest.mock import patch, call
+import pytest
 
 # NOTE: comments in CAPITAL LETTERS describe the frame state being simulated
 # (e.g. pose detected, no pose, active key from previous frame). 
@@ -17,6 +18,14 @@ def _make_match_result(keystroke, name="test_pose"):
         max_error_deg=0.0,
         compared=10,
     )
+
+# freeze the clock for every test so timing-dependent paths are deterministic
+# tests that care about the debounce window take frozen_clock and move it themselves
+@pytest.fixture(autouse=True)
+def frozen_clock():
+    with patch("app.input_controller.time.monotonic") as mock_time:
+        mock_time.return_value = 0.0
+        yield mock_time
 
 # region _parse_key tests
 
@@ -95,12 +104,16 @@ def test_no_update_when_pose_with_no_active_key_detected():
         mock_keyboard.return_value.press.assert_not_called()
         mock_keyboard.return_value.release.assert_not_called()
 
+        # check no phantom active key was stored
+        assert controller.active_keystroke is None
 
 # check that update correctly presses a new key when there is no active key
 def test_correct_update_when_key_press_after_no_active_key():
     with patch("app.input_controller.Controller") as mock_keyboard:
         controller = InputController()
         pose = _make_match_result("w")
+
+        assert controller.active_keystroke is None
 
         # POSE FOUND ON NEW FRAME, AND NO CURRENT POSE
         controller.update(pose)
@@ -109,40 +122,46 @@ def test_correct_update_when_key_press_after_no_active_key():
         mock_keyboard.return_value.press.assert_called_once_with("w")
         mock_keyboard.return_value.release.assert_not_called()
 
-# check that update correctly does not release the active key when a new pose is detected immediately after the previous pose (debounce)
-def test_no_press_when_new_pose_immediately_after_active_key():
-    with patch("app.input_controller.Controller") as mock_keyboard, \
-         patch("app.input_controller.time.monotonic") as mock_time:
-        mock_time.return_value = 0.0
+        # check the pressed key is now the active key
+        assert controller.active_keystroke == "w"
+
+# check that update releases the active key but does not press the new one when a
+# new pose is detected inside the debounce window
+def test_no_press_when_new_pose_immediately_after_active_key(frozen_clock):
+    with patch("app.input_controller.Controller") as mock_keyboard:
         controller = InputController()
         pose = _make_match_result("w")
         pose_2 = _make_match_result("a", name="test_pose_2")
 
         controller.update(pose)
 
-        mock_time.return_value = 0.05
+        # NEW POSE ARRIVES BEFORE THE DEBOUNCE WINDOW HAS ELAPSED
+        frozen_clock.return_value = 0.05
         controller.update(pose_2)
 
         mock_keyboard.return_value.press.assert_called_once_with("w")
         mock_keyboard.return_value.release.assert_called_once_with("w")
         assert controller.active_keystroke is None
 
-# check that update correctly releases the active key when a new pose is detected after the previous pose after a certain time (debounce)
-def test_release_when_new_pose_after_debounce_window():
-    with patch("app.input_controller.Controller") as mock_keyboard, \
-         patch("app.input_controller.time.monotonic") as mock_time:
-        mock_time.return_value = 0.0
+# check that update correctly releases the active key and presses the new one when a
+# new pose is detected after the debounce window has elapsed
+def test_release_when_new_pose_after_debounce_window(frozen_clock):
+    with patch("app.input_controller.Controller") as mock_keyboard:
         controller = InputController()
         pose = _make_match_result("w")
         pose_2 = _make_match_result("a", name="test_pose_2")
 
         controller.update(pose)
 
-        mock_time.return_value = 1.0
+        # NEW POSE ARRIVES AFTER THE DEBOUNCE WINDOW HAS ELAPSED
+        frozen_clock.return_value = 1.0
         controller.update(pose_2)
 
         assert mock_keyboard.return_value.press.call_args_list == [call("w"), call("a")]
         mock_keyboard.return_value.release.assert_called_once_with("w")
+
+        # check the new key took over as the active key
+        assert controller.active_keystroke == "a"
 
 # check that update correctly releases the active key when no pose is inputted
 def test_correct_update_when_no_key_after_existing_active_key():
@@ -161,7 +180,8 @@ def test_correct_update_when_no_key_after_existing_active_key():
         mock_keyboard.return_value.release.assert_called_once_with("w")
         assert mock_keyboard.return_value.press.call_count == 1
 
-
+        # check the controller no longer thinks a key is held
+        assert controller.active_keystroke is None
 
 # check that update correctly does nothing when the new key is the same as current active key
 def test_no_update_when_new_key_same_as_active_key():
@@ -178,6 +198,34 @@ def test_no_update_when_new_key_same_as_active_key():
         # check that key is not release, and that the "w" key is only pressed once
         mock_keyboard.return_value.release.assert_not_called()
         mock_keyboard.return_value.press.assert_called_once_with("w")
+
+        # check the key is still held
+        assert controller.active_keystroke == "w"
+
+# check that a pose bound to a keystroke _parse_key cannot resolve is ignored
+def test_no_update_when_pose_with_unparseable_key():
+    with patch("app.input_controller.Controller") as mock_keyboard:
+        controller = InputController()
+        pose = _make_match_result("invalid_key")
+
+        # POSE FOUND ON NEW FRAME, BUT ITS KEYSTROKE IS NOT A REAL KEY
+        controller.update(pose)
+
+        mock_keyboard.return_value.press.assert_not_called()
+        mock_keyboard.return_value.release.assert_not_called()
+        assert controller.active_keystroke is None
+
+# check that update presses the parsed special key rather than the raw string
+def test_correct_update_with_special_key():
+    with patch("app.input_controller.Controller") as mock_keyboard:
+        controller = InputController()
+        pose = _make_match_result("space")
+
+        # POSE FOUND ON NEW FRAME, AND NO CURRENT POSE
+        controller.update(pose)
+
+        mock_keyboard.return_value.press.assert_called_once_with(Key.space)
+        assert controller.active_keystroke == "space"
 # endregion
 
 # region release_all test
@@ -197,6 +245,9 @@ def test_correctly_release_all_with_active_pose():
         # check that active key is released
         mock_keyboard.return_value.release.assert_called_once_with("w")
 
+        # check state is cleared, otherwise the next update thinks a key is still held
+        assert controller.active_keystroke is None
+
 # check that release_all does not release keys with no active key
 def test_correctly_release_all_with_no_active_pose():
     with patch("app.input_controller.Controller") as mock_keyboard:
@@ -207,3 +258,17 @@ def test_correctly_release_all_with_no_active_pose():
 
         # check that no key was released
         mock_keyboard.return_value.release.assert_not_called()
+
+# check that calling release_all twice does not release a second time
+def test_release_all_is_idempotent():
+    with patch("app.input_controller.Controller") as mock_keyboard:
+        controller = InputController()
+        pose = _make_match_result("w")
+
+        controller.update(pose)
+
+        controller.release_all()
+        controller.release_all()
+
+        mock_keyboard.return_value.release.assert_called_once_with("w")
+        assert controller.active_keystroke is None
