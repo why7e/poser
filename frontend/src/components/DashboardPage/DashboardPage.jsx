@@ -178,8 +178,7 @@ function DashboardPage() {
     const fullName = `${patient.firstName} ${patient.lastName}`.toLowerCase();
     return (
       fullName.includes(query) ||
-      patient.mrn?.toLowerCase().includes(query) ||
-      patient.type?.toLowerCase().includes(query)
+      patient.mrn?.toLowerCase().includes(query)
     );
   });
 

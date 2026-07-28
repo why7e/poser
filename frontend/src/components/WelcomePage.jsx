@@ -17,6 +17,10 @@ function WelcomePage() {
           <Link to="/dashboard" className={styles.primaryBtn}>
             Go to Dashboard
           </Link>
+          {/* walkthrough user guide */}
+          <Link to="/userguide" className={styles.secondaryBtn}>
+            User Guide
+          </Link>
         </div>
         <img
           className={styles.heroImg}
