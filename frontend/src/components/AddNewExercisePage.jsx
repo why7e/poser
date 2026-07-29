@@ -311,7 +311,7 @@ function AddNewExercisePage() {
               />
             </div>
 
-            <div className={`${styles.box} ${styles.detectionBox}`}>
+            <div className={styles.box}>
               <div className={styles.detectionTitleRow}>
                 <h2 className={styles.boxTitle}>Detection Area</h2>
                 <label className={styles.fullBodyOption}>
@@ -389,56 +389,52 @@ function AddNewExercisePage() {
               </button>
             </div>
 
-            <div className={`${styles.box} ${styles.sensitivityBox}`}>
+            <div className={styles.box}>
               <h2 className={styles.boxTitle}>Sensitivity Thresholds</h2>
 
               <div className={styles.sensitivitySliders}>
-                <div className={styles.sliderBlock}>
-                  <div className={styles.sliderGroup}>
-                    <p className={styles.sliderLabel}>
-                      Joint Angle Tolerance Ranges
-                    </p>
-                    <input
-                      className={styles.slider}
-                      type="range"
-                      min="0"
-                      max="45"
-                      value={toleranceDeg}
-                      onChange={(e) => setToleranceDeg(Number(e.target.value))}
-                      style={{ "--fill": toleranceFill }}
-                    />
-                    <div className={styles.sliderTicks}>
-                      <span>±0°</span>
-                      <span>±{toleranceDeg}°</span>
-                      <span>±45°</span>
-                    </div>
+                <div className={styles.sliderGroup}>
+                  <p className={styles.sliderLabel}>
+                    Joint Angle Tolerance Ranges
+                  </p>
+                  <input
+                    className={styles.slider}
+                    type="range"
+                    min="0"
+                    max="45"
+                    value={toleranceDeg}
+                    onChange={(e) => setToleranceDeg(Number(e.target.value))}
+                    style={{ "--fill": toleranceFill }}
+                  />
+                  <div className={styles.sliderTicks}>
+                    <span>±0°</span>
+                    <span>±{toleranceDeg}°</span>
+                    <span>±45°</span>
                   </div>
                 </div>
 
-                <div className={styles.sliderBlock}>
-                  <div className={styles.sliderGroup}>
-                    <p className={styles.sliderLabel}>Match Ratio</p>
-                    <input
-                      className={styles.slider}
-                      type="range"
-                      min="0.5"
-                      max="1"
-                      step="0.01"
-                      value={minMatchRatio}
-                      onChange={(e) => setMinMatchRatio(Number(e.target.value))}
-                      style={{ "--fill": ratioFill }}
-                    />
-                    <div className={styles.sliderTicks}>
-                      <span>50%</span>
-                      <span>{Math.round(minMatchRatio * 100)}%</span>
-                      <span>100%</span>
-                    </div>
+                <div className={styles.sliderGroup}>
+                  <p className={styles.sliderLabel}>Match Ratio</p>
+                  <input
+                    className={styles.slider}
+                    type="range"
+                    min="0.5"
+                    max="1"
+                    step="0.01"
+                    value={minMatchRatio}
+                    onChange={(e) => setMinMatchRatio(Number(e.target.value))}
+                    style={{ "--fill": ratioFill }}
+                  />
+                  <div className={styles.sliderTicks}>
+                    <span>50%</span>
+                    <span>{Math.round(minMatchRatio * 100)}%</span>
+                    <span>100%</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className={`${styles.box} ${styles.poseOptionsBox}`}>
+            <div className={styles.box}>
               <h2 className={styles.boxTitle}>Pose Options</h2>
               <p className={styles.description}>
                 Every exercise requires a target pose. Optionally, you can
