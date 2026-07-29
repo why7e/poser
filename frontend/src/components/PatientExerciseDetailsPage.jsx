@@ -5,6 +5,7 @@ import { BACKEND_PORT } from "../constants.jsx";
 import defaultProfileIcon from "../assets/default-profile-icon.png";
 import backIcon from "../assets/back-icon.png";
 import styles from "../styles/PatientExerciseDetailsPage.module.css";
+import { formatPatientName } from "../utils/patientName.js";
 
 const apiUrl = (path) => `http://localhost:${BACKEND_PORT}${path}`;
 
@@ -139,13 +140,18 @@ function PatientExerciseDetailsPage() {
   const fullName = patient
     ? `${patient.first_name} ${patient.last_name}`.trim()
     : "Patient";
+  const displayName = patient
+    ? formatPatientName(patient.first_name, patient.last_name)
+    : fullName;
   const exercises = patient?.exercises || [];
 
   return (
     <div className={styles.page}>
       <Header variant="blue">
         <div className={styles.headerControls}>
-          <h1 className={styles.headerPatientName}>{fullName}</h1>
+          <h1 className={styles.headerPatientName} title={fullName}>
+            {displayName}
+          </h1>
           <button
             type="button"
             className={styles.launchButton}

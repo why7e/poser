@@ -176,6 +176,28 @@
   font-size: 1.1rem;
 }
 
+.backButton {
+  position: fixed;
+  z-index: 20;
+  bottom: 22px;
+  left: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.backButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.backButton img {
+  display: block;
+  width: 40px;
+  height: 50px;
+}
+
 @media (max-width: 900px) {
   .main {
     height: auto;
@@ -201,5 +223,12 @@
 
   .completedDisplay {
     margin-top: 5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .backButton {
+    bottom: 14px;
+    left: 14px;
   }
 }

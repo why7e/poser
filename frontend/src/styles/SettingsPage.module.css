@@ -12,7 +12,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 4.75rem 2rem 1.75rem;
+  padding: 4.75rem 2rem 5rem;
 }
 
 .messagePopup {
@@ -581,9 +581,42 @@ input.fieldInput {
   height: 20px;
 }
 
+.backButton {
+  position: fixed;
+  z-index: 20;
+  bottom: 22px;
+  left: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.backButton img {
+  display: block;
+  width: 40px;
+  height: 50px;
+}
+
 @media (max-width: 900px) {
+  .page {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .main {
+    flex: none;
+    min-height: 100vh;
+    box-sizing: border-box;
+    padding-bottom: 6rem;
+  }
+
   .columns {
+    flex: none;
     grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    row-gap: 1rem;
   }
 
   .topLeftBox,
@@ -609,7 +642,67 @@ input.fieldInput {
     grid-row: 4;
   }
 
+  .leftLower,
+  .rightLower,
+  .calibrationSection {
+    min-height: auto;
+    overflow: visible;
+  }
+
+  .poseStack {
+    flex: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+  }
+
+  .poseFrame {
+    width: 100%;
+    height: auto;
+  }
+
+  .sensitivityBox,
+  .sensitivitySliders {
+    flex: none;
+  }
+
   .sliderGroup {
     width: 80%;
+  }
+}
+
+@media (max-width: 480px) {
+  .main {
+    padding-right: 1rem;
+    padding-left: 1rem;
+  }
+
+  .poseStack,
+  .detectionGrid {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
+
+  .detectionTitleRow {
+    grid-template-columns: 1fr;
+    row-gap: 0.5rem;
+  }
+
+  .sliderGroup {
+    width: 100%;
+  }
+
+  .actionButtons {
+    flex-direction: column;
+  }
+
+  .launchBtn,
+  .saveBtn {
+    flex: none;
+    width: 100%;
+  }
+
+  .backButton {
+    bottom: 14px;
+    left: 14px;
   }
 }

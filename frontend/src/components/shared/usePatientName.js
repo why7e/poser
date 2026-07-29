@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { BACKEND_PORT } from "../../constants.jsx";
+import { formatPatientName } from "../../utils/patientName.js";
 
 const apiUrl = (path) => `http://localhost:${BACKEND_PORT}${path}`;
 
@@ -19,8 +20,9 @@ function usePatientName(patientId) {
           if (!response.ok) throw new Error("Failed to load patient");
           const patient = await response.json();
           setPatientName(
-            patient.full_name ||
-              `${patient.first_name || ""} ${patient.last_name || ""}`.trim(),
+            formatPatientName(patient.first_name, patient.last_name) ||
+              patient.full_name ||
+              "",
           );
           return;
         }
@@ -34,7 +36,13 @@ function usePatientName(patientId) {
         const patient = (data.patients || []).find(
           (item) => item.patient_id === data.selected_patient_id,
         );
-        setPatientName(patient?.full_name || "");
+        setPatientName(
+          patient
+            ? formatPatientName(patient.first_name, patient.last_name) ||
+                patient.full_name ||
+                ""
+            : "",
+        );
       } catch (error) {
         if (error.name !== "AbortError") {
           console.error("Failed to load patient name:", error);

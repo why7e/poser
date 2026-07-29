@@ -6,6 +6,7 @@ import { BACKEND_PORT } from "../constants.jsx";
 import saveExercisesIcon from "../assets/saveExercisesIcon.png";
 import styles from "../styles/SettingsPage.module.css";
 import modalStyles from "../styles/Modal.module.css";
+import backIcon from "../assets/back-icon.png";
 
 const DETECTION_GROUP_META = [
   { id: "left_upper", label: "Upper Left Limb" },
@@ -736,6 +737,15 @@ function SettingsPage() {
           </div>
         </div>
       </main>
+
+      <button
+        type="button"
+        className={styles.backButton}
+        onClick={() => navigate(returnTo)}
+        aria-label="Back"
+      >
+        <img src={backIcon} alt="" />
+      </button>
 
       {showCalibrationModal && (
         <div

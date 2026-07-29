@@ -7,6 +7,11 @@ import EditPatientModal from './PatientModals/EditPatientModal.jsx';
 import DeletePatientModal from './PatientModals/DeletePatientModal.jsx';
 import MoreActionsMenu from './MoreActionsMenu.jsx';
 import styles from '../../styles/DashboardPage.module.css';
+import {
+  formatPatientFirstName,
+  formatPatientLastName,
+  formatPatientName,
+} from '../../utils/patientName.js';
 
 // icons
 import listViewIcn from '../../assets/list-view.png';
@@ -183,12 +188,6 @@ function DashboardPage() {
     );
   });
 
-  // Helper functions 
-  const getDisplayName = (firstName, lastName) => {
-    const fullName = `${firstName} ${lastName}`;
-    return fullName.length > 14 ? `${firstName.charAt(0)}. ${lastName}` : fullName;
-  };
-
   return (
     <div className={styles.dashboardPage}>
       <Header>
@@ -263,8 +262,11 @@ function DashboardPage() {
 
                 {/* show patient's full name */}
                 <div className={styles.cardNameRow}>
-                  <p className={styles.cardName}>
-                    {getDisplayName(patient.firstName, patient.lastName)}
+                  <p
+                    className={styles.cardName}
+                    title={`${patient.firstName} ${patient.lastName}`}
+                  >
+                    {formatPatientName(patient.firstName, patient.lastName)}
                   </p>
                   <MoreActionsMenu
                     onLaunchSession={() => navigate(`/session?patient=${encodeURIComponent(patient.patientId)}`)}
@@ -320,8 +322,18 @@ function DashboardPage() {
                   key={patient.patientId}
                   onClick={() => navigate(`/patient/${encodeURIComponent(patient.patientId)}`)}
                 >
-                  <td className={styles.listCell}>{patient.firstName}</td>
-                  <td className={styles.listCell}>{patient.lastName}</td>
+                  <td className={styles.listCell} title={patient.firstName}>
+                    {formatPatientFirstName(
+                      patient.firstName,
+                      patient.lastName,
+                    )}
+                  </td>
+                  <td className={styles.listCell} title={patient.lastName}>
+                    {formatPatientLastName(
+                      patient.firstName,
+                      patient.lastName,
+                    )}
+                  </td>
                   <td className={styles.listCell}>{patient.birthDate}</td>
                   <td className={styles.listCell}>{patient.mrn}</td>
                   <td className={styles.listCell}>{patient.type}</td>

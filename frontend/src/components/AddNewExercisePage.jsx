@@ -6,6 +6,7 @@ import Header from "./Header.jsx";
 import { toPynputKey, formatKeyDisplay } from "../utils/pynputKey.js";
 import { BACKEND_PORT } from "../constants.jsx";
 import usePatientName from "./shared/usePatientName.js";
+import backIcon from "../assets/back-icon.png";
 
 const DETECTION_GROUP_META = [
   { id: "left_upper", label: "Upper Left Limb" },
@@ -21,6 +22,9 @@ function AddNewExercisePage() {
   const patientExercisePath = patientId
     ? `/patients/${encodeURIComponent(patientId)}/exercises`
     : "/exercises";
+  const backDestination = patientId
+    ? `/patient/${encodeURIComponent(patientId)}`
+    : "/";
 
   const [exerciseName, setExerciseName] = useState("");
   const [detectingKey, setDetectingKey] = useState(false);
@@ -477,6 +481,15 @@ function AddNewExercisePage() {
           </button>
         </div>
       </main>
+
+      <button
+        type="button"
+        className={styles.backButton}
+        onClick={() => navigate(backDestination)}
+        aria-label="Back"
+      >
+        <img src={backIcon} alt="" />
+      </button>
 
       {showOverwriteModal && (
         <div

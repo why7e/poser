@@ -13,6 +13,7 @@ import timer5Icon from "../assets/5secsTimerIcon.png";
 import timer10Icon from "../assets/10secsTimerIcon.png";
 import completedRecordingIcon from "../assets/completedRecordingIcon.png";
 import saveExercisesIcon from "../assets/saveExercisesIcon.png";
+import backIcon from "../assets/back-icon.png";
 
 function CalibrationPage() {
   const navigate = useNavigate();
@@ -124,6 +125,25 @@ function CalibrationPage() {
       }, 0);
     };
   }, [discardDraft]);
+
+  const handleBack = async () => {
+    await discardDraft();
+
+    if (location.state?.returnToSettings) {
+      navigate(location.state.returnToSettings, {
+        replace: true,
+        state: { from: location.state?.from || "/session" },
+      });
+      return;
+    }
+
+    navigate(
+      patientId
+        ? `/patient/${encodeURIComponent(patientId)}/exercises/new`
+        : "/addExercise",
+      { replace: true },
+    );
+  };
 
   const startCountdown = (seconds) => {
     return new Promise((resolve) => {
@@ -478,6 +498,18 @@ function CalibrationPage() {
           </>
         )}
       </div>
+
+      {!videoFullScreen && (
+        <button
+          type="button"
+          className={styles.backButton}
+          onClick={handleBack}
+          aria-label="Back"
+          disabled={recording}
+        >
+          <img src={backIcon} alt="" />
+        </button>
+      )}
     </>
   );
 }
