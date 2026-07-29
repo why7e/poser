@@ -1,12 +1,12 @@
 import GuideSection from '../../GuideSection';
 import Step from '../../Step';
-import stepStyles from '../../../styles/Step.module.css';
-import onboardCardGridView from '../../../assets/screenshots/onboard-card-grid-view.png';
-import onboardCardListView from '../../../assets/screenshots/onboard-card-list-view.png';
-import addPatientForm from '../../../assets/screenshots/add-patient-form.png';
-import clickAddPatient from '../../../assets/screenshots/click-add-patient.png';
-import arrowIcn from '../../../assets/right-arrow.png';
-import savedCard from '../../../assets/screenshots/saved-card.png';
+import stepStyles from '../../../../styles/Step.module.css';
+import onboardCardGridView from '../../../../assets/screenshots/onboard-card-grid-view.png';
+import onboardCardListView from '../../../../assets/screenshots/onboard-card-list-view.png';
+import addPatientForm from '../../../../assets/screenshots/add-patient-form.png';
+import clickAddPatient from '../../../../assets/screenshots/click-add-patient.png';
+import arrowIcn from '../../../../assets/right-arrow.png';
+import savedCard from '../../../../assets/screenshots/saved-card.png';
 
 function AddPatientRecord({ onNavigate }) {
   return (

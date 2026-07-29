@@ -1,12 +1,12 @@
 import GuideSection from '../../GuideSection';
 import Step from '../../Step';
-import stepStyles from '../../../styles/Step.module.css';
-import moreActionsMenu from '../../../assets/screenshots/more-actions-menu.png';
-import moreActionsMenuClicked from '../../../assets/screenshots/more-actions-menu-clicked.png';
-import editPatientForm from '../../../assets/screenshots/edit-patient-form.png';
-import saveChangesButton from '../../../assets/screenshots/save-changes-button.png';
-import arrowIcn from '../../../assets/right-arrow.png';
-import savedCardUpdated from '../../../assets/screenshots/saved-card-updated.png';
+import stepStyles from '../../../../styles/Step.module.css';
+import moreActionsMenu from '../../../../assets/screenshots/more-actions-menu.png';
+import moreActionsMenuClicked from '../../../../assets/screenshots/more-actions-menu-clicked.png';
+import editPatientForm from '../../../../assets/screenshots/edit-patient-form.png';
+import saveChangesButton from '../../../../assets/screenshots/save-changes-button.png';
+import arrowIcn from '../../../../assets/right-arrow.png';
+import savedCardUpdated from '../../../../assets/screenshots/saved-card-updated.png';
 
 function EditPatientRecord({ onNavigate }) {
   return (
