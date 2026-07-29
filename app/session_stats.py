@@ -180,10 +180,10 @@ class SessionStats:
             header_fill=header_fill,
         )
 
-        # self._create_detail_sheet(
-        #     workbook=workbook,
-        #     header_fill=header_fill,
-        # )
+        self._create_detail_sheet(
+            workbook=workbook,
+            header_fill=header_fill,
+        )
 
         workbook.save(output_path)
         return output_path
@@ -275,3 +275,108 @@ class SessionStats:
         # Set column widths
         sheet.column_dimensions["A"].width = 28
         sheet.column_dimensions["B"].width = 26
+
+    def _create_detail_sheet(
+        self,
+        *,
+        workbook: Workbook,
+        header_fill: PatternFill,
+    ) -> None:
+        sheet = workbook.create_sheet(
+            "Repetition Details"
+        )
+
+        headers = [
+            "Exercise",
+            "Target pose",
+            "Repetition",
+            "Timestamp",
+            "Score",
+            "Mean error (degrees)",
+            "Maximum error (degrees)",
+        ]
+
+        sheet.append(headers)
+
+        for hit in self.hit_records:
+            sheet.append(
+                [
+                    hit.exercise_name,
+                    hit.pose_name,
+                    hit.hit_number,
+                    hit.timestamp,
+                    hit.score,
+                    hit.mean_error_deg,
+                    hit.max_error_deg,
+                ]
+            )
+
+        # Header row style
+        for cell in sheet[1]:
+            cell.font = Font(bold=True)
+            cell.fill = header_fill
+            cell.alignment = Alignment(
+                horizontal="center"
+            )
+
+        for row_number in range(
+            2,
+            sheet.max_row + 1,
+        ):
+            sheet.cell(
+                row=row_number,
+                column=4,
+            ).number_format = "dd/mm/yyyy hh:mm:ss"
+
+            sheet.cell(
+                row=row_number,
+                column=5,
+            ).number_format = "0.00%"
+
+            sheet.cell(
+                row=row_number,
+                column=6,
+            ).number_format = "0.00"
+
+            sheet.cell(
+                row=row_number,
+                column=7,
+            ).number_format = "0.00"
+
+        widths = {
+            "A": 28,
+            "B": 38,
+            "C": 14,
+            "D": 22,
+            "E": 12,
+            "F": 22,
+            "G": 25,
+        }
+
+        for column, width in widths.items():
+            sheet.column_dimensions[column].width = width
+
+        sheet.freeze_panes = "A2"
+        sheet.auto_filter.ref = sheet.dimensions
+
+
+    def copy(self) -> "SessionStats":
+        """Create an independent snapshot of the session statistics."""
+        snapshot = SessionStats()
+
+        snapshot.patient_id = self.patient_id
+        snapshot.started_at = self.started_at
+        snapshot.ended_at = self.ended_at
+        snapshot.target_hits = defaultdict(
+            int,
+            dict(self.target_hits),
+        )
+        snapshot.hit_records = deepcopy(self.hit_records)
+
+        return snapshot
+    @staticmethod
+    def _safe_float(value: Any) -> float:
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return 0.0
