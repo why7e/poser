@@ -1,0 +1,129 @@
+.modalOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background-color: rgba(15, 23, 42, 0.55);
+}
+
+.modal {
+    position: relative;
+    width: min(460px, 100%);
+    padding: 1.5rem;
+    border-radius: 16px;
+    background-color: #ffffff;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+}
+
+.modalTitle {
+    margin: 0 0 0.75rem;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #000000;
+}
+
+.modalDescription {
+    margin: 0;
+    color: #475569;
+    line-height: 1.5;
+}
+
+.modalActions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+}
+
+.cancelButton,
+.confirmButton {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+
+.cancelButton {
+    background-color: #e2e8f0;
+    color: #334155;
+}
+
+.cancelButton:hover {
+    background-color: #cbd5e1;
+}
+
+.confirmButton {
+    background: #b83a3a;
+    color: white;
+}
+
+.confirmButton:hover {
+    background: #9c2f2f;
+}
+
+.modalClose {
+    position: absolute;
+    top: 0.85rem;
+    right: 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border: none;
+    background: none;
+    color: #64748b;
+    font-size: 1.35rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.modalClose:hover {
+    color: #1f2330;
+}
+
+
+/* Delete patient modal */
+.cancelBtn:disabled,
+.confirmBtn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.errorText {
+    color: #b83a3a;
+    font-size: 0.85rem;
+    margin-top: 0.5rem;
+}
+
+.warningBox {
+    background: #EDB1B1;
+    border-left: 3px solid #D83A3A;
+    padding: 0.3rem 1.1rem;
+    margin-bottom: 2rem;
+    margin-top: 1rem;
+    box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.2);
+}
+
+.warningHeading {
+    display: flex;
+    align-items: left;
+    gap: 0.3rem;
+    font-weight: 700;
+    margin: 0 0 0.4rem;
+}
+
+.warningIcn {
+    width: 18px;
+    height: 18px;
+}
+
+.warningText {
+    margin: 0;
+}
