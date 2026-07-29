@@ -8,6 +8,7 @@ import signal
 import threading
 import time
 from collections import deque
+from .session_stats import SessionStats
 from dataclasses import dataclass
 from typing import cast, Any
 from pathlib import Path
@@ -20,7 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from .config import AppConfig, ROOT_DIR
-from .exercise import Exercise, ExerciseLibrary, PoseType
+from .exercise import Exercise, PoseType
 from .input_controller import InputController
 from .landmarks import PoseLandmark
 from .patients import IncompatiblePatientLibraryError, Patient, PatientLibrary
@@ -29,7 +30,6 @@ from .pose_matcher import PoseMatcher
 from .pose_sequencer import PoseSequencer
 from .renderer import SkeletonRenderer
 
-
 # Create FastAPI app to communicate with the frontend
 app = FastAPI()
 app.add_middleware(
@@ -37,6 +37,7 @@ app.add_middleware(
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Content-Disposition"],
 )
 
 config = AppConfig()
@@ -215,6 +216,24 @@ latest_result: Any = None
 # Track the session state
 session_active = False
 
+# Statistics for the currently active or most recently completed session.
+session_stats = SessionStats()
+
+# The camera thread writes statistics while API endpoints may read/export them.
+session_stats_lock = threading.RLock()
+
+# Stores the most recently generated report
+latest_session_report: Path | None = None
+
+# Stores the latest successfully matched exercise for the frontend highlight
+latest_valid_exercise: str | None = None
+
+# Stores the time when the latest successful match occurred
+latest_valid_exercise_time: float = 0.0
+
+# Used to prevents a held standalone target pose from being counted once per camera frame
+_previous_held_name: str | None = None
+
 # Temporarily stores captured pose images in memory until they are saved.
 pending_pose_images: dict[str, bytes] = {}
 
@@ -224,6 +243,7 @@ pending_exercise_drafts: dict[tuple[str, str], ExerciseDraft] = {}
 calibration_lock = threading.RLock()
 
 POSE_IMAGE_DIR = ROOT_DIR / "data" / "target_pose_images"
+SESSION_REPORT_DIR = ROOT_DIR / "data" / "session_reports"
 DIST_DIR = ROOT_DIR / "frontend" / "dist"
 ASSETS_DIR = DIST_DIR / "assets"
 INDEX_FILE = DIST_DIR / "index.html"
@@ -231,6 +251,38 @@ INDEX_FILE = DIST_DIR / "index.html"
 
 def _safe_filename(name: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_-]", "_", name)
+
+
+def _generate_session_report() -> Path:
+    with session_stats_lock:
+        if session_stats.started_at is None:
+            raise ValueError("No session statistics are available.")
+
+        stats = session_stats.copy()
+
+    patient: Patient | None = None
+
+    if stats.patient_id is not None:
+        try:
+            patient = patient_library.get_patient(stats.patient_id)
+        except ValueError:
+            pass
+
+    patient_name = (
+        patient.full_name if patient is not None else stats.patient_id or "patient"
+    )
+
+    timestamp = stats.started_at.strftime("%Y%m%d_%H%M%S")
+
+    report_path = (
+        SESSION_REPORT_DIR
+        / f"{_safe_filename(patient_name)}_pose_session_{timestamp}.xlsx"
+    )
+
+    return stats.export_excel(
+        report_path,
+        patient=patient,
+    )
 
 
 def _ensure_writable() -> None:
@@ -276,9 +328,7 @@ def _active_patient_or_409() -> Patient:
     if selected_patient_id is None:
         raise HTTPException(
             status_code=409,
-            detail=(
-                "No patient is selected."
-            ),
+            detail="No patient is selected.",
         )
     return _patient_or_404(selected_patient_id)
 
@@ -316,7 +366,6 @@ def _rename_exercise_pose_images(
         if pose is None:
             continue
 
-
         old_pose_name = pose.pose_name
         new_pose_name = f"{patient.patient_id}_{new_exercise_name}_{suffix}"
         old_file = POSE_IMAGE_DIR / f"{_safe_filename(old_pose_name)}.jpg"
@@ -337,9 +386,7 @@ def _rename_exercise_pose_images(
 
 
 # Create an exercise draft without exposing it through the patient library.
-def _create_exercise_for_patient(
-    patient: Patient, data: ExerciseCreate
-) -> Exercise:
+def _create_exercise_for_patient(patient: Patient, data: ExerciseCreate) -> Exercise:
     tolerance = (
         data.tolerance_deg
         if data.tolerance_deg is not None
@@ -429,19 +476,19 @@ def _record_pose(
     with frame_lock:
         result = latest_result
         frame = latest_frame
-    
+
     if result is None or not result.detected:
         raise HTTPException(
             status_code=400,
             detail="No pose detected. Please stand in front of the camera.",
         )
-    
+
     suffix = "startPose" if pose_type == "start" else "targetPose"
     pose_name = f"{patient.patient_id}_{exercise_name}_{suffix}"
-    
+
     with calibration_lock:
         draft = _draft_or_404(patient.patient_id, exercise_name)
-        
+
         try:
             pose = draft.exercise.record_pose(
                 pose_type,
@@ -451,7 +498,7 @@ def _record_pose(
 
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        
+
         # Keep the photo in memory with the draft. It is only written to disk
         # when this specific exercise is committed.
         if frame is not None:
@@ -503,9 +550,7 @@ def _delete_patient_pose_images(patient: Patient) -> None:
 # an existing exercise that this draft intended to overwrite and must remain.
 def _discard_exercise_draft(patient_id: str, exercise_name: str) -> bool:
     with calibration_lock:
-        draft = pending_exercise_drafts.pop(
-            _draft_key(patient_id, exercise_name), None
-        )
+        draft = pending_exercise_drafts.pop(_draft_key(patient_id, exercise_name), None)
         if draft is None:
             return False
         for pose in (draft.exercise.start_pose, draft.exercise.target_pose):
@@ -532,10 +577,10 @@ def _save_pose_images(exercise: Exercise) -> None:
         for pose in (exercise.start_pose, exercise.target_pose)
         if pose is not None and pose.pose_name in pending_pose_images
     }
-    
+
     if frames:
         POSE_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
-    
+
     for pose_name, frame_bytes in frames.items():
         image_file = POSE_IMAGE_DIR / f"{_safe_filename(pose_name)}.jpg"
         with image_file.open("wb") as file:
@@ -592,7 +637,7 @@ def _commit_exercise_draft(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
         previous = patient.exercises.get(draft.exercise.name)
-        
+
         try:
             committed = patient.add_exercise(
                 draft.exercise,
@@ -617,10 +662,10 @@ def _commit_exercise_draft(
         pending_exercise_drafts.pop(key, None)
         return committed, path
 
-
 ### Background thread to continuously obtain and render frames ###
+_MATCH_HIGHLIGHT_SECONDS = 0.75
 def _capture_loop() -> None:
-    global last_time, latest_frame, latest_result
+    global last_time, latest_frame, latest_result, latest_valid_exercise, _previous_held_name
 
     for frame, result in pipeline.stream():
         now = time.monotonic()
@@ -629,20 +674,49 @@ def _capture_loop() -> None:
         fps = len(frame_times) / sum(frame_times) if frame_times else 0.0
         renderer.draw(frame, result)
         renderer.draw_fps(frame, fps)
+
         if session_active and matcher is not None:
             ranked = matcher.rank(result)
             decision = sequencer.update(ranked)
             controller.update(decision.hold)
+
+            held_name = None
+            # Start->Target pose exercise
             if decision.tap is not None:
                 controller.tap(decision.tap.keystroke)
+                with session_stats_lock:
+                    session_stats.record(decision.tap)
+
+                latest_valid_exercise = decision.tap.exercise_name
+                latest_valid_exercise_time = now
+            # Standalone exercise with target pose only
+            elif decision.hold is not None and decision.hold.pose_type == "target":
+                held_name = decision.hold.name
+
+                # Only record the pose when the pose first becomes held 
+                # to avoid duplicate counts on every camera frame
+                if held_name != _previous_held_name:
+                    with session_stats_lock:
+                        session_stats.record(decision.hold)
+                latest_valid_exercise = decision.hold.exercise_name
+                latest_valid_exercise_time = now
+            # Remove the highlight when no valid target pose is currently being detected
+            # after the configured highlight duration
+            elif (
+                latest_valid_exercise is not None
+                and now - latest_valid_exercise_time >= _MATCH_HIGHLIGHT_SECONDS
+            ):
+                latest_valid_exercise = None
+            # Store the current held pose so the next transition from unmatched to match can be detected
+            _previous_held_name = held_name
+
             renderer.show_pose_name(frame, decision.best)
         elif matcher is not None:
             # Show matching feedback in the preview without arming sequences
             # or sending keyboard input before the session starts.
             matcher.match(result)
-        success, buffer = cv2.imencode(
-            ".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80]
-        )
+            _previous_held_name = None
+        success, buffer = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
         if success:
             with frame_lock:
                 latest_frame = buffer.tobytes()
@@ -664,12 +738,7 @@ def _generate_mjpeg():
             continue
 
         # MJPEG multipart format
-        yield (
-            b"--frame\r\n"
-            b"Content-Type: image/jpeg\r\n\r\n"
-            + frame
-            + b"\r\n"
-        )
+        yield (b"--frame\r\n" b"Content-Type: image/jpeg\r\n\r\n" + frame + b"\r\n")
         time.sleep(0.033)  # ~30fps cap
 
 
@@ -680,7 +749,9 @@ def _generate_mjpeg():
 @app.get("/patients")
 async def list_patients() -> dict[str, Any]:
     return {
-        "patients": [_patient_settings(patient) for patient in patient_library.patients],
+        "patients": [
+            _patient_settings(patient) for patient in patient_library.patients
+        ],
         "selected_patient_id": selected_patient_id,
         "persistence_error": persistence_error,
     }
@@ -729,6 +800,9 @@ async def delete_patient(patient_id: str) -> Response:
         session_active = False
         controller.release_all()
         sequencer.reset()
+
+        with session_stats_lock:
+            session_stats.end()
         selected_patient_id = None
         matcher = None
     patient_library.remove_patient(patient_id)
@@ -766,9 +840,7 @@ def list_patient_exercises(patient_id: str) -> dict[str, Any]:
     "/patients/{patient_id}/exercises",
     status_code=status.HTTP_201_CREATED,
 )
-def create_patient_exercise(
-    patient_id: str, data: ExerciseCreate
-) -> dict[str, Any]:
+def create_patient_exercise(patient_id: str, data: ExerciseCreate) -> dict[str, Any]:
     _ensure_writable()
     exercise = _create_exercise_for_patient(_patient_or_404(patient_id), data)
     return {
@@ -788,10 +860,9 @@ def update_patient_exercise(
 ) -> dict[str, Any]:
     _ensure_writable()
     return _exercise_settings(
-        _update_exercise_for_patient(
-            _patient_or_404(patient_id), exercise_name, data
-        )
+        _update_exercise_for_patient(_patient_or_404(patient_id), exercise_name, data)
     )
+
 
 # Removes an exercise and its pose images from a patient. If the deleted
 # exercise belongs to the selected patient, it also resets session state.
@@ -817,9 +888,7 @@ def delete_patient_exercise(patient_id: str, exercise_name: str) -> Response:
     "/patients/{patient_id}/exercises/{exercise_name}/draft",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-def discard_patient_exercise_draft(
-    patient_id: str, exercise_name: str
-) -> Response:
+def discard_patient_exercise_draft(patient_id: str, exercise_name: str) -> Response:
     _patient_or_404(patient_id)
     _discard_exercise_draft(patient_id, exercise_name)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -876,8 +945,8 @@ def select_patient_body(data: PatientSelection) -> dict[str, Any]:
 
 @app.post("/session/start")
 async def start_session(data: SessionStart | None = None) -> dict[str, Any]:
-    global session_active
-
+    global session_active, latest_session_report, latest_valid_exercise, _previous_held_name
+    
     if data is not None and data.patient_id is not None:
         try:
             _select_active_patient(data.patient_id)
@@ -888,43 +957,88 @@ async def start_session(data: SessionStart | None = None) -> dict[str, Any]:
     # Clear any arming state left over from a previous session so the first rep
     # of this session always starts from the start pose.
     sequencer.reset()
+    controller.release_all()
+
+    _previous_held_name = None
+    latest_session_report = None
+    latest_valid_exercise = None
+
+    with session_stats_lock:
+        session_stats.start(patient.patient_id)
+        stats = session_stats.to_dict()
+
     session_active = True
-    return {"started": True, "patient_id": patient.patient_id}
+
+    return {
+        "started": True,
+        "patient_id": patient.patient_id,
+        "stats": stats,
+    }
 
 
 @app.post("/session/end")
 async def end_session() -> dict[str, Any]:
-    global session_active
-
+    global session_active, latest_session_report, _previous_held_name
+    _previous_held_name = None
     session_active = False
     controller.release_all()
     sequencer.reset()
-    return {"started": False, "patient_id": selected_patient_id}
+    with session_stats_lock:
+        session_stats.end()
+        stats = session_stats.to_dict()
+
+    try:
+        latest_session_report = _generate_session_report()
+    except ValueError:
+        latest_session_report = None
+
+    return {
+        "started": False,
+        "patient_id": selected_patient_id,
+        "stats": stats,
+        "download_url": (
+            "/session/stats/download"
+            if latest_session_report is not None
+            else None
+        ),
+    }
+
+
+@app.get("/session/stats")
+def get_session_stats() -> dict[str, Any]:
+    with session_stats_lock:
+        return session_stats.to_dict()
+
+
+@app.get("/session/stats/download")
+def download_session_stats() -> FileResponse:
+    if latest_session_report is None or not latest_session_report.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="No session report is available.",
+        )
+
+    return FileResponse(
+        path=latest_session_report,
+        filename=latest_session_report.name,
+        media_type=(
+            "application/vnd.openxmlformats-officedocument."
+            "spreadsheetml.sheet"
+        ),
+    )
 
 
 @app.get("/match")
 def get_match() -> dict[str, Any]:
-    empty = {
-        "matched": False,
-        "name": None,
-        "exercise_name": None,
-        "pose_type": None,
-        "patient_id": selected_patient_id,
-    }
-    if not session_active or matcher is None:
-        return empty
-    with frame_lock:
-        result = latest_result
-    if result is None:
-        return empty
-    hit = matcher.match(result)
-    if hit is None:
-        return empty
+    if not session_active or latest_valid_exercise is None:
+        return {
+            "matched": False,
+            "exercise_name": None,
+            "patient_id": selected_patient_id,
+        }
     return {
         "matched": True,
-        "name": hit.name,
-        "exercise_name": hit.exercise_name,
-        "pose_type": hit.pose_type,
+        "exercise_name": latest_valid_exercise,
         "patient_id": selected_patient_id,
     }
 
@@ -941,9 +1055,7 @@ def create_active_exercise(data: ExerciseCreate) -> dict[str, Any]:
 
 
 @app.post("/exercises/{exercise_name}/poses/{pose_type}")
-def record_active_exercise_pose(
-    exercise_name: str, pose_type: str
-) -> dict[str, Any]:
+def record_active_exercise_pose(exercise_name: str, pose_type: str) -> dict[str, Any]:
     _ensure_writable()
     return _record_pose(_active_patient_or_409(), exercise_name, pose_type)
 
@@ -1076,12 +1188,18 @@ def toggle_mirror() -> dict[str, bool]:
 @app.get("/status")
 def get_status() -> dict[str, Any]:
     fps = len(frame_times) / sum(frame_times) if frame_times else 0.0
+
+    with session_stats_lock:
+        total_hits = session_stats.total_hits
+        target_hits = dict(session_stats.target_hits)
     return {
         "fps": round(fps, 1),
         "mirror": config.mirror,
         "selected_patient_id": selected_patient_id,
         "session_active": session_active,
         "persistence_error": persistence_error,
+        "session_total_hits": total_hits,
+        "session_target_hits": target_hits,
     }
 
 
@@ -1091,17 +1209,6 @@ def quit_app(background_tasks: BackgroundTasks) -> dict[str, str]:
     controller.release_all()
     background_tasks.add_task(os.kill, os.getpid(), signal.SIGTERM)
     return {"status": "ok", "message": "Application shutting down."}
-
-
-# Exclude finger landmarks.
-_EXCLUDED_LANDMARKS = {
-    PoseLandmark.LEFT_PINKY,
-    PoseLandmark.RIGHT_PINKY,
-    PoseLandmark.LEFT_INDEX,
-    PoseLandmark.RIGHT_INDEX,
-    PoseLandmark.LEFT_THUMB,
-    PoseLandmark.RIGHT_THUMB,
-}
 
 _LANDMARK_GROUPS = {
     PoseLandmark.LEFT_SHOULDER: "left_upper",
@@ -1134,10 +1241,8 @@ def list_landmarks() -> dict[str, Any]:
                 "group": _LANDMARK_GROUPS[landmark],
             }
             for landmark in PoseLandmark
-            # Exclude face landmarks.
+            # Exclude face landmarks and finger landmarks
             if landmark in _LANDMARK_GROUPS
-            # Exclude hand finger landmarks.
-            and landmark not in _EXCLUDED_LANDMARKS
         ]
     }
 
@@ -1145,6 +1250,7 @@ def list_landmarks() -> dict[str, Any]:
 if ASSETS_DIR.exists():
     app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
 POSE_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+SESSION_REPORT_DIR.mkdir(parents=True, exist_ok=True)
 app.mount(
     "/target_pose_images",
     StaticFiles(directory=POSE_IMAGE_DIR),
