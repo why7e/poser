@@ -11,7 +11,8 @@ from pathlib import Path
 #: Project root (one level above this package).
 ROOT_DIR = Path(__file__).resolve().parent.parent
 MODELS_DIR = ROOT_DIR / "models"
-PATIENT_LIBRARY_PATH = ROOT_DIR / "data" / "patients.json"
+PATIENT_LIBRARY_PATH = ROOT_DIR / "data" / "patients.db"
+LEGACY_PATIENT_LIBRARY_PATH = ROOT_DIR / "data" / "patients.json"
 APP_NAME = "Poser"
 
 class ModelVariant(str, Enum):
