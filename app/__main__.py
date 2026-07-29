@@ -34,6 +34,8 @@ while True:
     except OSError:
         time.sleep(0.1)
 
+# Enable file downloads
+webview.settings['ALLOW_DOWNLOADS'] = True
 # Create PyWebView window and point it at the browser created with React App
 # This is on the main thread ie. when user closes the window, this returns and server thread dies too
 webview.create_window(
