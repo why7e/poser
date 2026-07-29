@@ -11,7 +11,7 @@ from datetime import date
 from pathlib import Path
 from typing import Iterable, Mapping
 
-from .config import LEGACY_PATIENT_LIBRARY_PATH, PATIENT_LIBRARY_PATH
+from .config import PATIENT_LIBRARY_PATH
 from .exercise import Exercise, ExercisePose, PoseType
 from .landmarks import PoseLandmark, PoseResult
 
@@ -614,23 +614,10 @@ class PatientLibrary:
     def load(
         self, path: str | Path | None = None, *, replace: bool = True
     ) -> tuple[str, ...]:
-        """Load patients from SQLite, replacing or safely merging.
-
-        On first use of the default database, an existing version-2 JSON
-        library is imported once and retained as a backup.
-        """
+        """Load patients from SQLite, replacing or safely merging."""
         from .database import load_patients
 
         source = Path(path) if path is not None else self._path
-
-        if (
-            source == PATIENT_LIBRARY_PATH
-            and not source.exists()
-            and LEGACY_PATIENT_LIBRARY_PATH.exists()
-        ):
-            from .migrate_json_to_sqlite import migrate_json_to_sqlite
-
-            migrate_json_to_sqlite(LEGACY_PATIENT_LIBRARY_PATH, source)
 
         loaded = {
             patient.patient_id: patient for patient in load_patients(source)

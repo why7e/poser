@@ -10,9 +10,8 @@ and will never be returned.
 
 Typical use::
 
-    library = ExerciseLibrary()
-    library.load()
-    matcher = PoseMatcher(library, config.matcher)
+    patient = patient_library.get_patient(patient_id)
+    matcher = PoseMatcher(patient, config.matcher)
 
     # later, per frame:
     hit = matcher.match(live_result)
@@ -35,12 +34,7 @@ from .landmarks import (
     WorldLandmark,
 )
 
-from .exercise import (
-    DEFAULT_MATCH_CONNECTIONS,
-    Exercise,
-    ExerciseLibrary,
-    ExercisePose,
-)
+from .exercise import DEFAULT_MATCH_CONNECTIONS, Exercise, ExercisePose
 
 #: Smallest bone length (in landmark units) we trust to define a direction;
 #: shorter than this and the unit vector is dominated by noise, so we skip it.
@@ -95,7 +89,7 @@ class PoseMatcher:
 
     def __init__(
         self,
-        library: ExerciseLibrary | ExerciseSource,
+        library: ExerciseSource,
         config: MatcherConfig | None = None,
         connections: Iterable[tuple[int, int]] | None = None,
     ) -> None:

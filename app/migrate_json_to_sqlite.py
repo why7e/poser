@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
-from .config import LEGACY_PATIENT_LIBRARY_PATH, PATIENT_LIBRARY_PATH
+from .config import PATIENT_LIBRARY_PATH, ROOT_DIR
 from .database import save_patients
 from .patients import (
     PATIENT_LIBRARY_VERSION,
@@ -18,6 +18,8 @@ from .patients import (
     Patient,
     PatientLibrary,
 )
+
+LEGACY_PATIENT_LIBRARY_PATH = ROOT_DIR / "data" / "patients.json"
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,11 +50,12 @@ def _load_legacy_patients(path: Path) -> tuple[Patient, ...]:
         raise ValueError("Patient library must be a JSON object.")
 
     version = payload.get("version")
+
+    if "poses" in payload or "exercises" in payload:
+        raise IncompatiblePatientLibraryError(version, legacy=True)
+
     if version != PATIENT_LIBRARY_VERSION:
-        raise IncompatiblePatientLibraryError(
-            version,
-            legacy="poses" in payload or "exercises" in payload,
-        )
+        raise IncompatiblePatientLibraryError(version)
 
     raw_patients = payload.get("patients")
     if not isinstance(raw_patients, list):
