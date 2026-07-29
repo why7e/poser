@@ -4,6 +4,7 @@ import Header from "./Header.jsx";
 import { toPynputKey, formatKeyDisplay } from "../utils/pynputKey.js";
 import { BACKEND_PORT } from "../constants.jsx";
 import saveExercisesIcon from "../assets/saveExercisesIcon.png";
+import backIcon from "../assets/back-icon.png";
 import styles from "../styles/EditExercisePage.module.css";
 import modalStyles from "../styles/Modal.module.css";
 
@@ -497,32 +498,19 @@ function EditExercisePage() {
         )}
 
         <div className={styles.columns}>
-          <section className={`${styles.box} ${styles.topLeftBox}`}>
-            <h2 className={styles.boxTitle}>Exercise Name</h2>
-            <input
-              className={styles.fieldInput}
-              type="text"
-              value={exerciseName}
-              onChange={(event) => setExerciseName(event.target.value)}
-              disabled={formDisabled}
-            />
-          </section>
+          {/* Left: name, stacked calibration photos, pose options */}
+          <div className={styles.leftColumn}>
+            <section className={styles.box}>
+              <h2 className={styles.boxTitle}>Exercise Name</h2>
+              <input
+                className={styles.fieldInput}
+                type="text"
+                value={exerciseName}
+                onChange={(event) => setExerciseName(event.target.value)}
+                disabled={formDisabled}
+              />
+            </section>
 
-          <section className={`${styles.box} ${styles.topRightBox}`}>
-            <h2 className={styles.boxTitle}>Key Binding</h2>
-            <button
-              type="button"
-              className={styles.fieldInput}
-              onClick={() => setDetectingKey(true)}
-              disabled={formDisabled}
-            >
-              {detectingKey
-                ? "Press a key..."
-                : formatKeyDisplay(keystroke) || "Click to set key"}
-            </button>
-          </section>
-
-          <div className={styles.leftLower}>
             <section className={styles.calibrationSection}>
               <h2 className={styles.boxTitle}>Current Calibration</h2>
 
@@ -574,7 +562,7 @@ function EditExercisePage() {
               </div>
             </section>
 
-            <section className={`${styles.box} ${styles.poseOptionsBox}`}>
+            <section className={styles.box}>
               <h2 className={styles.boxTitle}>Pose Options</h2>
               <label className={styles.poseOption}>
                 <input
@@ -594,10 +582,34 @@ function EditExercisePage() {
                 <span>Target Pose (Required)</span>
               </label>
             </section>
+
+            <button
+              type="button"
+              className={styles.backBtn}
+              onClick={() => navigate(returnPath)}
+              aria-label="Go back"
+            >
+              <img src={backIcon} alt="" />
+            </button>
           </div>
 
-          <div className={styles.rightLower}>
-            <section className={`${styles.box} ${styles.detectionBox}`}>
+          {/* Right: key binding, detection, sensitivity, action buttons */}
+          <div className={styles.rightColumn}>
+            <section className={styles.box}>
+              <h2 className={styles.boxTitle}>Key Binding</h2>
+              <button
+                type="button"
+                className={styles.fieldInput}
+                onClick={() => setDetectingKey(true)}
+                disabled={formDisabled}
+              >
+                {detectingKey
+                  ? "Press a key..."
+                  : formatKeyDisplay(keystroke) || "Click to set key"}
+              </button>
+            </section>
+
+            <section className={styles.box}>
               <div className={styles.detectionTitleRow}>
                 <h2 className={styles.boxTitle}>Detection Area</h2>
                 <label className={styles.fullBodyOption}>
@@ -653,56 +665,52 @@ function EditExercisePage() {
               </div>
             </section>
 
-            <section className={`${styles.box} ${styles.sensitivityBox}`}>
+            <section className={styles.box}>
               <h2 className={styles.boxTitle}>Sensitivity Thresholds</h2>
 
               <div className={styles.sensitivitySliders}>
-                <div className={styles.sliderBlock}>
-                  <div className={styles.sliderGroup}>
-                    <p className={styles.sliderLabel}>
-                      Joint Angle Tolerance Ranges
-                    </p>
-                    <input
-                      className={styles.slider}
-                      type="range"
-                      min="0"
-                      max="45"
-                      value={toleranceDeg}
-                      onChange={(event) =>
-                        setToleranceDeg(Number(event.target.value))
-                      }
-                      disabled={formDisabled}
-                      style={{ "--fill": toleranceFill }}
-                    />
-                    <div className={styles.sliderTicks}>
-                      <span>±0°</span>
-                      <span>±{toleranceDeg}°</span>
-                      <span>±45°</span>
-                    </div>
+                <div className={styles.sliderGroup}>
+                  <p className={styles.sliderLabel}>
+                    Joint Angle Tolerance Ranges
+                  </p>
+                  <input
+                    className={styles.slider}
+                    type="range"
+                    min="0"
+                    max="45"
+                    value={toleranceDeg}
+                    onChange={(event) =>
+                      setToleranceDeg(Number(event.target.value))
+                    }
+                    disabled={formDisabled}
+                    style={{ "--fill": toleranceFill }}
+                  />
+                  <div className={styles.sliderTicks}>
+                    <span>±0°</span>
+                    <span>±{toleranceDeg}°</span>
+                    <span>±45°</span>
                   </div>
                 </div>
 
-                <div className={styles.sliderBlock}>
-                  <div className={styles.sliderGroup}>
-                    <p className={styles.sliderLabel}>Match Ratio</p>
-                    <input
-                      className={styles.slider}
-                      type="range"
-                      min="0.5"
-                      max="1"
-                      step="0.01"
-                      value={minMatchRatio}
-                      onChange={(event) =>
-                        setMinMatchRatio(Number(event.target.value))
-                      }
-                      disabled={formDisabled}
-                      style={{ "--fill": ratioFill }}
-                    />
-                    <div className={styles.sliderTicks}>
-                      <span>50%</span>
-                      <span>{Math.round(minMatchRatio * 100)}%</span>
-                      <span>100%</span>
-                    </div>
+                <div className={styles.sliderGroup}>
+                  <p className={styles.sliderLabel}>Match Ratio</p>
+                  <input
+                    className={styles.slider}
+                    type="range"
+                    min="0.5"
+                    max="1"
+                    step="0.01"
+                    value={minMatchRatio}
+                    onChange={(event) =>
+                      setMinMatchRatio(Number(event.target.value))
+                    }
+                    disabled={formDisabled}
+                    style={{ "--fill": ratioFill }}
+                  />
+                  <div className={styles.sliderTicks}>
+                    <span>50%</span>
+                    <span>{Math.round(minMatchRatio * 100)}%</span>
+                    <span>100%</span>
                   </div>
                 </div>
               </div>
