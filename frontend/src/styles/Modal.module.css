@@ -66,6 +66,7 @@
     background: #9c2f2f;
 }
 
+/* SettingsPage Modal */
 .modalClose {
     position: absolute;
     top: 0.85rem;
@@ -88,14 +89,7 @@
     color: #1f2330;
 }
 
-
 /* Delete patient modal */
-.cancelBtn:disabled,
-.confirmBtn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
 .errorText {
     color: #b83a3a;
     font-size: 0.85rem;

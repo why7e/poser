@@ -32,6 +32,9 @@ from .pose_matcher import PoseMatcher
 from .pose_sequencer import PoseSequencer
 from .renderer import SkeletonRenderer
 
+import asyncio
+import logging
+
 # Create FastAPI app to communicate with the frontend
 app = FastAPI()
 app.add_middleware(
@@ -236,7 +239,9 @@ latest_valid_exercise: str | None = None
 latest_valid_exercise_time: float = 0.0
 
 # Used to prevents a held standalone target pose from being counted once per camera frame
-_previous_held_name: str | None = None
+previous_held_name: str | None = None
+
+last_held_time: float = 0.0
 
 # Temporarily stores captured pose images in memory until they are saved.
 pending_pose_images: dict[str, bytes] = {}
@@ -754,7 +759,9 @@ _MATCH_HIGHLIGHT_SECONDS = 0.75
 _HOLD_RELEASE_SECONDS = 0.5
 
 def _capture_loop() -> None:
-    global last_time, latest_frame, latest_result, latest_valid_exercise, _previous_held_name
+    global last_time, latest_frame, latest_result
+    global latest_valid_exercise, latest_valid_exercise_time
+    global previous_held_name, last_held_time
 
     for frame, result in pipeline.stream():
         now = time.monotonic()
@@ -785,11 +792,11 @@ def _capture_loop() -> None:
                 if decision.hold.pose_type == "target":
                     # Only record the pose when the pose first becomes held
                     # to avoid duplicate counts on every camera frame
-                    if held_name != _previous_held_name:
+                    if held_name != previous_held_name:
                         with session_stats_lock:
                             session_stats.record(decision.hold)
-                    _previous_held_name = held_name
-                    _last_held_time = now
+                    previous_held_name = held_name
+                    last_held_time = now
                     
                     latest_valid_exercise = decision.hold.exercise_name
                     latest_valid_exercise_time = now
@@ -801,10 +808,10 @@ def _capture_loop() -> None:
                 # Avoid repeated record counts of a held target pose
                 # by determining whether the user has actually let go of a pose
                 if (
-                    _previous_held_name is not None
-                    and now - _last_held_time >= _HOLD_RELEASE_SECONDS
+                    previous_held_name is not None
+                    and now - last_held_time >= _HOLD_RELEASE_SECONDS
                 ):
-                    _previous_held_name = None
+                    previous_held_name = None
                 # Remove the highlight when no valid target pose is currently being detected
                 # after the configured highlight duration
                 if (
@@ -818,7 +825,7 @@ def _capture_loop() -> None:
             # Show matching feedback in the preview without arming sequences
             # or sending keyboard input before the session starts.
             matcher.match(result)
-            _previous_held_name = None
+            previous_held_name = None
             latest_valid_exercise = None
         success, buffer = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
         if success:
@@ -1102,7 +1109,7 @@ def select_patient_body(data: PatientSelection) -> dict[str, Any]:
 
 @app.post("/session/start")
 async def start_session(data: SessionStart | None = None) -> dict[str, Any]:
-    global session_active, latest_session_report, latest_valid_exercise, _previous_held_name
+    global session_active, latest_session_report, latest_valid_exercise, previous_held_name
 
     if data is not None and data.patient_id is not None:
         try:
@@ -1116,7 +1123,7 @@ async def start_session(data: SessionStart | None = None) -> dict[str, Any]:
     sequencer.reset()
     controller.release_all()
 
-    _previous_held_name = None
+    previous_held_name = None
     latest_session_report = None
     latest_valid_exercise = None
 
@@ -1135,8 +1142,8 @@ async def start_session(data: SessionStart | None = None) -> dict[str, Any]:
 
 @app.post("/session/end")
 async def end_session() -> dict[str, Any]:
-    global session_active, latest_session_report, _previous_held_name
-    _previous_held_name = None
+    global session_active, latest_session_report, previous_held_name
+    previous_held_name = None
     session_active = False
     controller.release_all()
     sequencer.reset()
@@ -1144,9 +1151,13 @@ async def end_session() -> dict[str, Any]:
         session_stats.end()
         stats = session_stats.to_dict()
 
+    loop = asyncio.get_running_loop()
     try:
-        latest_session_report = _generate_session_report()
-    except ValueError:
+        latest_session_report = await loop.run_in_executor(
+            None, _generate_session_report
+        )
+    except Exception:  # report is non-critical to ending the session
+        logging.exception("Failed to generate session report")
         latest_session_report = None
 
     return {
