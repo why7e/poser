@@ -1,0 +1,70 @@
+import GuideSection from '../../GuideSection';
+import Step from '../../Step';
+import stepStyles from '../../../../styles/Step.module.css';
+import jointAngleSlider from '../../../../assets/screenshots/joint-angle-slider.png';
+import matchRatioSlider from '../../../../assets/screenshots/match-ratio-slider.png';
+import holdDurationSlider from '../../../../assets/screenshots/hold-duration-slider.png';
+import saveEditsThresholds from '../../../../assets/screenshots/save-edits-thresholds.png';
+
+function SensitivityThresholds({ onNavigate }) {
+  return (
+    <GuideSection
+      id="sensitivity-thresholds"
+      title="Tweaking Sensitivity Thresholds"
+      description="Adjust how precisely a patient must match the pose to trigger the key press in the Add/Edit Exercise Page."
+      onNext={() => onNavigate('edit-saved-exercise')}
+      nextLabel="Edit Saved Exercise"
+    >
+      <Step
+        number="01"
+        title="Drag the Joint Angle Tolerance Slider"
+        description="To widen or narrow how closely the patient must match the target angle."
+      >
+        <img
+          className={stepStyles.imgTwoThird}
+          src={jointAngleSlider}
+          alt="Joint Angle Tolerance Ranges slider"
+        />
+      </Step>
+
+      <Step
+        number="02"
+        title="Drag the Match Ratio Slider"
+        description="Note: If too few joints were selected, min match ratio should be adjusted accordingly (e.g. 0.85 min match ratio won't be reasonable for two bones)"
+      >
+        <img
+          className={stepStyles.imgTwoThird}
+          src={matchRatioSlider}
+          alt="Match Ratio slider"
+        />
+      </Step>
+
+      <Step
+        number="03"
+        title="Drag the Hold Duration Slider"
+        description="To set how long the pose must be held before the key registers."
+      >
+        <img
+          className={stepStyles.imgTwoThird}
+          src={holdDurationSlider}
+          alt="Hold Duration slider"
+        />
+      </Step>
+
+      <Step
+        number="04"
+        title='Review thresholds and click on "Save Edits" to apply changes.'
+        description="Clinician should keep in mind the specific patient's ability when adjusting thresholds. Tightening tolerances too far can make the exercise difficult for patients with limited range of motion."
+        warning
+      >
+        <img
+          className={stepStyles.imgWide}
+          src={saveEditsThresholds}
+          alt="Sensitivity Thresholds panel with Redo Calibration and Save Edits buttons"
+        />
+      </Step>
+    </GuideSection>
+  );
+}
+
+export default SensitivityThresholds;
