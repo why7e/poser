@@ -740,8 +740,11 @@ def _commit_exercise_draft(
         pending_exercise_drafts.pop(key, None)
         return committed, path
 
+
 ### Background thread to continuously obtain and render frames ###
 _MATCH_HIGHLIGHT_SECONDS = 0.75
+
+
 def _capture_loop() -> None:
     global last_time, latest_frame, latest_result, latest_valid_exercise, _previous_held_name
 
@@ -771,7 +774,7 @@ def _capture_loop() -> None:
             elif decision.hold is not None and decision.hold.pose_type == "target":
                 held_name = decision.hold.name
 
-                # Only record the pose when the pose first becomes held 
+                # Only record the pose when the pose first becomes held
                 # to avoid duplicate counts on every camera frame
                 if held_name != _previous_held_name:
                     with session_stats_lock:
@@ -1077,7 +1080,7 @@ def select_patient_body(data: PatientSelection) -> dict[str, Any]:
 @app.post("/session/start")
 async def start_session(data: SessionStart | None = None) -> dict[str, Any]:
     global session_active, latest_session_report, latest_valid_exercise, _previous_held_name
-    
+
     if data is not None and data.patient_id is not None:
         try:
             _select_active_patient(data.patient_id)
@@ -1128,9 +1131,7 @@ async def end_session() -> dict[str, Any]:
         "patient_id": selected_patient_id,
         "stats": stats,
         "download_url": (
-            "/session/stats/download"
-            if latest_session_report is not None
-            else None
+            "/session/stats/download" if latest_session_report is not None else None
         ),
     }
 
@@ -1153,8 +1154,7 @@ def download_session_stats() -> FileResponse:
         path=latest_session_report,
         filename=latest_session_report.name,
         media_type=(
-            "application/vnd.openxmlformats-officedocument."
-            "spreadsheetml.sheet"
+            "application/vnd.openxmlformats-officedocument." "spreadsheetml.sheet"
         ),
     )
 
@@ -1359,6 +1359,7 @@ def quit_app(background_tasks: BackgroundTasks) -> dict[str, str]:
     controller.release_all()
     background_tasks.add_task(os.kill, os.getpid(), signal.SIGTERM)
     return {"status": "ok", "message": "Application shutting down."}
+
 
 _LANDMARK_GROUPS = {
     PoseLandmark.LEFT_SHOULDER: "left_upper",
