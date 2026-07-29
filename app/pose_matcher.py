@@ -67,6 +67,9 @@ class MatchResult:
         start_pose: Name of the pose that must be matched before this one can
             trigger its keystroke, echoed from ``Exercise``; ``None`` if this
             pose is standalone. See ``PoseSequencer``.
+        hold_duration_seconds: How long this target pose must stay matched
+            before the sequencer fires. ``0`` means fire immediately. Start
+            poses always use ``0``.
     """
 
     name: str
@@ -77,6 +80,7 @@ class MatchResult:
     max_error_deg: float
     compared: int
     start_pose: str | None = None
+    hold_duration_seconds: float = 0.0
 
     exercise_name: str | None = None
     pose_type: PoseType | None = None
@@ -165,6 +169,10 @@ class PoseMatcher:
 
         # Only a target pose should trigger the exercise key.
         keystroke = (exercise.keystroke if pose_type == "target" else None)
+        # Hold duration only applies to the target pose (before the key fires).
+        hold_duration = (
+            exercise.hold_duration_seconds if pose_type == "target" else 0.0
+        )
         if not shared:
             return MatchResult(
                 name=saved_pose.pose_name,
@@ -175,6 +183,7 @@ class PoseMatcher:
                 max_error_deg=180.0,
                 compared=0,
                 start_pose=start_pose_name,
+                hold_duration_seconds=hold_duration,
                 exercise_name=exercise.name,
                 pose_type=pose_type,
             )
@@ -209,6 +218,7 @@ class PoseMatcher:
             max_error_deg=max(errors),
             compared=compared,
             start_pose=start_pose_name,
+            hold_duration_seconds=hold_duration,
             exercise_name=exercise.name,
             pose_type=pose_type,
         )
