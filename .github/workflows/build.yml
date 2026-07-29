@@ -4,6 +4,7 @@ name: Build desktop app
 # PyInstaller cannot cross-compile, so each OS is built on its own runner.
 on:
   push:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
