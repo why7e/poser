@@ -21,7 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from .config import AppConfig, ROOT_DIR
-from .exercise import Exercise, ExerciseLibrary, PoseType
+from .exercise import Exercise, PoseType
 from .input_controller import InputController
 from .landmarks import PoseLandmark
 from .database import DatabaseSchemaError

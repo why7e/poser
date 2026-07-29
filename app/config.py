@@ -12,8 +12,8 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parent.parent
 MODELS_DIR = ROOT_DIR / "models"
 PATIENT_LIBRARY_PATH = ROOT_DIR / "data" / "patients.db"
-LEGACY_PATIENT_LIBRARY_PATH = ROOT_DIR / "data" / "patients.json"
 APP_NAME = "Poser"
+
 
 class ModelVariant(str, Enum):
     """Speed/accuracy trade-off of the pose model. lite is best for 30fps CPU."""
@@ -82,8 +82,6 @@ class MatcherConfig:
     # Match in metric 3D world space (camera-independent) when available,
     # falling back to normalized image space otherwise.
     use_world_landmarks: bool = True
-    # Default JSON file the pose library is saved to / loaded from.
-    library_path: Path = field(default_factory=lambda: ROOT_DIR / "poses.json")
 
 
 @dataclass(slots=True)
