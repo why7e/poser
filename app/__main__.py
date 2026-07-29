@@ -11,7 +11,7 @@ from typing import Any
 import uvicorn
 import webview
 
-from .server import app
+from .desktop import main
 
 HOST = "127.0.0.1"
 PORT = 8000
@@ -108,3 +108,4 @@ window = webview.create_window(
 desktop_api.attach_window(window)
 
 webview.start()
+main()

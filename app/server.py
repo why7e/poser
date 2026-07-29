@@ -21,12 +21,13 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from .config import AppConfig, ROOT_DIR
+from .config import AppConfig
 from .exercise import Exercise, PoseType
 from .input_controller import InputController
 from .landmarks import PoseLandmark
 from .database import DatabaseSchemaError
 from .patients import Patient, PatientLibrary
+from .paths import resource_dir, user_data_path
 from .pipeline import PosePipeline
 from .pose_matcher import PoseMatcher
 from .pose_sequencer import PoseSequencer
@@ -251,9 +252,13 @@ pending_pose_images: dict[str, bytes] = {}
 pending_exercise_drafts: dict[tuple[str, str], ExerciseDraft] = {}
 calibration_lock = threading.RLock()
 
-SESSION_REPORT_DIR = ROOT_DIR / "data" / "session_reports"
-POSE_IMAGE_DIR = ROOT_DIR / "data" / "pose_images"
-DIST_DIR = ROOT_DIR / "frontend" / "dist"
+# Pose images and session reports are user data: writable, per-user location
+# when frozen.
+SESSION_REPORT_DIR = user_data_path() / "data" / "session_reports"
+POSE_IMAGE_DIR = user_data_path() / "data" / "pose_images"
+# The built frontend is a read-only bundled asset (project tree in dev,
+# PyInstaller's unpack dir when frozen).
+DIST_DIR = resource_dir() / "frontend" / "dist"
 ASSETS_DIR = DIST_DIR / "assets"
 INDEX_FILE = DIST_DIR / "index.html"
 
