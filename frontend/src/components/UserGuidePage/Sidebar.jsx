@@ -26,7 +26,7 @@ function Sidebar() {
   return (
     <nav className={styles.sideMenu}>
       {guideNav.map((group) => (
-        <div key={group.section}>
+        <div className={styles.menuList} key={group.section}>
           <p className={styles.sectionLabel}>{group.section}</p>
           {group.items.map((item) => (
             <a

@@ -1,9 +1,13 @@
+.userGuidePage {
+  display: flex;
+  flex-direction: column;
+}
+
 .topContent {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 32px;
-  background-color: #E7F0F2;
+  padding: 6rem 2rem 1rem;
 }
 
 .navBtn {
@@ -17,10 +21,6 @@
   cursor: pointer;
 }
 
-.navBtn:last-child {
-  color: #5667A8;
-}
-
 .arrowIcn {
   width: 16px;
   height: 16px;
@@ -28,7 +28,6 @@
 
 .main {
   display: flex;
-  min-height: 100vh;
   background-color: #FFFFFF;
 }
 

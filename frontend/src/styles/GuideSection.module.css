@@ -1,0 +1,31 @@
+.section {
+  padding-top: 24px;
+  scroll-margin-top: 24px;
+}
+
+.title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #000000;
+  margin: 0 0 4px;
+}
+
+.description {
+  font-size: 15px;
+  color: #6C757D;
+  margin: 0 0 16px;
+}
+
+.divider {
+  border: none;
+  border-top: 1px solid #B3CDDF;
+  margin: 24px 0;
+}
+
+.nextLink {
+  display: inline-block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #5667A8;
+  text-decoration: underline;
+}

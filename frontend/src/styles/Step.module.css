@@ -1,0 +1,50 @@
+.step {
+  margin-bottom: 32px;
+}
+
+.stepHeader {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.stepNumber {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background-color: #B3CDDF;
+  color: #5667A8;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stepTitle {
+  font-size: 17px;
+  font-weight: 700;
+  color: #000000;
+  margin: 0 0 4px;
+}
+
+.stepDescription {
+  font-size: 14px;
+  color: #6C757D;
+  margin: 0;
+}
+
+.stepVisual {
+  margin-left: 40px;
+  border: 1px solid #B3CDDF;
+  border-radius: 8px;
+  padding: 16px;
+  background-color: #E7F0F2;
+}
+
+.stepVisual img {
+  max-width: 100%;
+  display: block;
+}
