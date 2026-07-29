@@ -4,8 +4,10 @@ import Header from "./Header.jsx";
 import { toPynputKey, formatKeyDisplay } from "../utils/pynputKey.js";
 import { BACKEND_PORT } from "../constants.jsx";
 import saveExercisesIcon from "../assets/saveExercisesIcon.png";
-import styles from "../styles/SettingsPage.module.css";
+import styles from "../styles/EditExercisePage.module.css";
 import modalStyles from "../styles/Modal.module.css";
+
+const API_BASE = `http://localhost:${BACKEND_PORT}`;
 
 const DETECTION_GROUP_META = [
   { id: "left_upper", label: "Upper Left Limb" },
@@ -14,56 +16,62 @@ const DETECTION_GROUP_META = [
   { id: "right_lower", label: "Lower Right Limb" },
 ];
 
-function exerciseImageUrl(imagePath) {
+// Build image URL, with ?v= so the browser doesn't show a stale cache.
+function calibrationImageUrl(imagePath) {
   if (!imagePath) return "";
   const path = imagePath.startsWith("/") ? imagePath.slice(1) : imagePath;
-  return `http://localhost:${BACKEND_PORT}/${path}?v=${Date.now()}`;
+  return `${API_BASE}/${path}?v=${Date.now()}`;
 }
 
-/** Compare joint selections. null = full body (all landmark IDs). */
-function jointsEqual(a, b, allLandmarkIds) {
-  const resolve = (joints) => {
+// null means full body (all joints).
+function jointSelectionsMatch(a, b, allLandmarkIds) {
+  const asSortedList = (joints) => {
     if (joints === null) {
       return [...allLandmarkIds].sort((x, y) => x - y);
     }
     return [...joints].sort((x, y) => x - y);
   };
 
-  const left = resolve(a);
-  const right = resolve(b);
+  const left = asSortedList(a);
+  const right = asSortedList(b);
   if (left.length !== right.length) return false;
   return left.every((id, index) => id === right[index]);
 }
 
-/** API expects null for full body, otherwise a list of IDs. */
-function landmarksPayload(selectedJoints, allLandmarkIds) {
+// API wants null for full body, otherwise the list of joint ids.
+function jointsForApi(selectedJoints, allLandmarkIds) {
   if (selectedJoints === null) return null;
   if (
     allLandmarkIds.length > 0 &&
-    jointsEqual(selectedJoints, null, allLandmarkIds)
+    jointSelectionsMatch(selectedJoints, null, allLandmarkIds)
   ) {
     return null;
   }
   return selectedJoints;
 }
 
-function SettingsPage() {
+function EditExercisePage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const poseFromUrl = searchParams.get("pose");
-  // Page that opened edit (Launch, patient details, etc.). Default to session.
-  const returnTo = location.state?.from || "/session";
 
-  const [poseName, setPoseName] = useState("");
+  const exerciseNameFromUrl = searchParams.get("exercise");
+  const returnPath = location.state?.from || "/session";
+
+  // savedExerciseName = what's on the server, exerciseName = text field
+  const [savedExerciseName, setSavedExerciseName] = useState("");
   const [exerciseName, setExerciseName] = useState("");
   const [keystroke, setKeystroke] = useState("");
   const [toleranceDeg, setToleranceDeg] = useState(20);
   const [minMatchRatio, setMinMatchRatio] = useState(0.85);
   const [enabled, setEnabled] = useState(true);
-  const [hasStartPose, setHasStartPose] = useState(false);
-  const [startImageUrl, setStartImageUrl] = useState("");
-  const [targetImageUrl, setTargetImageUrl] = useState("");
+  const [includeStartPose, setIncludeStartPose] = useState(false);
+  const [startPoseImageUrl, setStartPoseImageUrl] = useState("");
+  const [targetPoseImageUrl, setTargetPoseImageUrl] = useState("");
+  // null = full body (same as add exercise page)
+  const [selectedJoints, setSelectedJoints] = useState(null);
+  const [savedSelectedJoints, setSavedSelectedJoints] = useState(null);
+  const [landmarks, setLandmarks] = useState([]);
   const [message, setMessage] = useState("");
   const [detectingKey, setDetectingKey] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -71,19 +79,18 @@ function SettingsPage() {
   const [showCalibrationModal, setShowCalibrationModal] = useState(
     Boolean(location.state?.calibrationComplete),
   );
-  // null = full body (all joints), same as Add New Exercise page
-  const [selectedJoints, setSelectedJoints] = useState(null);
-  const [originalSelectedJoints, setOriginalSelectedJoints] = useState(null);
-  const [landmarks, setLandmarks] = useState([]);
 
   const allLandmarkIds = landmarks.map((landmark) => landmark.id);
-  const jointsDirty = !jointsEqual(
+
+  // Joints changed => must redo calibration before a normal save.
+  const jointSelectionChanged = !jointSelectionsMatch(
     selectedJoints,
-    originalSelectedJoints,
+    savedSelectedJoints,
     allLandmarkIds,
   );
-  const hasRecordedStartPose = Boolean(startImageUrl);
-  const poseOptionsDirty = hasStartPose !== hasRecordedStartPose;
+
+  const hasRecordedStartPose = Boolean(startPoseImageUrl);
+  const startPoseOptionChanged = includeStartPose !== hasRecordedStartPose;
 
   const detectionGroups = DETECTION_GROUP_META.map((group) => ({
     ...group,
@@ -95,80 +102,52 @@ function SettingsPage() {
       })),
   }));
 
-  async function loadExercise(exerciseHint) {
-    setLoading(true);
-    setMessage("");
+  const toleranceFill = `${(toleranceDeg / 45) * 100}%`;
+  const ratioFill = `${((minMatchRatio - 0.5) / 0.5) * 100}%`;
+  const formDisabled = !savedExerciseName;
+  const actionsDisabled = formDisabled || loading || saving;
 
-    try {
-      const listRes = await fetch(`http://localhost:${BACKEND_PORT}/exercises`);
-      const listData = await listRes.json();
-      const exercises = listData.exercises ?? [];
+  function fillFormFromExercise(exercise) {
+    const loadedJoints =
+      exercise.selected_landmarks === undefined
+        ? null
+        : exercise.selected_landmarks;
 
-      if (exercises.length === 0) {
-        setMessage("No saved exercise yet. Complete calibration first.");
-        setLoading(false);
-        return;
-      }
-
-      const matched =
-        exerciseHint && exercises.some((e) => e.name === exerciseHint);
-      const name = matched ? exerciseHint : exercises[exercises.length - 1].name;
-      const detailRes = await fetch(
-        `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(name)}`,
-      );
-      const exercise = await detailRes.json();
-
-      if (!detailRes.ok) {
-        throw new Error(exercise.detail || "Could not load exercise.");
-      }
-
-      const loadedJoints =
-        exercise.selected_landmarks === undefined
-          ? null
-          : exercise.selected_landmarks;
-
-      setPoseName(exercise.name);
-      setExerciseName(exercise.name);
-      setKeystroke(exercise.keystroke ?? "");
-      setToleranceDeg(exercise.tolerance_deg ?? 20);
-      setMinMatchRatio(exercise.min_match_ratio ?? 0.85);
-      setEnabled(exercise.enabled ?? true);
-      setHasStartPose(exercise.start_pose != null);
-      setStartImageUrl(exerciseImageUrl(exercise.start_pose?.image));
-      setTargetImageUrl(exerciseImageUrl(exercise.target_pose?.image));
-      setSelectedJoints(loadedJoints);
-      setOriginalSelectedJoints(loadedJoints);
-    } catch (err) {
-      setMessage(err.message || "Could not load settings.");
-    } finally {
-      setLoading(false);
-    }
+    setSavedExerciseName(exercise.name);
+    setExerciseName(exercise.name);
+    setKeystroke(exercise.keystroke ?? "");
+    setToleranceDeg(exercise.tolerance_deg ?? 20);
+    setMinMatchRatio(exercise.min_match_ratio ?? 0.85);
+    setEnabled(exercise.enabled ?? true);
+    setIncludeStartPose(exercise.start_pose != null);
+    setStartPoseImageUrl(calibrationImageUrl(exercise.start_pose?.image));
+    setTargetPoseImageUrl(calibrationImageUrl(exercise.target_pose?.image));
+    setSelectedJoints(loadedJoints);
+    setSavedSelectedJoints(loadedJoints);
   }
 
   useEffect(() => {
-    async function fetchLandmarks() {
+    async function loadLandmarks() {
       try {
-        const response = await fetch(
-          `http://localhost:${BACKEND_PORT}/landmarks`,
-        );
+        const response = await fetch(`${API_BASE}/landmarks`);
         if (!response.ok) {
           throw new Error("Failed to load joints.");
         }
         const data = await response.json();
         setLandmarks(data.landmarks ?? []);
-      } catch (err) {
-        console.error("Failed to load landmarks:", err);
+      } catch (error) {
+        console.error("Failed to load landmarks:", error);
       }
     }
 
-    fetchLandmarks();
+    loadLandmarks();
   }, []);
 
   useEffect(() => {
-    loadExercise(poseFromUrl);
-  }, [poseFromUrl, location.key]);
+    loadExercise(exerciseNameFromUrl);
+  }, [exerciseNameFromUrl, location.key]);
 
-  // Drop the one-shot flag so refresh/back doesn't keep reopening the modal.
+  // Drop the one-shot flag so refresh/back doesn't reopen the modal.
   useEffect(() => {
     if (!location.state?.calibrationComplete) return;
     navigate(`${location.pathname}${location.search}`, {
@@ -198,255 +177,245 @@ function SettingsPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [detectingKey]);
 
-  function handleStartPoseToggle(checked) {
-    setHasStartPose(checked);
+  async function loadExercise(preferredName) {
+    setLoading(true);
+    setMessage("");
+
+    try {
+      const listResponse = await fetch(`${API_BASE}/exercises`);
+      const listData = await listResponse.json();
+      const exercises = listData.exercises ?? [];
+
+      if (exercises.length === 0) {
+        setMessage("No saved exercise yet. Complete calibration first.");
+        return;
+      }
+
+      // Use the URL name if it exists, otherwise open the last exercise.
+      const nameIsKnown =
+        preferredName && exercises.some((item) => item.name === preferredName);
+      const nameToLoad = nameIsKnown
+        ? preferredName
+        : exercises[exercises.length - 1].name;
+
+      const detailResponse = await fetch(
+        `${API_BASE}/exercises/${encodeURIComponent(nameToLoad)}`,
+      );
+      const exercise = await detailResponse.json();
+
+      if (!detailResponse.ok) {
+        throw new Error(exercise.detail || "Could not load exercise.");
+      }
+
+      fillFormFromExercise(exercise);
+    } catch (error) {
+      setMessage(error.message || "Could not load exercise.");
+    } finally {
+      setLoading(false);
+    }
   }
 
-  async function handleSave() {
-    if (!poseName) {
-      setMessage("No exercise to save.");
+  // Returns an error string, or null if the form looks fine.
+  function getValidationError({ requireUnchangedCalibrationOptions }) {
+    if (!savedExerciseName) {
+      return "No exercise to save.";
+    }
+    if (!exerciseName.trim()) {
+      return "Please enter an exercise name.";
+    }
+    if (!keystroke) {
+      return "Please assign a key.";
+    }
+    if (selectedJoints !== null && selectedJoints.length < 2) {
+      return "Please select at least two joints.";
+    }
+
+    // Changing joints / start-pose option needs a recalibration before save.
+    if (requireUnchangedCalibrationOptions) {
+      if (jointSelectionChanged) {
+        return "Joint selection changed. Redo Calibration to re-record poses before saving.";
+      }
+      if (startPoseOptionChanged) {
+        return "Start pose option changed. Redo Calibration to update poses before saving.";
+      }
+    }
+
+    return null;
+  }
+
+  function buildExercisePayload({ includeJoints = false } = {}) {
+    const payload = {
+      keystroke: keystroke || null,
+      tolerance_deg: toleranceDeg,
+      min_match_ratio: minMatchRatio,
+    };
+
+    if (includeJoints) {
+      payload.selected_landmarks = jointsForApi(selectedJoints, allLandmarkIds);
+    }
+
+    return payload;
+  }
+
+  async function exerciseNameAlreadyExists(name) {
+    const response = await fetch(
+      `${API_BASE}/exercises/exists?name=${encodeURIComponent(name)}`,
+    );
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.detail || data.error || "Could not check exercise name.",
+      );
+    }
+
+    return Boolean(data.exists);
+  }
+
+  async function handleSaveEdits() {
+    const validationError = getValidationError({
+      requireUnchangedCalibrationOptions: true,
+    });
+    if (validationError) {
+      setMessage(validationError);
       return;
     }
 
     const trimmedName = exerciseName.trim();
-    if (!trimmedName) {
-      setMessage("Please enter an exercise name.");
-      return;
-    }
-
-    if (!keystroke) {
-      setMessage("Please assign a key.");
-      return;
-    }
-
-    if (selectedJoints !== null && selectedJoints.length < 2) {
-      setMessage("Please select at least two joints.");
-      return;
-    }
-
-    if (jointsDirty) {
-      setMessage(
-        "Joint selection changed. Redo Calibration to re-record poses before saving.",
-      );
-      return;
-    }
-
-    if (poseOptionsDirty) {
-      setMessage(
-        "Pose options changed. Redo Calibration to update poses before saving.",
-      );
-      return;
-    }
-
     setSaving(true);
     setMessage("");
 
     try {
-      if (trimmedName !== poseName) {
-        const existsRes = await fetch(
-          `http://localhost:${BACKEND_PORT}/exercises/exists?name=${encodeURIComponent(
-            trimmedName,
-          )}`,
-        );
-        const existsData = await existsRes.json();
-        if (!existsRes.ok) {
-          throw new Error(
-            existsData.detail ||
-              existsData.error ||
-              "Could not check exercise name.",
-          );
-        }
-        if (existsData.exists) {
+      if (trimmedName !== savedExerciseName) {
+        if (await exerciseNameAlreadyExists(trimmedName)) {
           setMessage("An exercise with this name already exists.");
           return;
         }
       }
 
-      const res = await fetch(
-        `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(poseName)}`,
+      const response = await fetch(
+        `${API_BASE}/exercises/${encodeURIComponent(savedExerciseName)}`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             new_name: trimmedName,
-            keystroke: keystroke || null,
-            tolerance_deg: toleranceDeg,
-            min_match_ratio: minMatchRatio,
-            selected_landmarks: landmarksPayload(
-              selectedJoints,
-              allLandmarkIds,
-            ),
+            ...buildExercisePayload({ includeJoints: true }),
           }),
         },
       );
 
-      const data = await res.json();
-      if (!res.ok) {
+      const data = await response.json();
+      if (!response.ok) {
         setMessage(data.detail || "Save failed.");
         return;
       }
 
-      setPoseName(data.name);
-      setExerciseName(data.name);
-      setKeystroke(data.keystroke ?? "");
-      setToleranceDeg(data.tolerance_deg);
-      setMinMatchRatio(data.min_match_ratio);
-      setEnabled(data.enabled ?? true);
-      setHasStartPose(data.start_pose != null);
-      setStartImageUrl(exerciseImageUrl(data.start_pose?.image));
-      setTargetImageUrl(exerciseImageUrl(data.target_pose?.image));
-      const savedJoints =
-        data.selected_landmarks === undefined ? null : data.selected_landmarks;
-      setSelectedJoints(savedJoints);
-      setOriginalSelectedJoints(savedJoints);
-      navigate(returnTo);
-    } catch (err) {
-      setMessage(err.message || "Save failed.");
+      fillFormFromExercise(data);
+      navigate(returnPath);
+    } catch (error) {
+      setMessage(error.message || "Save failed.");
     } finally {
       setSaving(false);
     }
   }
 
   async function handleRedoCalibration() {
-    if (!poseName) {
-      setMessage("No exercise to calibrate.");
+    const validationError = getValidationError({
+      requireUnchangedCalibrationOptions: false,
+    });
+    if (validationError) {
+      setMessage(validationError);
       return;
     }
 
     const trimmedName = exerciseName.trim();
-    if (!trimmedName) {
-      setMessage("Please enter an exercise name.");
-      return;
-    }
-
-    if (!keystroke) {
-      setMessage("Please assign a key.");
-      return;
-    }
-
-    if (selectedJoints !== null && selectedJoints.length < 2) {
-      setMessage("Please select at least two joints.");
-      return;
-    }
-
     setSaving(true);
     setMessage("");
 
     try {
-      // Rename first if needed (without changing joints).
-      let currentName = poseName;
-      if (trimmedName !== poseName) {
-        const existsRes = await fetch(
-          `http://localhost:${BACKEND_PORT}/exercises/exists?name=${encodeURIComponent(
-            trimmedName,
-          )}`,
-        );
-        const existsData = await existsRes.json();
-        if (!existsRes.ok) {
-          throw new Error(
-            existsData.detail ||
-              existsData.error ||
-              "Could not check exercise name.",
-          );
-        }
-        if (existsData.exists) {
+      let currentName = savedExerciseName;
+
+      // Rename first if the name field changed.
+      if (trimmedName !== savedExerciseName) {
+        if (await exerciseNameAlreadyExists(trimmedName)) {
           setMessage("An exercise with this name already exists.");
           return;
         }
 
-        const renameRes = await fetch(
-          `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(poseName)}`,
+        const renameResponse = await fetch(
+          `${API_BASE}/exercises/${encodeURIComponent(savedExerciseName)}`,
           {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               new_name: trimmedName,
-              keystroke: keystroke || null,
-              tolerance_deg: toleranceDeg,
-              min_match_ratio: minMatchRatio,
+              ...buildExercisePayload(),
             }),
           },
         );
-        const renameData = await renameRes.json();
-        if (!renameRes.ok) {
+        const renameData = await renameResponse.json();
+        if (!renameResponse.ok) {
           throw new Error(renameData.detail || "Could not rename exercise.");
         }
+
         currentName = renameData.name;
-        setPoseName(currentName);
+        setSavedExerciseName(currentName);
       }
 
-      // A joint change rides on the overwrite draft below (which clears poses so
-      // the new selection can apply). Other setting edits are patched onto the
-      // saved exercise now so they survive even if calibration is abandoned.
-      if (!jointsDirty) {
-        const patchRes = await fetch(
-          `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(currentName)}`,
+      // Save the other fields now (if joints didn't change) so they stick
+      // even if the user backs out of calibration.
+      if (!jointSelectionChanged) {
+        const patchResponse = await fetch(
+          `${API_BASE}/exercises/${encodeURIComponent(currentName)}`,
           {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              keystroke: keystroke || null,
-              tolerance_deg: toleranceDeg,
-              min_match_ratio: minMatchRatio,
-            }),
+            body: JSON.stringify(buildExercisePayload()),
           },
         );
-        const patchData = await patchRes.json();
-        if (!patchRes.ok) {
-          throw new Error(patchData.detail || "Could not update settings.");
+        const patchData = await patchResponse.json();
+        if (!patchResponse.ok) {
+          throw new Error(patchData.detail || "Could not update exercise.");
         }
       }
 
-      // Re-recording poses operates on a calibration draft, so seed one from the
-      // current settings. Without this, capturing a pose 404s ("No calibration
-      // draft exists") on the settings -> redo calibration path.
-      const createRes = await fetch(
-        `http://localhost:${BACKEND_PORT}/exercises`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: currentName,
-            keystroke: keystroke || null,
-            tolerance_deg: toleranceDeg,
-            min_match_ratio: minMatchRatio,
-            selected_landmarks: landmarksPayload(selectedJoints, allLandmarkIds),
-            enabled,
-            overwrite: true,
-          }),
-        },
-      );
-      const createData = await createRes.json();
-      if (!createRes.ok) {
+      // Calibration records onto a draft — always create one before navigating
+      // or the capture endpoints 404.
+      const createResponse = await fetch(`${API_BASE}/exercises`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: currentName,
+          ...buildExercisePayload({ includeJoints: true }),
+          enabled,
+          overwrite: true,
+        }),
+      });
+      const createData = await createResponse.json();
+      if (!createResponse.ok) {
         throw new Error(createData.detail || "Could not start recalibration.");
       }
 
       navigate("/calibration", {
         state: {
-          from: returnTo,
-          returnToSettings: `/settings?pose=${encodeURIComponent(currentName)}`,
+          from: returnPath,
+          returnToEditExercise: `/editExercise?exercise=${encodeURIComponent(currentName)}`,
           exerciseConfig: {
             exerciseName: currentName,
-            recordStartPose: hasStartPose,
+            recordStartPose: includeStartPose,
           },
         },
       });
-    } catch (err) {
-      setMessage(err.message || "Could not redo calibration.");
+    } catch (error) {
+      setMessage(error.message || "Could not redo calibration.");
     } finally {
       setSaving(false);
     }
   }
 
-  const toleranceFill = `${(toleranceDeg / 45) * 100}%`;
-  const ratioFill = `${((minMatchRatio - 0.5) / 0.5) * 100}%`;
-
-  function toggleFullBody(checked) {
-    if (checked) {
-      setSelectedJoints(null);
-    } else {
-      setSelectedJoints([]);
-    }
+  function setFullBodySelected(checked) {
+    setSelectedJoints(checked ? null : []);
   }
 
   function isJointSelected(jointId) {
@@ -454,13 +423,13 @@ function SettingsPage() {
     return selectedJoints.includes(jointId);
   }
 
-  function getGroupSelectedCount(group) {
+  function countSelectedJointsInGroup(group) {
     if (selectedJoints === null) return group.joints.length;
     return group.joints.filter((joint) => selectedJoints.includes(joint.id))
       .length;
   }
 
-  function isGroupFullySelected(group) {
+  function isWholeGroupSelected(group) {
     if (selectedJoints === null) return true;
     return (
       group.joints.length > 0 &&
@@ -470,6 +439,7 @@ function SettingsPage() {
 
   function toggleJoint(jointId) {
     setSelectedJoints((current) => {
+      // Leaving full body: start with every joint except the one they clicked.
       if (current === null) {
         return landmarks
           .map((landmark) => landmark.id)
@@ -482,17 +452,22 @@ function SettingsPage() {
     });
   }
 
-  function toggleGroupSelectAll(group) {
-    const jointIds = group.joints.map((joint) => joint.id);
+  function toggleWholeGroup(group) {
+    const groupJointIds = group.joints.map((joint) => joint.id);
+
     setSelectedJoints((current) => {
       if (current === null) {
         const allIds = landmarks.map((landmark) => landmark.id);
-        return allIds.filter((id) => !jointIds.includes(id));
+        return allIds.filter((id) => !groupJointIds.includes(id));
       }
-      if (jointIds.every((id) => current.includes(id))) {
-        return current.filter((id) => !jointIds.includes(id));
+
+      const groupAlreadySelected = groupJointIds.every((id) =>
+        current.includes(id),
+      );
+      if (groupAlreadySelected) {
+        return current.filter((id) => !groupJointIds.includes(id));
       }
-      return [...new Set([...current, ...jointIds])];
+      return [...new Set([...current, ...groupJointIds])];
     });
   }
 
@@ -522,51 +497,55 @@ function SettingsPage() {
         )}
 
         <div className={styles.columns}>
-          <div className={`${styles.box} ${styles.topLeftBox}`}>
+          <section className={`${styles.box} ${styles.topLeftBox}`}>
             <h2 className={styles.boxTitle}>Exercise Name</h2>
             <input
               className={styles.fieldInput}
               type="text"
               value={exerciseName}
-              onChange={(e) => setExerciseName(e.target.value)}
-              disabled={!poseName}
+              onChange={(event) => setExerciseName(event.target.value)}
+              disabled={formDisabled}
             />
-          </div>
+          </section>
 
-          <div className={`${styles.box} ${styles.topRightBox}`}>
+          <section className={`${styles.box} ${styles.topRightBox}`}>
             <h2 className={styles.boxTitle}>Key Binding</h2>
             <button
               type="button"
               className={styles.fieldInput}
               onClick={() => setDetectingKey(true)}
-              disabled={!poseName}
+              disabled={formDisabled}
             >
               {detectingKey
                 ? "Press a key..."
                 : formatKeyDisplay(keystroke) || "Click to set key"}
             </button>
-          </div>
+          </section>
 
           <div className={styles.leftLower}>
-            <div className={styles.calibrationSection}>
+            <section className={styles.calibrationSection}>
               <h2 className={styles.boxTitle}>Current Calibration</h2>
 
               <div className={styles.poseStack}>
                 <div className={styles.poseColumn}>
                   <div
                     className={`${styles.poseFrame} ${
-                      !startImageUrl ? styles.poseFrameEmpty : ""
+                      !startPoseImageUrl ? styles.poseFrameEmpty : ""
                     }`}
-                    aria-label={!startImageUrl ? "Start pose not recorded" : undefined}
+                    aria-label={
+                      !startPoseImageUrl ? "Start pose not recorded" : undefined
+                    }
                   >
-                    {startImageUrl ? (
+                    {startPoseImageUrl ? (
                       <img
                         className={styles.poseImage}
-                        src={startImageUrl}
+                        src={startPoseImageUrl}
                         alt="Start pose"
                       />
                     ) : (
-                      <span className={styles.posePlaceholderText}>Not recorded</span>
+                      <span className={styles.posePlaceholderText}>
+                        Not recorded
+                      </span>
                     )}
                   </div>
                   <p className={styles.poseLabel}>Start Pose</p>
@@ -575,59 +554,68 @@ function SettingsPage() {
                 <div className={styles.poseColumn}>
                   <div
                     className={`${styles.poseFrame} ${
-                      !targetImageUrl ? styles.poseFrameEmpty : ""
+                      !targetPoseImageUrl ? styles.poseFrameEmpty : ""
                     }`}
                   >
-                    {targetImageUrl ? (
+                    {targetPoseImageUrl ? (
                       <img
                         className={styles.poseImage}
-                        src={targetImageUrl}
+                        src={targetPoseImageUrl}
                         alt="Target pose"
                       />
                     ) : (
-                      <span className={styles.posePlaceholderText}>No image saved</span>
+                      <span className={styles.posePlaceholderText}>
+                        No image saved
+                      </span>
                     )}
                   </div>
                   <p className={styles.poseLabel}>Target Pose</p>
                 </div>
               </div>
-            </div>
+            </section>
 
-            <div className={`${styles.box} ${styles.poseOptionsBox}`}>
+            <section className={`${styles.box} ${styles.poseOptionsBox}`}>
               <h2 className={styles.boxTitle}>Pose Options</h2>
               <label className={styles.poseOption}>
                 <input
                   type="checkbox"
-                  checked={hasStartPose}
-                  onChange={(e) => handleStartPoseToggle(e.target.checked)}
-                  disabled={!poseName}
+                  checked={includeStartPose}
+                  onChange={(event) =>
+                    setIncludeStartPose(event.target.checked)
+                  }
+                  disabled={formDisabled}
                 />
                 <span>Include Start Pose (Optional)</span>
               </label>
-              <label className={`${styles.poseOption} ${styles.poseOptionLocked}`}>
+              <label
+                className={`${styles.poseOption} ${styles.poseOptionLocked}`}
+              >
                 <input type="checkbox" checked disabled readOnly />
                 <span>Target Pose (Required)</span>
               </label>
-            </div>
+            </section>
           </div>
 
           <div className={styles.rightLower}>
-            <div className={`${styles.box} ${styles.detectionBox}`}>
+            <section className={`${styles.box} ${styles.detectionBox}`}>
               <div className={styles.detectionTitleRow}>
                 <h2 className={styles.boxTitle}>Detection Area</h2>
                 <label className={styles.fullBodyOption}>
                   <input
                     type="checkbox"
                     checked={selectedJoints === null}
-                    onChange={(e) => toggleFullBody(e.target.checked)}
-                    disabled={!poseName}
+                    onChange={(event) =>
+                      setFullBodySelected(event.target.checked)
+                    }
+                    disabled={formDisabled}
                   />
                   <span>Full Body</span>
                 </label>
               </div>
+
               <div className={styles.detectionGrid}>
                 {detectionGroups.map((group) => {
-                  const selectedCount = getGroupSelectedCount(group);
+                  const selectedCount = countSelectedJointsInGroup(group);
 
                   return (
                     <div key={group.id} className={styles.limbCard}>
@@ -641,9 +629,9 @@ function SettingsPage() {
                         <label className={styles.jointOption}>
                           <input
                             type="checkbox"
-                            checked={isGroupFullySelected(group)}
-                            onChange={() => toggleGroupSelectAll(group)}
-                            disabled={!poseName}
+                            checked={isWholeGroupSelected(group)}
+                            onChange={() => toggleWholeGroup(group)}
+                            disabled={formDisabled}
                           />
                           <span>Select All</span>
                         </label>
@@ -653,7 +641,7 @@ function SettingsPage() {
                               type="checkbox"
                               checked={isJointSelected(joint.id)}
                               onChange={() => toggleJoint(joint.id)}
-                              disabled={!poseName}
+                              disabled={formDisabled}
                             />
                             <span>{joint.label}</span>
                           </label>
@@ -663,23 +651,27 @@ function SettingsPage() {
                   );
                 })}
               </div>
-            </div>
+            </section>
 
-            <div className={`${styles.box} ${styles.sensitivityBox}`}>
+            <section className={`${styles.box} ${styles.sensitivityBox}`}>
               <h2 className={styles.boxTitle}>Sensitivity Thresholds</h2>
 
               <div className={styles.sensitivitySliders}>
                 <div className={styles.sliderBlock}>
                   <div className={styles.sliderGroup}>
-                    <p className={styles.sliderLabel}>Joint Angle Tolerance Ranges</p>
+                    <p className={styles.sliderLabel}>
+                      Joint Angle Tolerance Ranges
+                    </p>
                     <input
                       className={styles.slider}
                       type="range"
                       min="0"
                       max="45"
                       value={toleranceDeg}
-                      onChange={(e) => setToleranceDeg(Number(e.target.value))}
-                      disabled={!poseName}
+                      onChange={(event) =>
+                        setToleranceDeg(Number(event.target.value))
+                      }
+                      disabled={formDisabled}
                       style={{ "--fill": toleranceFill }}
                     />
                     <div className={styles.sliderTicks}>
@@ -700,8 +692,10 @@ function SettingsPage() {
                       max="1"
                       step="0.01"
                       value={minMatchRatio}
-                      onChange={(e) => setMinMatchRatio(Number(e.target.value))}
-                      disabled={!poseName}
+                      onChange={(event) =>
+                        setMinMatchRatio(Number(event.target.value))
+                      }
+                      disabled={formDisabled}
                       style={{ "--fill": ratioFill }}
                     />
                     <div className={styles.sliderTicks}>
@@ -712,24 +706,28 @@ function SettingsPage() {
                   </div>
                 </div>
               </div>
-            </div>
+            </section>
 
             <div className={styles.actionButtons}>
               <button
                 type="button"
                 className={styles.launchBtn}
                 onClick={handleRedoCalibration}
-                disabled={!poseName || loading || saving}
+                disabled={actionsDisabled}
               >
                 ↺ Redo Calibration
               </button>
               <button
                 type="button"
                 className={styles.saveBtn}
-                onClick={handleSave}
-                disabled={!poseName || loading || saving}
+                onClick={handleSaveEdits}
+                disabled={actionsDisabled}
               >
-                <img src={saveExercisesIcon} alt="" className={styles.saveIcon} />
+                <img
+                  src={saveExercisesIcon}
+                  alt=""
+                  className={styles.saveIcon}
+                />
                 Save Edits
               </button>
             </div>
@@ -760,13 +758,16 @@ function SettingsPage() {
             >
               ×
             </button>
-            <h2 id="calibrationCompleteTitle" className={modalStyles.modalTitle}>
+            <h2
+              id="calibrationCompleteTitle"
+              className={modalStyles.modalTitle}
+            >
               Calibration Complete
             </h2>
             <p className={modalStyles.modalDescription}>
-              Your poses have been recorded successfully. You can continue
-              editing this exercise, then click <strong>Save Edits</strong> when
-              you are finished.
+              Your start and target poses have been recorded successfully. You
+              can keep editing this exercise, then click{" "}
+              <strong>Save Edits</strong> when you are done.
             </p>
           </div>
         </div>
@@ -775,4 +776,4 @@ function SettingsPage() {
   );
 }
 
-export default SettingsPage;
+export default EditExercisePage;

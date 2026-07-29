@@ -280,7 +280,7 @@ function LaunchSessionPage() {
                           className={styles.editBtn}
                           onClick={() =>
                             navigate(
-                              `/settings?pose=${encodeURIComponent(exercise.name)}`,
+                              `/editExercise?exercise=${encodeURIComponent(exercise.name)}`,
                               { state: { from: "/session" } },
                             )
                           }
