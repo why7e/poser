@@ -8,7 +8,7 @@ function Step({ number, title, description, children }) {
         <span className={styles.stepNumber}>
           {number}
         </span>
-        <div>
+        <div className={styles.stepSection}>
           <h3 className={styles.stepTitle}>
             {title}
           </h3>

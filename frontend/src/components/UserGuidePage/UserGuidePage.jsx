@@ -5,6 +5,7 @@ import styles from '../../styles/UserGuidePage.module.css';
 import leftArrowIcn from '../../assets/left-arrow.png';
 import rightArrowIcn from '../../assets/right-arrow.png';
 import Sidebar from './Sidebar';
+import AddPatientRecord from './Sections/AddPatientRecord';
 
 function UserGuidePage() {
   const navigate = useNavigate();
@@ -27,7 +28,7 @@ function UserGuidePage() {
         <Sidebar />
         <div className={styles.contentArea}>
           {/* each of the sections are shown here */}
-          <p>contents</p>
+          <AddPatientRecord />
         </div>
       </div>
     </div>

@@ -10,7 +10,6 @@ function GuideSection({ id, title, description, children, next }) {
       {children}
       {next && (
         <>
-          <hr className={styles.divider} />
           <a href={`#${next.id}`} className={styles.nextLink}>
             Next: {next.label}
           </a>

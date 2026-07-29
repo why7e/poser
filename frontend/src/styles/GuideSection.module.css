@@ -24,8 +24,13 @@
 
 .nextLink {
   display: inline-block;
-  font-size: 14px;
+  font-size: 1.2rem;
   font-weight: 600;
-  color: #5667A8;
+  color: #6C757D;
   text-decoration: underline;
+  padding-bottom: 5rem;
+}
+
+.nextLink:hover {
+  color: #5667A8;
 }

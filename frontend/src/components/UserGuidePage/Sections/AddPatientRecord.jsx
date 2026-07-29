@@ -1,0 +1,61 @@
+import GuideSection from '../GuideSection';
+import Step from '../Step';
+import stepStyles from '../../../styles/Step.module.css';
+import onboardCardGridView from '../../../assets/screenshots/onboard-card-grid-view.png';
+import onboardCardListView from '../../../assets/screenshots/onboard-card-list-view.png';
+import addPatientForm from '../../../assets/screenshots/add-patient-form.png';
+import clickAddPatient from '../../../assets/screenshots/click-add-patient.png';
+import arrowIcn from '../../../assets/right-arrow.png';
+import savedCard from '../../../assets/screenshots/saved-card.png';
+
+function AddPatientRecord() {
+  return (
+    <GuideSection
+      id="add-patient-record"
+      title="Add Patient Record"
+      description="Create a new patient profile from the dashboard"
+      next={{ id: "edit-patient-record", label: "Edit Patient Record" }}
+    >
+      <Step
+        number="01"
+        title='Click on "Onboard New Patient" on the Dashboard'
+        description="This can be found in both grid and table views. You can change views using the icons underneath the search bar."
+      >
+        <img
+          className={stepStyles.imgThird}
+          src={onboardCardGridView}
+          alt='Onboard New Patient card in grid view'
+        />
+        <img
+          className={stepStyles.imgRest}
+          src={onboardCardListView}
+          alt='Onboard New Patient card in table view'
+        />
+      </Step>
+
+      <Step
+        number="02"
+        title="Fill in the Onboard Patient form"
+        description="Patient photo is optional. All other fields are required."
+      >
+        <img
+          className={stepStyles.imgHalf}
+          src={addPatientForm}
+          alt="Onboard New Patient form"
+        />
+      </Step>
+
+      <Step
+        number="03"
+        title='Click "Add Patient" to save new profile'
+        description="The patient's profile will appear as a card on the dashboard. You can also use the search bar in the top right corner to help you find patients via their name or MRN."
+      >
+        <img className={stepStyles.imgThird} src={clickAddPatient} alt="Click add patient button" />
+        <img className={stepStyles.imgArrow} src={arrowIcn} alt="" />
+        <img className={stepStyles.imgFlow} src={savedCard} alt="New patient card added to the patient list" />
+      </Step>
+    </GuideSection>
+  );
+}
+
+export default AddPatientRecord;

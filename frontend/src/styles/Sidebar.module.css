@@ -6,10 +6,11 @@
   position: sticky;
   top: 6rem;
   overflow-y: auto;
+  height: calc(100vh - 6rem - 24px);
 }
 
 .menuList {
-  box-shadow: 0px 4px 2px rgb(0,0,0,025);
+  box-shadow: 0px 4px 2px rgb(0,0,0,0.25);
 }
 .sectionLabel {
   padding: 12px 15px 6px;
