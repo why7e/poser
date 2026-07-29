@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import styles from "../styles/AddNewExercisePage.module.css";
+import modalStyles from "../styles/Modal.module.css";
 import Header from "./Header.jsx";
 import { toPynputKey, formatKeyDisplay } from "../utils/pynputKey.js";
 import { BACKEND_PORT } from "../constants.jsx";
@@ -277,9 +278,7 @@ function AddNewExercisePage() {
   return (
     <div className={styles.page}>
       <Header variant="blue">
-        {patientName && (
-          <h1 className={styles.contextTitle}>{patientName}</h1>
-        )}
+        {patientName && <h1 className={styles.contextTitle}>{patientName}</h1>}
       </Header>
 
       <main className={styles.main}>
@@ -371,8 +370,8 @@ function AddNewExercisePage() {
             <div className={styles.box}>
               <h2 className={styles.boxTitle}>Key Binding</h2>
               <p className={styles.description}>
-                Select the keyboard key that will be automatically triggered when
-                the recorded pose is detected
+                Select the keyboard key that will be automatically triggered
+                when the recorded pose is detected
               </p>
               <button
                 type="button"
@@ -426,9 +425,7 @@ function AddNewExercisePage() {
                       max="1"
                       step="0.01"
                       value={minMatchRatio}
-                      onChange={(e) =>
-                        setMinMatchRatio(Number(e.target.value))
-                      }
+                      onChange={(e) => setMinMatchRatio(Number(e.target.value))}
                       style={{ "--fill": ratioFill }}
                     />
                     <div className={styles.sliderTicks}>
@@ -483,7 +480,7 @@ function AddNewExercisePage() {
 
       {showOverwriteModal && (
         <div
-          className={styles.modalOverlay}
+          className={modalStyles.modalOverlay}
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
               cancelOverwrite();
@@ -491,35 +488,33 @@ function AddNewExercisePage() {
           }}
         >
           <div
-            className={styles.modal}
+            className={modalStyles.modal}
             role="dialog"
             aria-modal="true"
             aria-labelledby="overwriteModalTitle"
           >
-            <h2 id="overwriteModalTitle" className={styles.modalTitle}>
+            <h2 id="overwriteModalTitle" className={modalStyles.modalTitle}>
               Exercise Already Exists
             </h2>
 
-            <p className={styles.modalDescription}>
+            <p className={modalStyles.modalDescription}>
               An exercise named <strong>{exerciseName.trim()}</strong> already
               exists. Would you like to overwrite the existing exercise?
             </p>
 
-            <div className={styles.modalActions}>
+            <div className={modalStyles.modalActions}>
               <button
                 type="button"
-                className={styles.cancelButton}
+                className={modalStyles.cancelButton}
                 onClick={cancelOverwrite}
-                disabled={checkingExerciseName}
               >
                 Cancel
               </button>
 
               <button
                 type="button"
-                className={styles.overwriteButton}
+                className={modalStyles.confirmButton}
                 onClick={confirmOverwrite}
-                disabled={checkingExerciseName}
               >
                 Overwrite Exercise
               </button>
