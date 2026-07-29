@@ -23,7 +23,7 @@ export const guideNav = [
   {
     section: 'Launch Session',
     items: [
-      { id: 'mapping-selection', label: 'Select Mappings' },
+      { id: 'getting-ready', label: 'Getting Ready' },
       { id: 'start-and-stop', label: 'Start and Stop' },
       { id: 'other-features', label: 'Other features' },
     ],

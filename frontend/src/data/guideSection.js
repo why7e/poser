@@ -13,7 +13,9 @@ import EditSavedExercise from '../components/UserGuidePage/Sections/CalibrationW
 import DeleteSavedExercise from '../components/UserGuidePage/Sections/CalibrationWizard/DeleteSavedExercise';
 
 // Launch Session
-
+import GettingReady from '../components/UserGuidePage/Sections/LaunchSession/GettingReady';
+import StartAndStop from '../components/UserGuidePage/Sections/LaunchSession/StartAndStop';
+import OtherFeatures from '../components/UserGuidePage/Sections/LaunchSession/OtherFeatures';
 
 export const guideSection = {
   'add-patient-record': AddPatientRecord,
@@ -26,4 +28,7 @@ export const guideSection = {
   'sensitivity-thresholds': SensitivityThresholds,
   'edit-saved-exercise': EditSavedExercise,
   'delete-saved-exercise': DeleteSavedExercise,
+  'getting-ready': GettingReady,
+  'start-and-stop': StartAndStop,
+  'other-features': OtherFeatures
 };
