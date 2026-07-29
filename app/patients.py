@@ -1,14 +1,11 @@
-"""Patient records and versioned JSON persistence."""
+"""Patient records and SQLite persistence."""
 
 from __future__ import annotations
 
 import copy
-import json
-import os
 import re
 import secrets
 import string
-import tempfile
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -578,6 +575,16 @@ class PatientLibrary:
         self._patients.clear()
 
 
+    def snapshot(self) -> dict[str, Patient]:
+        """Return a deep copy of the current patient library for safe persistence."""
+        return copy.deepcopy(self._patients)
+
+
+    def restore(self, snapshot: Mapping[str, Patient]) -> None:
+        """Restore the patient library from a snapshot, replacing all existing patients."""
+        self._patients = copy.deepcopy(dict(snapshot))
+
+
     @staticmethod
     def _validate_unique_pose_names(patients: Iterable[Patient]) -> None:
         pose_names: set[str] = set()
@@ -592,77 +599,29 @@ class PatientLibrary:
 
 
     def save(self, path: str | Path | None = None) -> Path:
-        """Validate and atomically replace the versioned JSON file."""
+        """Validate and atomically replace the SQLite patient database."""
+        from .database import save_patients
+
         destination = Path(path) if path is not None else self._path
-        patient_data = [patient.to_dict() for patient in self._patients.values()]
         self._validate_unique_mrns(self._patients.values())
         self._validate_unique_pose_names(self._patients.values())
-
-        payload = {
-            "version": PATIENT_LIBRARY_VERSION,
-            "patients": patient_data,
-        }
-
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        temporary_path: Path | None = None
-        
-        try:
-            with tempfile.NamedTemporaryFile(
-                mode="w",
-                encoding="utf-8",
-                dir=destination.parent,
-                prefix=f".{destination.name}.",
-                suffix=".tmp",
-                delete=False,
-            ) as temporary:
-                temporary_path = Path(temporary.name)
-                json.dump(payload, temporary, indent=2)
-                temporary.write("\n")
-                temporary.flush()
-                os.fsync(temporary.fileno())
-            os.replace(temporary_path, destination)
-        
-        except Exception:
-            if temporary_path is not None:
-                temporary_path.unlink(missing_ok=True)
-            raise
-
-        return destination
+        patients = tuple(self._patients.values())
+        for patient in patients:
+            patient.validate(require_target_poses=True)
+        return save_patients(destination, patients)
 
 
     def load(
         self, path: str | Path | None = None, *, replace: bool = True
     ) -> tuple[str, ...]:
-        """Load and validate a patient file, replacing or safely merging."""
+        """Load patients from SQLite, replacing or safely merging."""
+        from .database import load_patients
+
         source = Path(path) if path is not None else self._path
 
-        with source.open(encoding="utf-8") as file:
-            payload = json.load(file)
-        
-        if not isinstance(payload, dict):
-            raise ValueError("Patient library must be a JSON object.")
-        
-        version = payload.get("version")
-        
-        if version != PATIENT_LIBRARY_VERSION:
-            raise IncompatiblePatientLibraryError(
-                version,
-                legacy="poses" in payload or "exercises" in payload,
-            )
-        
-        raw_patients = payload.get("patients")
-
-        if not isinstance(raw_patients, list):
-            raise ValueError("Patient library 'patients' must be a JSON list.")
-
-        loaded: dict[str, Patient] = {}
-
-        for raw_patient in raw_patients:
-            patient = Patient.from_dict(raw_patient)
-            if patient.patient_id in loaded:
-                raise ValueError(f"Duplicate patient ID {patient.patient_id!r}.")
-            
-            loaded[patient.patient_id] = patient
+        loaded = {
+            patient.patient_id: patient for patient in load_patients(source)
+        }
 
         self._validate_unique_mrns(loaded.values())
         self._validate_unique_pose_names(loaded.values())

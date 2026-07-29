@@ -43,6 +43,8 @@ def main() -> None:
     threading.Thread(target=_run_server, daemon=True).start()
     _wait_for_server()
 
+    # Allow the session report to be saved from the packaged window.
+    webview.settings["ALLOW_DOWNLOADS"] = True
     webview.create_window(
         title="Pose Preview",
         url=f"http://{HOST}:{PORT}",

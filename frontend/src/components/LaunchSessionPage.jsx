@@ -4,6 +4,7 @@ import { BACKEND_PORT } from "../constants.jsx";
 import usePatientName from "./shared/usePatientName.js";
 
 import styles from "../styles/LaunchSessionPage.module.css";
+import modalStyles from "../styles/Modal.module.css";
 import Header from "./Header.jsx";
 import VideoStream from "./VideoStream.jsx";
 import activeIcon from "../assets/active-icon.png";
@@ -114,26 +115,89 @@ function LaunchSessionPage() {
     ).catch((err) => console.error("Failed to toggle exercise:", err));
   };
 
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [sessionSummary, setSessionSummary] = useState(null);
+  const [showSummaryModal, setShowSummaryModal] = useState(false);
+
   const handleSessionToggle = async () => {
     try {
-      const next = !started;
-      setStarted(next);
-      await fetch(
-        `http://localhost:${BACKEND_PORT}/session/${next ? "start" : "end"}`,
+      if (!started) {
+        const response = await fetch(
+          `http://localhost:${BACKEND_PORT}/session/start`,
+          {
+            method: "POST",
+            ...(patientId
+              ? {
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ patient_id: patientId }),
+                }
+              : {}),
+          },
+        );
+        if (!response.ok) {
+          throw new Error("Failed to start session");
+        }
+        setSessionSummary(null);
+        setShowSummaryModal(false);
+        setStarted(true);
+        return;
+      }
+      const response = await fetch(
+        `http://localhost:${BACKEND_PORT}/session/end`,
         {
           method: "POST",
-          ...(next && patientId
-            ? {
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ patient_id: patientId }),
-              }
-            : {}),
         },
       );
+      if (!response.ok) {
+        throw new Error("Failed to end session");
+      }
+      const data = await response.json();
+
+      setStarted(false);
+      setMatchedExercise(null);
+      setSessionSummary(data.stats);
+      setShowSummaryModal(true);
     } catch (err) {
       console.error("Failed to update session state:", err);
+      alert(err.message || "Failed to update session.");
     }
   };
+
+  async function downloadSessionReport() {
+    if (started || isDownloading) return;
+
+    setIsDownloading(true);
+
+    try {
+      const response = await fetch(
+        `http://localhost:${BACKEND_PORT}/session/stats/download`,
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to download session report.");
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+
+      const disposition = response.headers.get("Content-Disposition");
+      const filename =
+        disposition?.match(/filename="?([^";]+)"?/i)?.[1] ??
+        "pose_session_report.xlsx";
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = decodeURIComponent(filename);
+      link.click();
+
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Report download failed:", error);
+      alert(error.message);
+    } finally {
+      setIsDownloading(false);
+    }
+  }
 
   return (
     <div className={styles.sessionPage}>
@@ -183,18 +247,20 @@ function LaunchSessionPage() {
                       <p className={styles.emptyState}>{exerciseError}</p>
                     )}
                     {/* If no exercises calibrated direct user to calibration page */}
-                    {!loadingExercises && !exerciseError && exercises.length === 0 && (
-                      <p className={styles.emptyState}>
-                        No saved exercises yet. Click &thinsp;
-                        <span
-                          className={styles.emptyStateLink}
-                          onClick={() => navigate("/calibration")}
-                        >
-                          here
-                        </span>
-                        &thinsp; to go to calibration page.
-                      </p>
-                    )}
+                    {!loadingExercises &&
+                      !exerciseError &&
+                      exercises.length === 0 && (
+                        <p className={styles.emptyState}>
+                          No saved exercises yet. Click &thinsp;
+                          <span
+                            className={styles.emptyStateLink}
+                            onClick={() => navigate("/calibration")}
+                          >
+                            here
+                          </span>
+                          &thinsp; to go to calibration page.
+                        </p>
+                      )}
 
                     {/* Otherwise show the "exercise" mappings in sidebar */}
                     {exercises.map((exercise) => (
@@ -262,6 +328,69 @@ function LaunchSessionPage() {
           )}
         </div>
       </div>
+      {showSummaryModal && (
+        <div
+          className={modalStyles.modalOverlay}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setShowSummaryModal(false);
+            }
+          }}
+        >
+          <div className={modalStyles.modal}>
+            <h2 id="sessionSummaryTitle" className={modalStyles.modalTitle}>
+              Congratulations!
+            </h2>
+
+            <p className={modalStyles.modalDescription}>
+              You've completed a session.
+            </p>
+
+            <div className={modalStyles.summaryStatistics}>
+              <span>Total repetitions</span>
+              <strong>{sessionSummary?.total_hits ?? 0}</strong>
+            </div>
+
+            {sessionSummary?.target_hits &&
+              Object.keys(sessionSummary.target_hits).length > 0 && (
+                <div className={modalStyles.exerciseSummary}>
+                  <h3>Exercise Summary</h3>
+
+                  {Object.entries(sessionSummary.target_hits).map(
+                    ([exerciseName, repetitions]) => (
+                      <div
+                        key={exerciseName}
+                        className={modalStyles.exerciseSummaryRow}
+                      >
+                        <span>{exerciseName}</span>
+                        <strong>{repetitions}</strong>
+                      </div>
+                    ),
+                  )}
+                </div>
+              )}
+
+            <div className={modalStyles.modalActions}>
+              <button
+                type="button"
+                className={modalStyles.cancelButton}
+                onClick={() => setShowSummaryModal(false)}
+              >
+                Close
+              </button>
+
+              <button
+                type="button"
+                className={modalStyles.downloadReportButton}
+                onClick={downloadSessionReport}
+                disabled={isDownloading}
+              >
+                {isDownloading ? "Preparing Report..." : "Download Report"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

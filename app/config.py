@@ -12,8 +12,9 @@ from .paths import APP_NAME, resource_dir, user_data_path
 
 #: Read-only assets bundled with the app (the pose model lives here).
 MODELS_DIR = resource_dir() / "models"
-#: Patient library: writable, per-user location when frozen (schema V2).
-PATIENT_LIBRARY_PATH = user_data_path() / "data" / "patients.json"
+#: Patient library (SQLite): writable, per-user location when frozen.
+PATIENT_LIBRARY_PATH = user_data_path() / "data" / "patients.db"
+
 
 class ModelVariant(str, Enum):
     """Speed/accuracy trade-off of the pose model. lite is best for 30fps CPU."""
@@ -82,9 +83,6 @@ class MatcherConfig:
     # Match in metric 3D world space (camera-independent) when available,
     # falling back to normalized image space otherwise.
     use_world_landmarks: bool = True
-    # Default JSON file the pose library is saved to / loaded from (writable,
-    # per-user location when the app is frozen).
-    library_path: Path = field(default_factory=lambda: user_data_path() / "poses.json")
 
 
 @dataclass(slots=True)

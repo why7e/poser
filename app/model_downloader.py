@@ -4,6 +4,7 @@ Loads MediaPipe pose estimation model. Download if not available (on first run)
 
 from __future__ import annotations
 
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -31,8 +32,27 @@ def ensure_model(config: ModelConfig) -> Path:
     try:
         urllib.request.urlretrieve(url, tmp)
         tmp.replace(path)
-    except Exception:
+    except urllib.error.HTTPError as e:
         tmp.unlink(missing_ok=True)
-        raise
+        raise RuntimeError(
+            f"Failed to download {config.variant.value} model: HTTP {e.code} {e.reason}.\n"
+            f"URL: {url}\n"
+            "Please check your internet connection or verify the model URL is still valid."
+        ) from e
+    except urllib.error.URLError as e:
+        tmp.unlink(missing_ok=True)
+        raise RuntimeError(
+            f"Failed to download {config.variant.value} model: Network error.\n"
+            f"Reason: {e.reason}\n"
+            "Please check your internet connection and try again."
+        ) from e
+    except Exception as e:
+        tmp.unlink(missing_ok=True)
+        raise RuntimeError(
+            f"An unexpected error occurred while downloading the {config.variant.value} model.\n"
+            f"Details: {e}\n"
+            "Please check your internet connection and ensure you have write permissions."
+        ) from e
+        
     print(f"[{APP_NAME}] Saved model to {path}")
     return path
