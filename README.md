@@ -11,46 +11,97 @@ will also be delivered alongside the application. Currently out of scope are
 developing/modifying video games themselves, finger tracking, and action
 logging.
 
-## Setup
+
+## Development Guide
+### Setup
+
+Backend (Python 3.13):
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+Frontend (Node 20.19+ or 22+):
+```bash
+cd frontend
+npm install
+```
+
 ### Usage
 
-Run the app:
+#### Run the full app (desktop window)
+
+Opens the PyWebView window, which serves the **built** frontend. These commands
+build the frontend, then launch using PyWebView.
 
 ```bash
+source .venv/bin/activate
+cd frontend && npm run build && cd ..
 python3 -m app
 ```
 
-Build frontend:
+#### Frontend development (Access via browser + hot reload)
+
+For fast UI work, run the Vite dev server (with hot-module reload) and the
+backend separately.
 
 ```bash
-cd frontend
-npm run build
+# terminal 1 — backend API
+python3 -m uvicorn app.server:app --host 127.0.0.1 --port 8000
+
+# terminal 2 —  dev server
+cd frontend && npm run dev        # http://localhost:5173
 ```
 
-Run frontend in dev mode:
+Edit files in `frontend/src/` and changes appear immediately at
+http://localhost:5173.
+
+## Packaging (standalone executable)
+
+The app bundles into a single double-clickable artifact with
+[PyInstaller](https://pyinstaller.org): `Poser.app` on macOS, `Poser/Poser.exe`
+on Windows.
+
+### Build
 
 ```bash
-cd frontend
-npm run dev
+# one-time: install runtime + build dependencies into your venv
+pip install -r requirements.txt -r requirements-build.txt
+
+# ensure the pose model exists (downloaded on first run of the app)
+python3 -m app        # launch once, then quit
+
+# macOS / Linux
+./build.sh            # -> dist/Poser.app  (macOS) or dist/Poser/ (Linux)
+
+# Windows (PowerShell)
+./build.ps1           # -> dist\Poser\Poser.exe
 ```
 
-Then open http://localhost:5173
+Both scripts build the frontend (`npm run build`) then run
+`python -m PyInstaller Poser.spec`. The same `Poser.spec` is used on every OS.
+
+### Notes
+
+- **User data.** When packaged, the patient database and captured images are written to
+  a per-user directory (`~/Library/Application Support/Poser` on macOS,
+  `%LOCALAPPDATA%\Poser` on Windows), not inside the app bundle. Running from source
+  keeps writing to `data/` in the project root as before.
+- **macOS permissions.** The app needs **Camera** access (declared in the bundle)
+  and, for key injection via `pynput`, **Accessibility** access
+  (System Settings → Privacy & Security → Accessibility). Unsigned builds also trip
+  Gatekeeper (Known issue, need developer certificate)
+- **Windows prerequisite.** The webview uses the Edge **WebView2** runtime, present
+  on current Windows 10/11.
 
 ## Patient data and API
 
 Patient records and their exercises, poses, and landmarks are stored only in
-`data/patients.db`, using SQLite's built-in transactions and foreign keys. The
-application does not read or write the legacy `exercises.json` or
-`patients.json` libraries at runtime.
-Patient records and exercises are now stored in `data/patients.json` (schema V2). `poses.json` and exercise-only files are not modified or migrated since they do not contain stable patient identities.
-
-Patient records and their exercises, poses, and landmarks are stored in `data/patients.db`, using SQLite's built-in transactions and foreign keys.
+`data/patients.db`, using SQLite's built-in transactions and foreign keys. When
+packaged, this lives in the per-user data directory (see **User data** above), not
+the project tree. The application does not read or write the legacy
+`exercises.json` or `patients.json` libraries at runtime.
 
 To import an existing version-2 `data/patients.json` library, run the migration
 helper explicitly:
