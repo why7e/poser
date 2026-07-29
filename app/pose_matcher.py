@@ -306,7 +306,6 @@ class PoseMatcher:
             )
         return directions
 
-
 def _angle_between(
     u: tuple[float, float, float], v: tuple[float, float, float]
 ) -> float:

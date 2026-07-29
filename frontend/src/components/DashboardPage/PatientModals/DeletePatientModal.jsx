@@ -27,13 +27,6 @@ function DeletePatientModal({ patient, onClose, onDelete }) {
     <div className={styles.modalOverlay}>
       <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
         <h2 className={styles.modalTitle}>Delete Patient</h2>
-        <button
-          className={styles.modalClose}
-          onClick={onClose}
-          aria-label="Close"
-        >
-          &times;
-        </button>
         <p className={styles.confirmText}>
           Are you sure you want to delete{" "}
           <strong>
