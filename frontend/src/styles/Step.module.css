@@ -1,6 +1,7 @@
 .step {
   margin-bottom: 1rem;
   border-bottom: 1px solid #B3CDDF;
+  padding-left: 1rem;
 }
 
 .stepHeader {
@@ -49,35 +50,43 @@
   display: block;
 }
 
-/* full-width single screenshot, e.g. the patient form */
 .imgFull {
   width: 100%;
 }
 
-/* side-by-side comparison shots, e.g. grid vs list view */
 .imgHalf {
   width: 45%;
-  min-width: 520px;
+  max-width: 520px;
 }
 
 .imgThird {
   width: 30%;
 }
 
-.imgRest {
+.imgTwoThird {
+  width: 60%;
+}
+
+.imgWide {
   width: 70%;
 }
 
-/* small decorative arrow between before/after shots */
-.imgArrow {
+.imgFlow {
+  width: 38%;
+  max-width: 480px;
+}
+
+.imgArrow, 
+.imgArrowLargeGap {
   width: 32px;
   height: 32px;
   flex-shrink: 0;
+}
+
+.imgArrow {
   margin: 0rem 1rem;
 }
 
-/* before/after screenshots with an arrow in between */
-.imgFlow {
-  width: 38%;
-  min-width: 500px;
+.imgArrowLargeGap {
+  margin: 0rem 4rem;
 }

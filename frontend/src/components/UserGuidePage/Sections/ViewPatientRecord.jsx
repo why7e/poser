@@ -1,9 +1,54 @@
-import React from 'react'
+import GuideSection from '../GuideSection';
+import Step from '../Step';
+import stepStyles from '../../../styles/Step.module.css';
+import patientListViewIcon from '../../../assets/screenshots/patient-list-view-icon.png';
+import patientCardClick from '../../../assets/screenshots/patient-card-click.png';
+import patientDetailView from '../../../assets/screenshots/patient-detail-view.png';
+import arrowIcn from '../../../assets/right-arrow.png';
 
-function ViewPatientRecord() {
+function ViewPatientRecord({ onNavigate }) {
   return (
-    <div>ViewPatientRecord</div>
-  )
+    <GuideSection
+      id="view-full-record"
+      title="View Full Patient Record"
+      description="View patient's personal details and/or their previously saved exercise mappings"
+      onNext={() => onNavigate('add-new-exercise')}
+      nextLabel="Add New Exercise"
+    >
+      <Step
+        number="01"
+        title="Click on the List View icon to view the patient's personal details"
+      >
+        <img
+          className={stepStyles.imgFull}
+          src={patientListViewIcon}
+          alt="Patient List with list view icon highlighted"
+        />
+      </Step>
+
+      <Step
+        number="02"
+        title="Click on the patient's card to view patient's details and exercise mappings"
+        description="Learn how to make new exercise mapping in the Add New Exercise tab."
+      >
+        <img
+          className={stepStyles.imgThird}
+          src={patientCardClick}
+          alt="Patient card"
+        />
+        <img
+          className={stepStyles.imgArrow}
+          src={arrowIcn}
+          alt=""
+        />
+        <img
+          className={stepStyles.imgTwoThird}
+          src={patientDetailView}
+          alt="Patient details and exercise mapping view"
+        />
+      </Step>
+    </GuideSection>
+  );
 }
 
-export default ViewPatientRecord
+export default ViewPatientRecord;

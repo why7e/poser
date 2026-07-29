@@ -6,7 +6,6 @@
   font-size: 24px;
   font-weight: 700;
   color: #000000;
-  margin: 0 0 4px;
 }
 
 .description {
@@ -28,6 +27,8 @@
   color: #6C757D;
   text-decoration: underline;
   padding-bottom: 5rem;
+  background: none;
+  border: none;
 }
 
 .nextLink:hover {

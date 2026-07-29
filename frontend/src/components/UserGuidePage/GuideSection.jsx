@@ -10,7 +10,6 @@ function GuideSection({ id, title, description, children, onNext, nextLabel }) {
       {children}
       {onNext && (
         <>
-          <hr className={styles.divider} />
           <button type="button" className={styles.nextLink} onClick={onNext}>
             Next: {nextLabel}
           </button>

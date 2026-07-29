@@ -28,7 +28,7 @@ function AddPatientRecord({ onNavigate }) {
           alt='Onboard New Patient card in grid view'
         />
         <img
-          className={stepStyles.imgRest}
+          className={stepStyles.imgWide}
           src={onboardCardListView}
           alt='Onboard New Patient card in table view'
         />
