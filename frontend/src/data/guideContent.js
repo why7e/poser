@@ -17,13 +17,13 @@ export const guideNav = [
       { id: 'target-pose', label: 'Target Pose', indent: true },
       { id: 'sensitivity-thresholds', label: 'Sensitivity Thresholds', indent: true },
       { id: 'edit-saved-exercise', label: 'Edit Saved Exercise' },
-      { id: 'delete-patient-exercise', label: 'Delete Patient Exercise' },
+      { id: 'delete-saved-exercise', label: 'Delete Saved Exercise' },
     ],
   },
   {
     section: 'Launch Session',
     items: [
-      { id: 'mapping-selection', label: 'Mapping Selection' },
+      { id: 'mapping-selection', label: 'Select Mappings' },
       { id: 'start-and-stop', label: 'Start and Stop' },
       { id: 'other-features', label: 'Other features' },
     ],

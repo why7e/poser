@@ -40,7 +40,6 @@ function DeletePatientRecord({ onNavigate }) {
         number="02"
         title='Select "Confirm" to delete the selected patient'
         description="This cannot be undone. The patient's personal details and exercise mappings will be removed from the records and cannot be recovered."
-        warning
       >
         <img
           className={stepStyles.imgWide}

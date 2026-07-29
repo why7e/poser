@@ -10,6 +10,7 @@ import StartPose from '../components/UserGuidePage/Sections/CalibrationWizard/St
 import TargetPose from '../components/UserGuidePage/Sections/CalibrationWizard/TargetPose';
 import SensitivityThresholds from '../components/UserGuidePage/Sections/CalibrationWizard/SensitivityThresholds';
 import EditSavedExercise from '../components/UserGuidePage/Sections/CalibrationWizard/EditSavedExercise';
+import DeleteSavedExercise from '../components/UserGuidePage/Sections/CalibrationWizard/DeleteSavedExercise';
 
 // Launch Session
 
@@ -22,6 +23,7 @@ export const guideSection = {
   'add-new-exercise': AddNewExercise,
   'start-pose': StartPose,
   'target-pose': TargetPose,
-  'sensitiity-thresholds': SensitivityThresholds,
+  'sensitivity-thresholds': SensitivityThresholds,
   'edit-saved-exercise': EditSavedExercise,
+  'delete-saved-exercise': DeleteSavedExercise,
 };
