@@ -1,5 +1,5 @@
-import GuideSection from '../GuideSection';
-import Step from '../Step';
+import GuideSection from '../../GuideSection';
+import Step from '../../Step';
 import stepStyles from '../../../styles/Step.module.css';
 import moreActionsMenu from '../../../assets/screenshots/more-actions-menu.png';
 import moreActionsMenuClicked from '../../../assets/screenshots/more-actions-menu-clicked.png';

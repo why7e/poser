@@ -1,10 +1,10 @@
-import GuideSection from '../GuideSection';
-import Step from '../Step';
-import stepStyles from '../../../styles/Step.module.css';
-import patientListViewIcon from '../../../assets/screenshots/patient-list-view-icon.png';
-import patientCardClick from '../../../assets/screenshots/patient-card-click.png';
-import patientDetailView from '../../../assets/screenshots/patient-detail-view.png';
-import arrowIcn from '../../../assets/right-arrow.png';
+import GuideSection from '../../../GuideSection';
+import Step from '../../../Step';
+import stepStyles from '../../../../styles/Step.module.css';
+import patientListViewIcon from '../../../../assets/screenshots/patient-list-view-icon.png';
+import patientCardClick from '../../../../assets/screenshots/patient-card-click.png';
+import patientDetailView from '../../../../assets/screenshots/patient-detail-view.png';
+import arrowIcn from '../../../../assets/right-arrow.png';
 
 function ViewPatientRecord({ onNavigate }) {
   return (

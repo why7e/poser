@@ -1,5 +1,5 @@
-import GuideSection from '../GuideSection';
-import Step from '../Step';
+import GuideSection from '../../GuideSection';
+import Step from '../../Step';
 import stepStyles from '../../../styles/Step.module.css';
 import onboardCardGridView from '../../../assets/screenshots/onboard-card-grid-view.png';
 import onboardCardListView from '../../../assets/screenshots/onboard-card-list-view.png';
