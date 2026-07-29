@@ -9,6 +9,7 @@ import webview
 import time
 import socket
 
+from .desktop import DesktopApi
 from .server import app
 
 HOST = "127.0.0.1"
@@ -34,14 +35,18 @@ while True:
     except OSError:
         time.sleep(0.1)
 
-# Create PyWebView window and point it at the browser created with React App
-# This is on the main thread ie. when user closes the window, this returns and server thread dies too
-webview.create_window(
+# Create PyWebView window and point it at the browser created with React App.
+# This is on the main thread ie. when user closes the window, this returns and
+# server thread dies too.
+desktop_api = DesktopApi()
+window = webview.create_window(
     title="Pose Preview",
     url=f"http://{HOST}:{PORT}",
+    js_api=desktop_api,
     width=1200,
     height=800,
     resizable=True,
 )
+desktop_api.attach_window(window)
 
 webview.start()

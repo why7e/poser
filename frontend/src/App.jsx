@@ -6,9 +6,11 @@ import LaunchSessionPage from "./components/LaunchSessionPage";
 import SettingsPage from "./components/SettingsPage";
 import DashboardPage from "./components/DashboardPage/DashboardPage.jsx";
 import PatientExerciseDetailsPage from "./components/PatientExerciseDetailsPage.jsx";
+import WindowOnTopButton from "./components/WindowOnTopButton.jsx";
 
 function App() {
   return (
+    <>
       <Routes>
         <Route path="/" element={<WelcomePage />} />
         <Route path="/addExercise" element={<AddNewExercisePage />} />
@@ -22,6 +24,8 @@ function App() {
           element={<AddNewExercisePage />}
         />
       </Routes>
+      <WindowOnTopButton />
+    </>
   );
 }
 
