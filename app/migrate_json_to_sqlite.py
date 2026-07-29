@@ -50,11 +50,12 @@ def _load_legacy_patients(path: Path) -> tuple[Patient, ...]:
         raise ValueError("Patient library must be a JSON object.")
 
     version = payload.get("version")
+
+    if "poses" in payload or "exercises" in payload:
+        raise IncompatiblePatientLibraryError(version, legacy=True)
+
     if version != PATIENT_LIBRARY_VERSION:
-        raise IncompatiblePatientLibraryError(
-            version,
-            legacy="poses" in payload or "exercises" in payload,
-        )
+        raise IncompatiblePatientLibraryError(version)
 
     raw_patients = payload.get("patients")
     if not isinstance(raw_patients, list):
