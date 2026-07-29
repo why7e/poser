@@ -1,0 +1,39 @@
+.topContent {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 32px;
+  background-color: #E7F0F2;
+}
+
+.navBtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  font-size: 14px;
+  color: #000000;
+  cursor: pointer;
+}
+
+.navBtn:last-child {
+  color: #5667A8;
+}
+
+.arrowIcn {
+  width: 16px;
+  height: 16px;
+}
+
+.main {
+  display: flex;
+  min-height: 100vh;
+  background-color: #FFFFFF;
+}
+
+.contentArea {
+  flex: 1;
+  padding: 32px 48px;
+  max-width: 900px;
+}

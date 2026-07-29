@@ -6,7 +6,7 @@ import LaunchSessionPage from "./components/LaunchSessionPage";
 import SettingsPage from "./components/SettingsPage";
 import DashboardPage from "./components/DashboardPage/DashboardPage.jsx";
 import PatientExerciseDetailsPage from "./components/PatientExerciseDetailsPage.jsx";
-import UserGuidePage from "./components/UserGuidePage.jsx";
+import UserGuidePage from "./components/UserGuidePage/UserGuidePage.jsx";
 
 function App() {
   return (
