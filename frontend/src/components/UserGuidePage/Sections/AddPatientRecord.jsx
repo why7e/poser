@@ -8,13 +8,14 @@ import clickAddPatient from '../../../assets/screenshots/click-add-patient.png';
 import arrowIcn from '../../../assets/right-arrow.png';
 import savedCard from '../../../assets/screenshots/saved-card.png';
 
-function AddPatientRecord() {
+function AddPatientRecord({ onNavigate }) {
   return (
     <GuideSection
       id="add-patient-record"
       title="Add Patient Record"
       description="Create a new patient profile from the dashboard"
-      next={{ id: "edit-patient-record", label: "Edit Patient Record" }}
+      onNext={() => onNavigate('edit-patient-record')}
+      nextLabel="Edit Patient Record"
     >
       <Step
         number="01"

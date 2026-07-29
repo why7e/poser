@@ -1,18 +1,19 @@
 import styles from "../../styles/GuideSection.module.css";
+import { Link } from "react-router-dom";
 
-function GuideSection({ id, title, description, children, next }) {
+function GuideSection({ id, title, description, children, onNext, nextLabel }) {
   return (
-    // each section has a title, subtitle, divier and footer that displays the next topic
-    <section id={id} className={styles.section}>
+    <section className={styles.section}>
       <h2 className={styles.title}>{title}</h2>
       <p className={styles.description}>{description}</p>
       <hr className={styles.divider} />
       {children}
-      {next && (
+      {onNext && (
         <>
-          <a href={`#${next.id}`} className={styles.nextLink}>
-            Next: {next.label}
-          </a>
+          <hr className={styles.divider} />
+          <button type="button" className={styles.nextLink} onClick={onNext}>
+            Next: {nextLabel}
+          </button>
         </>
       )}
     </section>

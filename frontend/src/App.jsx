@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import WelcomePage from './components/WelcomePage';
 import AddNewExercisePage from './components/AddNewExercisePage';
 import CalibrationPage from './components/CalibrationPage';
@@ -9,6 +10,7 @@ import PatientExerciseDetailsPage from "./components/PatientExerciseDetailsPage.
 import UserGuidePage from "./components/UserGuidePage/UserGuidePage.jsx";
 
 function App() {
+  
   return (
       <Routes>
         <Route path="/" element={<WelcomePage />} />
@@ -22,7 +24,7 @@ function App() {
           path="/patient/:patientId/exercises/new"
           element={<AddNewExercisePage />}
         />
-        <Route path="/userGuide" element={<UserGuidePage />} />
+        <Route path="/guide" element={<UserGuidePage />} />
       </Routes>
   );
 }

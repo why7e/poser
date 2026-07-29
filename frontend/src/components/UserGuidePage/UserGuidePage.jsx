@@ -1,14 +1,22 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Header from '../Header';
 import styles from '../../styles/UserGuidePage.module.css';
 import leftArrowIcn from '../../assets/left-arrow.png';
 import rightArrowIcn from '../../assets/right-arrow.png';
 import Sidebar from './Sidebar';
-import AddPatientRecord from './Sections/AddPatientRecord';
+import { guideSection } from '../../data/guideSection.js';
 
 function UserGuidePage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeId = searchParams.get('section') || 'add-patient-record';
+  const ActiveSection = guideSection[activeId];
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeId]);
+
   return (
     <div className={styles.userGuidePage}>
       <Header />
@@ -25,10 +33,16 @@ function UserGuidePage() {
         </button>
       </div>
       <div className={styles.main}>
-        <Sidebar />
+        <Sidebar
+          activeId={activeId}
+          onSelect={(id) => setSearchParams({ section: id })}
+        />
         <div className={styles.contentArea}>
-          {/* each of the sections are shown here */}
-          <AddPatientRecord />
+          {ActiveSection ? (
+            <ActiveSection onNavigate={(id) => setSearchParams({ section: id })} />
+          ) : (
+            <p>Section not found.</p>
+          )}
         </div>
       </div>
     </div>
