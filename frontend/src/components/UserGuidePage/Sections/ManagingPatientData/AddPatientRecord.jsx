@@ -23,7 +23,7 @@ function AddPatientRecord({ onNavigate }) {
         description="This can be found in both grid and table views. You can change views using the icons underneath the search bar."
       >
         <img
-          className={stepStyles.imgThird}
+          className={stepStyles.imgFifth}
           src={onboardCardGridView}
           alt='Onboard New Patient card in grid view'
         />
@@ -53,7 +53,7 @@ function AddPatientRecord({ onNavigate }) {
       >
         <img className={stepStyles.imgThird} src={clickAddPatient} alt="Click add patient button" />
         <img className={stepStyles.imgArrow} src={arrowIcn} alt="" />
-        <img className={stepStyles.imgFlow} src={savedCard} alt="New patient card added to the patient list" />
+        <img className={stepStyles.imgTwoThird} src={savedCard} alt="New patient card added to the patient list" />
       </Step>
     </GuideSection>
   );

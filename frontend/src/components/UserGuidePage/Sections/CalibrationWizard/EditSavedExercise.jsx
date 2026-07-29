@@ -21,7 +21,7 @@ function EditSavedExercise({ onNavigate }) {
         description="This is available in the Patient's Settings page OR in the Launch Session page."
       >
         <img
-          className={stepStyles.imgThird}
+          className={stepStyles.imgHalf}
           src={editMappingPatientDetails}
           alt="Edit Mapping button on the Patient Details page"
         />

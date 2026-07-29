@@ -15,7 +15,7 @@ import DeleteSavedExercise from '../components/UserGuidePage/Sections/Calibratio
 // Launch Session
 import GettingReady from '../components/UserGuidePage/Sections/LaunchSession/GettingReady';
 import StartAndStop from '../components/UserGuidePage/Sections/LaunchSession/StartAndStop';
-import OtherFeatures from '../components/UserGuidePage/Sections/LaunchSession/OtherFeatures';
+import IngameFeatures from '../components/UserGuidePage/Sections/LaunchSession/IngameFeatures';
 
 export const guideSection = {
   'add-patient-record': AddPatientRecord,
@@ -30,5 +30,5 @@ export const guideSection = {
   'delete-saved-exercise': DeleteSavedExercise,
   'getting-ready': GettingReady,
   'start-and-stop': StartAndStop,
-  'other-features': OtherFeatures
+  'in-game-features': IngameFeatures
 };

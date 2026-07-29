@@ -1,9 +1,61 @@
-import React from 'react'
+import GuideSection from '../../GuideSection';
+import Step from '../../Step';
+import stepStyles from '../../../../styles/Step.module.css';
+import startSessionButton from '../../../../assets/screenshots/start-session-button.png';
+import sessionActiveState from '../../../../assets/screenshots/session-active-state.png';
+import endSessionButton from '../../../../assets/screenshots/end-session-button.png';
 
-function StartAndStop() {
+
+function StartAndStop({ onNavigate }) {
   return (
-    <div>StartAndStop</div>
-  )
+    <GuideSection
+      id="start-and-stop"
+      title="Starting and Stopping Session"
+      description="Begin the live session and end it when the patient is finished."
+      onNext={() => onNavigate('in-game-features')}
+      nextLabel="Useful In-game Features"
+    >
+      <Step
+        number="01"
+        title={"Click \"Start Session\" to start the patient's rehabilitation"}
+      >
+        <img
+          className={stepStyles.imgTwoThird}
+          src={startSessionButton}
+          alt='Start Session button'
+        />
+      </Step>
+
+      <Step
+        number="02"
+        title="Confirm Session is Active"
+        description={"Check it now reads \"End Session\" and any exercises you didn't select are greyed out (i.e. deactivated)."}
+      >
+        <img
+          className={stepStyles.imgFull}
+          src={sessionActiveState}
+          alt='Session active icon is on'
+        />
+      </Step>
+
+      <Step
+        number="03"
+        title="Now you can begin the rehabilitation session"
+        description="See In-game features tab to enhance your experience during an active session."
+      />
+
+      <Step
+        number="04"
+        title='Click "Stop Session" to end'
+      >
+        <img
+          className={stepStyles.imgTwoThird}
+          src={endSessionButton}
+          alt='End Session button'
+        />
+      </Step>
+    </GuideSection>
+  );
 }
 
-export default StartAndStop
+export default StartAndStop;

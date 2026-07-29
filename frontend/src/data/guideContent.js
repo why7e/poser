@@ -25,7 +25,7 @@ export const guideNav = [
     items: [
       { id: 'getting-ready', label: 'Getting Ready' },
       { id: 'start-and-stop', label: 'Start and Stop' },
-      { id: 'other-features', label: 'Other features' },
+      { id: 'in-game-features', label: 'In-game features' },
     ],
   },
 ];

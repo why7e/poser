@@ -57,6 +57,11 @@
 .imgHalf {
   width: 45%;
   max-width: 520px;
+  margin-right: 2rem;
+}
+
+.imgFifth {
+  width: 20%;
 }
 
 .imgThird {
@@ -88,5 +93,5 @@
 }
 
 .imgArrowLargeGap {
-  margin: 0rem 4rem;
+  margin: 0rem 2rem;
 }
