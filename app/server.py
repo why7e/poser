@@ -297,6 +297,14 @@ def _delete_pose_image(image: str | None) -> None:
     except OSError:
         pass
 
+def _safe_filename(value: str) -> str:
+    """Convert text into a filename-safe value."""
+    safe = "".join(
+        character if character.isalnum() or character in {"-", "_"}
+        else "_"
+        for character in value.strip()
+    )
+    return safe.strip("_") or "patient"
 
 def _generate_session_report() -> Path:
     with session_stats_lock:
@@ -743,7 +751,7 @@ def _commit_exercise_draft(
 
 ### Background thread to continuously obtain and render frames ###
 _MATCH_HIGHLIGHT_SECONDS = 0.75
-
+_HOLD_RELEASE_SECONDS = 0.5
 
 def _capture_loop() -> None:
     global last_time, latest_frame, latest_result, latest_valid_exercise, _previous_held_name
@@ -762,7 +770,7 @@ def _capture_loop() -> None:
             controller.update(decision.hold)
 
             held_name = None
-            # Start->Target pose exercise
+            # A complete start->target pose exercise sequence is detected
             if decision.tap is not None:
                 controller.tap(decision.tap.keystroke)
                 with session_stats_lock:
@@ -770,33 +778,48 @@ def _capture_loop() -> None:
 
                 latest_valid_exercise = decision.tap.exercise_name
                 latest_valid_exercise_time = now
-            # Standalone exercise with target pose only
-            elif decision.hold is not None and decision.hold.pose_type == "target":
+            # A pose is currently being held
+            elif decision.hold is not None:
                 held_name = decision.hold.name
-
-                # Only record the pose when the pose first becomes held
-                # to avoid duplicate counts on every camera frame
-                if held_name != _previous_held_name:
-                    with session_stats_lock:
-                        session_stats.record(decision.hold)
-                latest_valid_exercise = decision.hold.exercise_name
-                latest_valid_exercise_time = now
-            # Remove the highlight when no valid target pose is currently being detected
-            # after the configured highlight duration
-            elif (
-                latest_valid_exercise is not None
-                and now - latest_valid_exercise_time >= _MATCH_HIGHLIGHT_SECONDS
-            ):
-                latest_valid_exercise = None
+                # If the exercise is a standalone exercise only require the target pose
+                if decision.hold.pose_type == "target":
+                    # Only record the pose when the pose first becomes held
+                    # to avoid duplicate counts on every camera frame
+                    if held_name != _previous_held_name:
+                        with session_stats_lock:
+                            session_stats.record(decision.hold)
+                    _previous_held_name = held_name
+                    _last_held_time = now
+                    
+                    latest_valid_exercise = decision.hold.exercise_name
+                    latest_valid_exercise_time = now
+                # Holding start pose should not trigger a match
+                elif decision.hold.pose_type == "start":
+                    latest_valid_exercise = None
+                    latest_valid_exercise_time = 0.0
+            else:
+                # Avoid repeated record counts of a held target pose
+                # by determining whether the user has actually let go of a pose
+                if (
+                    _previous_held_name is not None
+                    and now - _last_held_time >= _HOLD_RELEASE_SECONDS
+                ):
+                    _previous_held_name = None
+                # Remove the highlight when no valid target pose is currently being detected
+                # after the configured highlight duration
+                if (
+                    latest_valid_exercise is not None
+                    and now - latest_valid_exercise_time >= _MATCH_HIGHLIGHT_SECONDS
+                ):
+                    latest_valid_exercise = None
             # Store the current held pose so the next transition from unmatched to match can be detected
-            _previous_held_name = held_name
-
             renderer.show_pose_name(frame, decision.best)
         elif matcher is not None:
             # Show matching feedback in the preview without arming sequences
             # or sending keyboard input before the session starts.
             matcher.match(result)
             _previous_held_name = None
+            latest_valid_exercise = None
         success, buffer = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
         if success:
             with frame_lock:
