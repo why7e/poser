@@ -12,7 +12,7 @@ from .paths import APP_NAME, resource_dir, user_data_path
 
 #: Read-only assets bundled with the app (the pose model lives here).
 MODELS_DIR = resource_dir() / "models"
-#: Writable per-user location for the patient library (schema V2).
+#: Patient library: writable, per-user location when frozen (schema V2).
 PATIENT_LIBRARY_PATH = user_data_path() / "data" / "patients.json"
 
 class ModelVariant(str, Enum):

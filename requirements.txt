@@ -17,3 +17,6 @@ pywebview
 
 # Cross-platform per-user data directory (pose library / captured images)
 platformdirs
+
+# Executable compilation
+pyinstaller
