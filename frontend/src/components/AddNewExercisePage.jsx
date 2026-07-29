@@ -30,6 +30,7 @@ function AddNewExercisePage() {
   const [checkingExerciseName, setCheckingExerciseName] = useState(false);
   const [toleranceDeg, setToleranceDeg] = useState(20);
   const [minMatchRatio, setMinMatchRatio] = useState(0.85);
+  const [holdDurationSeconds, setHoldDurationSeconds] = useState(0);
   const [recordStartPose, setRecordStartPose] = useState(true);
   const [landmarks, setLandmarks] = useState([]);
   // null = all joints selected (same as edit page)
@@ -37,6 +38,7 @@ function AddNewExercisePage() {
 
   const toleranceFill = `${(toleranceDeg / 45) * 100}%`;
   const ratioFill = `${((minMatchRatio - 0.5) / 0.5) * 100}%`;
+  const holdDurationFill = `${(holdDurationSeconds / 10) * 100}%`;
 
   const detectionGroups = DETECTION_GROUP_META.map((group) => ({
     ...group,
@@ -63,6 +65,7 @@ function AddNewExercisePage() {
           keystroke: detectedKey,
           tolerance_deg: toleranceDeg,
           min_match_ratio: minMatchRatio,
+          hold_duration_seconds: holdDurationSeconds,
           selected_landmarks: selectedLandmarks,
           enabled: false,
           overwrite,
@@ -429,6 +432,27 @@ function AddNewExercisePage() {
                     <span>50%</span>
                     <span>{Math.round(minMatchRatio * 100)}%</span>
                     <span>100%</span>
+                  </div>
+                </div>
+
+                <div className={styles.sliderGroup}>
+                  <p className={styles.sliderLabel}>Hold Duration</p>
+                  <input
+                    className={styles.slider}
+                    type="range"
+                    min="0"
+                    max="10"
+                    step="0.5"
+                    value={holdDurationSeconds}
+                    onChange={(e) =>
+                      setHoldDurationSeconds(Number(e.target.value))
+                    }
+                    style={{ "--fill": holdDurationFill }}
+                  />
+                  <div className={styles.sliderTicks}>
+                    <span>0s</span>
+                    <span>{holdDurationSeconds}s</span>
+                    <span>10s</span>
                   </div>
                 </div>
               </div>

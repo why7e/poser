@@ -65,6 +65,7 @@ function EditExercisePage() {
   const [keystroke, setKeystroke] = useState("");
   const [toleranceDeg, setToleranceDeg] = useState(20);
   const [minMatchRatio, setMinMatchRatio] = useState(0.85);
+  const [holdDurationSeconds, setHoldDurationSeconds] = useState(0);
   const [enabled, setEnabled] = useState(true);
   const [includeStartPose, setIncludeStartPose] = useState(false);
   const [startPoseImageUrl, setStartPoseImageUrl] = useState("");
@@ -105,6 +106,7 @@ function EditExercisePage() {
 
   const toleranceFill = `${(toleranceDeg / 45) * 100}%`;
   const ratioFill = `${((minMatchRatio - 0.5) / 0.5) * 100}%`;
+  const holdDurationFill = `${(holdDurationSeconds / 10) * 100}%`;
   const formDisabled = !savedExerciseName;
   const actionsDisabled = formDisabled || loading || saving;
 
@@ -119,6 +121,7 @@ function EditExercisePage() {
     setKeystroke(exercise.keystroke ?? "");
     setToleranceDeg(exercise.tolerance_deg ?? 20);
     setMinMatchRatio(exercise.min_match_ratio ?? 0.85);
+    setHoldDurationSeconds(exercise.hold_duration_seconds ?? 0);
     setEnabled(exercise.enabled ?? true);
     setIncludeStartPose(exercise.start_pose != null);
     setStartPoseImageUrl(calibrationImageUrl(exercise.start_pose?.image));
@@ -249,6 +252,7 @@ function EditExercisePage() {
       keystroke: keystroke || null,
       tolerance_deg: toleranceDeg,
       min_match_ratio: minMatchRatio,
+      hold_duration_seconds: holdDurationSeconds,
     };
 
     if (includeJoints) {
@@ -711,6 +715,28 @@ function EditExercisePage() {
                     <span>50%</span>
                     <span>{Math.round(minMatchRatio * 100)}%</span>
                     <span>100%</span>
+                  </div>
+                </div>
+
+                <div className={styles.sliderGroup}>
+                  <p className={styles.sliderLabel}>Hold Duration</p>
+                  <input
+                    className={styles.slider}
+                    type="range"
+                    min="0"
+                    max="10"
+                    step="0.5"
+                    value={holdDurationSeconds}
+                    onChange={(event) =>
+                      setHoldDurationSeconds(Number(event.target.value))
+                    }
+                    disabled={formDisabled}
+                    style={{ "--fill": holdDurationFill }}
+                  />
+                  <div className={styles.sliderTicks}>
+                    <span>0s</span>
+                    <span>{holdDurationSeconds}s</span>
+                    <span>10s</span>
                   </div>
                 </div>
               </div>
