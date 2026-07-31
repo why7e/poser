@@ -1,6 +1,6 @@
 name: Build desktop app
 
-# Produces a macOS .app and a Windows folder build as downloadable artifacts. 
+# Produces a macOS .app and a Windows folder build as downloadable artifacts.
 # PyInstaller cannot cross-compile, so each OS is built on its own runner.
 on:
   push:

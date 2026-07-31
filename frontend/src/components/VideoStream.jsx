@@ -1,9 +1,20 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BACKEND_PORT } from "../constants.jsx";
 import styles from "../styles/VideoStream.module.css";
 
 import fullScreenIcon from "../assets/full-screen-icon.png";
 import exitFullScreenIcon from "../assets/exit-full-screen-icon.png";
+
+const VIDEO_FULLSCREEN_EVENT =
+  "human-controller:video-fullscreen-change";
+
+function notifyVideoFullscreenChange(isFullScreen) {
+  window.dispatchEvent(
+    new CustomEvent(VIDEO_FULLSCREEN_EVENT, {
+      detail: Boolean(isFullScreen),
+    }),
+  );
+}
 
 function VideoStream({
   title = "",
@@ -21,6 +32,13 @@ function VideoStream({
 
   const [isFullScreen, setIsFullScreen] = useState(false);
 
+  useEffect(() => {
+    return () => {
+      // Restore global controls if this view is removed while fullscreen.
+      notifyVideoFullscreenChange(false);
+    };
+  }, []);
+
   const reconnect = () => {
     setStreamError(false);
     onReconnect?.();
@@ -28,11 +46,10 @@ function VideoStream({
   };
 
   const toggleFullScreen = () => {
-    setIsFullScreen((prev) => {
-      const next = !prev;
-      onFullScreenChange?.(next);
-      return next;
-    });
+    const next = !isFullScreen;
+    setIsFullScreen(next);
+    onFullScreenChange?.(next);
+    notifyVideoFullscreenChange(next);
   };
 
   return (
