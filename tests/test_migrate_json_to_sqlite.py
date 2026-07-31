@@ -238,8 +238,8 @@ def test_migrate_preserves_ordering(tmp_path):
         _make_patient(
             patient_id="02",
             mrn="02",
-            first_name="Clark",
-            last_name="Kent",
+            first_name="Grace",
+            last_name="Hopper",
         ),
     )
     source, destination, _ = _migration_paths(tmp_path, patients)
@@ -376,8 +376,8 @@ def test_refused_migration_leaves_existing_data_intact(tmp_path):
             _make_patient(
                 patient_id="02",
                 mrn="02",
-                first_name="Clark",
-                last_name="Kent",
+                first_name="Grace",
+                last_name="Hopper",
             ),
         ),
     )
@@ -413,7 +413,7 @@ def test_migrate_raises_when_payload_is_not_an_object(tmp_path):
         migrate_json_to_sqlite(source, tmp_path / "patients.db")
 
 
-# check that a mismatched schema version stops migration
+# check that a mismatched schema version stops the migration
 @pytest.mark.parametrize(
     "version", [PATIENT_LIBRARY_VERSION - 1, PATIENT_LIBRARY_VERSION + 1, None, "2"]
 )
@@ -481,8 +481,8 @@ def test_migrate_raises_on_duplicate_mrns(tmp_path, duplicate_mrn):
         _make_patient(
             patient_id="02",
             mrn=duplicate_mrn,
-            first_name="Clark",
-            last_name="Kent",
+            first_name="Grace",
+            last_name="Hopper",
         ),
     )
     source, destination, _ = _migration_paths(tmp_path, patients)
@@ -499,8 +499,8 @@ def test_migrate_raises_on_duplicate_pose_names(tmp_path):
         _make_patient(
             patient_id="02",
             mrn="02",
-            first_name="Clark",
-            last_name="Kent",
+            first_name="Grace",
+            last_name="Hopper",
         ),
     )
     source, destination, _ = _migration_paths(tmp_path, patients)
