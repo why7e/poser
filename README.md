@@ -11,31 +11,100 @@ will also be delivered alongside the application. Currently out of scope are
 developing/modifying video games themselves, finger tracking, and action
 logging.
 
-## Setup
+
+## Development Guide
+### Setup
+
+Backend (Python 3.13):
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Usage
+Frontend (Node 20.19+ or 22+):
 ```bash
+cd frontend
+npm install
+```
+
+### Usage
+
+#### Run the full app (desktop window)
+
+Opens the PyWebView window, which serves the **built** frontend. These commands
+build the frontend, then launch using PyWebView.
+
+```bash
+source .venv/bin/activate
+cd frontend && npm run build && cd ..
 python3 -m app
 ```
-Build frontend:
-cd frontend
-npm run build
 
-Frontend on webpage:
-cd frontend
-npm run dev
-http://localhost:5173
+#### Frontend development (Access via browser + hot reload)
+
+For fast UI work, run the Vite dev server (with hot-module reload) and the
+backend separately.
+
+```bash
+# terminal 1 — backend API
+python3 -m uvicorn app.server:app --host 127.0.0.1 --port 8000
+
+# terminal 2 —  dev server
+cd frontend && npm run dev        # http://localhost:5173
+```
+
+Edit files in `frontend/src/` and changes appear immediately at
+http://localhost:5173.
+
+## Packaging (standalone executable)
+
+The app bundles into a single double-clickable artifact with
+[PyInstaller](https://pyinstaller.org): `Poser.app` on macOS, `Poser/Poser.exe`
+on Windows.
+
+### Build
+
+```bash
+# one-time: install runtime + build dependencies into your venv
+pip install -r requirements.txt -r requirements-build.txt
+
+# ensure the pose model exists (downloaded on first run of the app)
+python3 -m app        # launch once, then quit
+
+# macOS / Linux
+./build.sh            # -> dist/Poser.app  (macOS) or dist/Poser/ (Linux)
+
+# Windows (PowerShell)
+./build.ps1           # -> dist\Poser\Poser.exe
+```
+
+Both scripts build the frontend (`npm run build`) then run
+`python -m PyInstaller Poser.spec`. The same `Poser.spec` is used on every OS.
+
+### Notes
+
+- **User data.** When packaged, the patient database and captured images are written to
+  a per-user directory (`~/Library/Application Support/Poser` on macOS,
+  `%LOCALAPPDATA%\Poser` on Windows), not inside the app bundle. Running from source
+  keeps writing to `data/` in the project root as before.
+- **macOS permissions.** The app needs **Camera** access (declared in the bundle)
+  and, for key injection via `pynput`, **Accessibility** access
+  (System Settings → Privacy & Security → Accessibility). Unsigned builds also trip
+  Gatekeeper (Known issue, need developer certificate)
+- **Windows prerequisite.** The webview uses the Edge **WebView2** runtime, present
+  on current Windows 10/11.
 
 ## Patient data and API
 
-Patient records and their exercises, poses, and landmarks are stored in `data/patients.db`, using SQLite's built-in transactions and foreign keys.
+Patient records and their exercises, poses, and landmarks are stored only in
+`data/patients.db`, using SQLite's built-in transactions and foreign keys. When
+packaged, this lives in the per-user data directory (see **User data** above), not
+the project tree. The application does not read or write the legacy
+`exercises.json` or `patients.json` libraries at runtime.
 
-On the first run, an existing version-2 `data/patients.json` is imported automatically if the database does not exist. The JSON file is left unchanged as a backup. The same migration can be run explicitly:
+To import an existing version-2 `data/patients.json` library, run the migration
+helper explicitly:
 
 ```bash
 python -m app.migrate_json_to_sqlite \
@@ -43,14 +112,86 @@ python -m app.migrate_json_to_sqlite \
   --database data/patients.db
 ```
 
-Or simply,
+The default source and destination paths are `data/patients.json` and
+`data/patients.db`, so this is equivalent:
 
 ```bash
 python -m app.migrate_json_to_sqlite
 ```
 
-The explicit importer only writes to an empty database. Legacy `poses.json` and exercise-only files are still left untouched because they do not contain stable patient identities.
+The helper only writes to an empty database and leaves the source JSON
+unchanged. It is retained solely for manual migration; `exercises.json` files
+are not supported because they do not contain stable patient identities.
 
-Once the old JSON library has been migrated to SQLite, `patients.json` and the helper file `migrate_json_to_sqlite.py` can be deleted safely.
+### Running Tests
 
+Activate the venv and install dependencies first (see Setup above), then run:
 
+```bash
+python -m pytest tests/ -v
+```
+
+Note the `-m` flag matters here. Running `pytest` directly can fail to resolve the `app` package imports, so stick to `python -m pytest`.
+
+## Testing as of 21/07/26 12:47pm
+
+### Approach
+
+Backend tests are written using `pytest` with `pytest-cov` for coverage reporting. Tests are organised by module and cover both happy and sad paths, including validation errors, edge cases, and error handling.
+
+Frontend component tests will use Vitest and React Testing Library. End-to-end tests use Cypress to test key user flows against the running application.
+
+### Coverage Summary
+
+Coverage Summary will be updated as tests are written for new updates.
+
+| Module | Coverage | Notes |
+|--------|----------|-------|
+| `pose_matcher.py` | 100% | Full unit test coverage |
+| `input_controller.py` | 100% | Full unit test coverage |
+| `server.py` | 79% | API endpoint coverage; see limitations below |
+| `landmarks.py` | 100% | Full unit test coverage |
+| `config.py` | 100% | Full unit test coverage |
+| `camera.py` | 40% | See limitations below |
+| `pipeline.py` | 59% | See limitations below |
+| `renderer.py` | 30% | See limitations below |
+| `pose_tracker.py` | 55% | See limitations below |
+| `model_downloader.py` | 45% | See limitations below |
+
+### Why some files have low or incomplete coverage
+
+Several files cannot be meaningfully or fully unit tested without real hardware or external dependencies:
+
+- **`camera.py`** — depends on `cv2.VideoCapture` which requires a physical webcam. The camera only opens inside `CameraStream.start()`, which is never called in tests. The safe constructor and threading logic are covered indirectly.
+- **`pipeline.py`** — wraps `CameraStream` and the MediaPipe pose estimator. `PosePipeline.stream()` is patched in all server tests to prevent the real camera loop from starting.
+- **`pose_tracker.py`** — directly wraps MediaPipe's `PoseLandmarker` model, which requires downloading and loading a `.task` model file at runtime. This cannot be run in a standard CI environment.
+- **`renderer.py`** — uses OpenCV drawing functions (`cv2.putText`, `cv2.circle`, etc.) that operate on real numpy image arrays. Meaningful testing would require generating real frames or mocking the entire OpenCV API surface.
+- **`model_downloader.py`** — makes real network requests to download model files. Network-dependent tests are excluded from the unit test suite.
+- **`server.py`** — unable to reach full coverage because several code paths are impossible to exercise in a test environment. These lines would either create infinite loops, require specific hardware, or import-time side effects that cannot be isolated.
+
+For these files, the application has been manually tested end-to-end with a real webcam to verify correctness. Additionally, using the model_downloader to switch models has been confirmed to work manually. Methods are detailed below.
+
+### Methods for testing files without full coverage
+
+For these files, the following manual testing was performed to verify correctness:
+
+| File(s) | Function(s) | Test Case | Expected Result | Pass/Fail | Notes |
+| :--- | :--- | :--- | :--- | :---: | :--- |
+| `camera.py` | `CameraStream.start()`, `CameraStream.read()`, `CameraStream.stop()` | Launch app with webcam connected, then close app | Video feed appears in browser at `/video` on launch, updates per frame while open, and stops cleanly without hanging when closed | ✓ | Requires physical hardware; mocking a live camera stream and its hardware-level dependencies is highly impractical for unit tests. |
+| `pipeline.py`, `renderer.py` | `PosePipeline.stream()`, `SkeletonRenderer.draw()` | Stand in front of webcam while on a page with a live feed | Skeleton overlay renders on top of live feed | ✓ | Requires physical presence and real-time visual verification; unit tests cannot render or visually validate UI overlays on a live video feed. |
+| `pipeline.py`, `renderer.py` | `PosePipeline.stream()`, `SkeletonRenderer.draw()` | Stand off-camera while on a page with a live feed | No skeleton overlay rendered | ✓ | Requires physical presence and real-time visual verification; unit tests cannot render or visually validate UI overlays on a live video feed. |
+| `pose_tracker.py`, `renderer.py` | `PoseTracker.process()`, `SkeletonRenderer.draw()` | Move body and limbs | Skeleton tracks movement in real time | ✓ | Requires physical movement and real-time latency verification; unit tests cannot simulate physical dynamics or validate continuous real-time frame processing. |
+| `server.py` | `add_pose()` | Save a pose while detected | Pose saved and appears in settings page | ✓ | Unit tests must be self-contained and avoid side effects; modifying persistent settings or verifying UI state changes violates test isolation and requires integration testing. |
+| `server.py` | `add_pose()` | Save a pose while not detected | Error shown, no pose saved | ✓ | Unit tests must be self-contained and avoid side effects; modifying persistent settings or verifying UI state changes violates test isolation and requires integration testing. |
+| `pose_matcher.py`, `input_controller.py` | `PoseMatcher.match()`, `InputController.update()` | Match a saved pose | Correct keystroke triggered in active game | ✓ | Requires physical execution of a pose to verify actual OS-level keystroke injection; unit tests cannot safely simulate physical human poses and actual keyboard inputs. |
+| `server.py`, `pose_matcher.py` | `toggle_pose()`, `PoseMatcher.rank()` | Toggle pose enabled/disabled | Disabled pose no longer triggers keystrokes | ✓ | Requires live pose matching to verify that toggling the setting immediately stops physical keystroke injection; unit tests cannot validate end-to-end hardware input blocking. |
+| `server.py` | `update_pose_settings()` | Rename a pose in settings | Pose name updates across UI | ✓ | Requires end-to-end UI verification across the browser; unit tests only validate backend logic, not actual frontend rendering and state synchronization. |
+| `server.py`, `input_controller.py` | `end_session()`, `InputController.release_all()` | Close app while session active | All held keys released, no stuck inputs | ✓ | Requires verifying actual OS-level key release behavior upon termination; unit tests cannot safely simulate app closure or verify that the physical keyboard state is cleared on the host machine. |
+| `model_downloader.py` | `ensure_model()` | Delete model and launch app while connected to Wi-Fi | Application automatically downloads the model selected as default when opened | ✓ | Unit tests must be self-contained and avoid side effects; modifying persistent settings or verifying UI state changes violates test isolation and requires integration testing. |
+| `model_downloader.py` | `ensure_model()` | Delete model and launch app while not connected to Wi-Fi | Application does not launch and returns an error message | ✓ | Unit tests must be self-contained and avoid side effects; modifying persistent settings or verifying UI state changes violates test isolation and requires integration testing. |
+
+### Running Coverage Report
+
+```bash
+python -m pytest --ignore=tests/legacy --cov=app --cov-report=term-missing
+```

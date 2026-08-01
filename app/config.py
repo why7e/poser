@@ -8,12 +8,13 @@ from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 
-#: Project root (one level above this package).
-ROOT_DIR = Path(__file__).resolve().parent.parent
-MODELS_DIR = ROOT_DIR / "models"
-PATIENT_LIBRARY_PATH = ROOT_DIR / "data" / "patients.db"
-LEGACY_PATIENT_LIBRARY_PATH = ROOT_DIR / "data" / "patients.json"
-APP_NAME = "Poser"
+from .paths import APP_NAME, resource_dir, user_data_path
+
+#: Read-only assets bundled with the app (the pose model lives here).
+MODELS_DIR = resource_dir() / "models"
+#: Patient library (SQLite): writable, per-user location when frozen.
+PATIENT_LIBRARY_PATH = user_data_path() / "data" / "patients.db"
+
 
 class ModelVariant(str, Enum):
     """Speed/accuracy trade-off of the pose model. lite is best for 30fps CPU."""
@@ -33,7 +34,7 @@ class CameraConfig:
 
 @dataclass(slots=True)
 class ModelConfig:
-    variant: ModelVariant = ModelVariant.LITE
+    variant: ModelVariant = ModelVariant.FULL
     #: Where the .task file lives; resolved from variant if left as None.
     model_path: Path | None = None
     min_pose_detection_confidence: float = 0.5
@@ -69,10 +70,10 @@ class MatcherConfig:
     """
 
     # Max angular difference (degrees) between the live and saved bone
-    tolerance_deg: float = 20.0
+    tolerance_deg: float = 25.0
     # Fraction of comparable bones that must be within tolerance to declare a
     # match (1.0 = every bone must align)
-    min_match_ratio: float = 0.90
+    min_match_ratio: float = 0.95
     # Ignore a bone if either of its endpoints has visibility below this.
     # (This is a confidence level returned by the model)
     min_visibility: float = 0.5
@@ -82,8 +83,6 @@ class MatcherConfig:
     # Match in metric 3D world space (camera-independent) when available,
     # falling back to normalized image space otherwise.
     use_world_landmarks: bool = True
-    # Default JSON file the pose library is saved to / loaded from.
-    library_path: Path = field(default_factory=lambda: ROOT_DIR / "poses.json")
 
 
 @dataclass(slots=True)

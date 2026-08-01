@@ -5,6 +5,7 @@ import { toPynputKey, formatKeyDisplay } from "../utils/pynputKey.js";
 import { BACKEND_PORT } from "../constants.jsx";
 import saveExercisesIcon from "../assets/saveExercisesIcon.png";
 import styles from "../styles/SettingsPage.module.css";
+import modalStyles from "../styles/Modal.module.css";
 
 const DETECTION_GROUP_META = [
   { id: "left_upper", label: "Upper Left Limb" },
@@ -738,7 +739,7 @@ function SettingsPage() {
 
       {showCalibrationModal && (
         <div
-          className={styles.modalOverlay}
+          className={modalStyles.modalOverlay}
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
               setShowCalibrationModal(false);
@@ -746,23 +747,23 @@ function SettingsPage() {
           }}
         >
           <div
-            className={styles.modal}
+            className={modalStyles.modal}
             role="dialog"
             aria-modal="true"
             aria-labelledby="calibrationCompleteTitle"
           >
             <button
               type="button"
-              className={styles.modalClose}
+              className={modalStyles.modalClose}
               onClick={() => setShowCalibrationModal(false)}
               aria-label="Close"
             >
               ×
             </button>
-            <h2 id="calibrationCompleteTitle" className={styles.modalTitle}>
+            <h2 id="calibrationCompleteTitle" className={modalStyles.modalTitle}>
               Calibration Complete
             </h2>
-            <p className={styles.modalDescription}>
+            <p className={modalStyles.modalDescription}>
               Your poses have been recorded successfully. You can continue
               editing this exercise, then click <strong>Save Edits</strong> when
               you are finished.

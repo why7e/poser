@@ -2,8 +2,6 @@
 mediapipe==0.10.35
 opencv-contrib-python>=4.13   # pulled in by mediapipe; pinned here as we use cv2 directly
 numpy>=2.0
-fastapi
-uvicorn
 
 # key input injection
 pynput>=1.7
@@ -15,5 +13,18 @@ uvicorn
 # Desktop wrapper
 pywebview
 
+# Cross-platform per-user data directory (pose library / captured images)
+platformdirs
+
+# Executable compilation
+pyinstaller
+
+# Testing
+pytest
+pytest-cov
+httpx2
+
+# Used to create session excel report
+openpyxl
 # Future stages (not imported yet):
 # PySide6>=6.6     # clinician GUI
