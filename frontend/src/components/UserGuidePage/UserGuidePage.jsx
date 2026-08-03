@@ -1,17 +1,18 @@
-import { useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
-import Header from '../Header';
-import styles from '../../styles/UserGuidePage.module.css';
-import leftArrowIcn from '../../assets/left-arrow.png';
-import rightArrowIcn from '../../assets/right-arrow.png';
-import Sidebar from './Sidebar';
-import { guideSection } from '../../data/guideSection.js';
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
+import Header from "../Header";
+import styles from "../../styles/UserGuidePage.module.css";
+import leftArrowIcn from "../../assets/left-arrow.png";
+import rightArrowIcn from "../../assets/right-arrow.png";
+import Sidebar from "./Sidebar";
+import { guideSection } from "../../data/guideSection.js";
 
 function UserGuidePage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeId = searchParams.get('section') || 'add-patient-record';
+  const activeId = searchParams.get("section") || "add-patient-record";
   const ActiveSection = guideSection[activeId];
+  const [showSidebar, setShowSidebar] = useState(true);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -20,23 +21,38 @@ function UserGuidePage() {
   return (
     <div className={styles.userGuidePage}>
       <Header />
-      <div className={styles.topContent}>
-        {/* Navigates back to welcome page */}
-        <button className={styles.navBtn} onClick={() => navigate('/')}>
-          <img className={styles.arrowIcn} src={leftArrowIcn} alt="" />
-          Back to Home
-        </button>
-        {/* Navigates back to dashboard page so clincian can start rehab sessions */}
-        <button className={styles.navBtn} onClick={() => navigate('/dashboard')}>
-          Go to Dashboard
-          <img className={styles.arrowIcn} src={rightArrowIcn} alt="" />
-        </button>
+      <div className={styles.primaryContent}>
+        <div className={styles.primaryContentLeft}>
+          {/* Navigates back to dashboard page so clincian can start rehab sessions */}
+          <button className={styles.navBtn} onClick={() => navigate("/")}>
+            <img className={styles.arrowIcn} src={leftArrowIcn} alt="" />
+            Back to Home
+          </button>
+          <button
+            className={styles.sidebarToggleBtn}
+            onClick={() => setShowSidebar((prev) => !prev)}
+          >
+            {showSidebar ? "Hide Sidebar" : "Show Sidebar"}
+          </button>
+        </div>
+        <div className={styles.primaryContentRight}>
+          {/* Navigates back to dashboard page so clincian can start rehab sessions */}
+          <button className={styles.navBtn} onClick={() => navigate("/dashboard")}>
+            Go to Dashboard
+            <img className={styles.arrowIcn} src={rightArrowIcn} alt="" />
+          </button>
+        </div>
       </div>
-      <div className={styles.main}>
-        <Sidebar
-          activeId={activeId}
-          onSelect={(id) => setSearchParams({ section: id })}
-        />
+      <div className={styles.secondaryContent}>
+        
+      </div>
+      <div className={`${styles.main} ${!showSidebar ? styles.mainCentered : ""}`}>
+        {showSidebar && (
+          <Sidebar
+            activeId={activeId}
+            onSelect={(id) => setSearchParams({ section: id })}
+          />
+        )}
         <div className={styles.contentArea}>
           {ActiveSection ? (
             <ActiveSection onNavigate={(id) => setSearchParams({ section: id })} />
@@ -46,7 +62,7 @@ function UserGuidePage() {
         </div>
       </div>
     </div>
-  )
+  );
 }
 
-export default UserGuidePage
+export default UserGuidePage;

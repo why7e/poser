@@ -50,3 +50,15 @@
   background-color: #B3CDDF;
   border-left: 3px solid #5667A8;
 }
+
+/* mobile responsiveness */
+@media (max-width: 768px) {
+  .sideMenu {
+    width: 100%;
+    margin: 1rem;
+    position: static;
+    height: auto;
+    max-height: 300px;
+    overflow-y: scroll;
+  }
+}
