@@ -50,6 +50,7 @@
   flex: 1;
   max-width: 900px;
   padding-left: 1rem;
+  box-sizing: border-box;
 }
 
 .sidebarToggleBtn {
@@ -102,6 +103,7 @@
     max-width: 100%;
     padding-left: 0;
     padding: 0 3.3rem;
+    box-sizing: border-box;
   }
 
   .mainCentered .contentArea {

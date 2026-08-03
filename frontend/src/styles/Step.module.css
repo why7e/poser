@@ -95,3 +95,79 @@
 .imgArrowLargeGap {
   margin: 0rem 2rem;
 }
+
+/* mobile repsonsiveness */
+@media (max-width: 768px) {
+  .step {
+    padding-left: 0.5rem;
+  }
+
+  .stepHeader {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .stepNumber {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+  }
+
+  .stepTitle {
+    font-size: 15px;
+  }
+
+  .stepDescription {
+    font-size: 13px;
+  }
+
+  .stepVisual {
+    padding: 12px 0;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .stepVisual img {
+    width: 80%;
+    height: auto;
+  }
+
+  .stepVisual img.imgArrow,
+  .stepVisual img.imgArrowLargeGap {
+    width: 32px;
+    height: 32px;
+  }
+
+  .imgArrow,
+  .imgArrowLargeGap {
+    margin: 0.5rem 0;
+    transform: rotate(90deg);
+  }
+
+  .stepVisual img.imgHalf {
+    width: 60%;
+     margin-right: 0;
+  }
+
+  .stepVisual img.imgFifth {
+    width: 40%;
+  }
+
+  .stepVisual img.imgThird {
+    width: 45%;
+  }
+
+  .stepVisual img.imgTwoThird {
+    width: 70%;
+  }
+
+  .stepVisual img.imgWide {
+    width: 85%;
+  }
+
+  .stepVisual img.imgFlow {
+    width: 60%;
+    max-width: 480px;
+  }
+
+}
