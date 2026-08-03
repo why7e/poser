@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import Header from "../Header";
+import Sidebar from "./Sidebar";
+import { guideSection } from "../../data/guideSection.js";
 import styles from "../../styles/UserGuidePage.module.css";
 import leftArrowIcn from "../../assets/left-arrow.png";
 import rightArrowIcn from "../../assets/right-arrow.png";
-import Sidebar from "./Sidebar";
-import { guideSection } from "../../data/guideSection.js";
+import backBtn from '../../assets/back-icon.png';
+
 
 function UserGuidePage() {
   const navigate = useNavigate();
@@ -60,6 +62,14 @@ function UserGuidePage() {
             <p>Section not found.</p>
           )}
         </div>
+      </div>
+      <div className={styles.guideFooter}>
+        <img 
+          className={styles.backBtn}
+          src={backBtn}
+          alt="back to welcome page"
+          onClick={() => navigate(-1)}
+        />
       </div>
     </div>
   );

@@ -66,6 +66,17 @@
   background-color: #E7F0F2;
 }
 
+.guideFooter {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 2.5rem;
+}
+
+.backBtn {
+  width: 40px;
+  cursor: pointer;
+}
+
 /* mobile responsiveness */
 @media (max-width: 768px) {
   .primaryContent {
@@ -90,10 +101,21 @@
   .contentArea {
     max-width: 100%;
     padding-left: 0;
-    padding: 0 1rem;
+    padding: 0 3.3rem;
   }
 
   .mainCentered .contentArea {
     flex: none;
+  }
+
+  .guideFooter {
+    position: fixed;
+    bottom: 1rem;
+    left: 1rem;
+  }
+
+  .backBtn {
+    width: 30px;
+    cursor: pointer;
   }
 }

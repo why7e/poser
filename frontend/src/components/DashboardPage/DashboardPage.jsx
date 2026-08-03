@@ -368,7 +368,6 @@ function DashboardPage() {
           alt="back to welcome page"
           onClick={() => navigate("/")}
         />
-        {/* add info icon */}
       </div>
       
       {/* Add Patient Modal */}
