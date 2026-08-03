@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import Header from "./Header.jsx";
 import styles from "../styles/WelcomePage.module.css";
 import heroImg from "../assets/hero-img.png";

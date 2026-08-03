@@ -1,6 +1,6 @@
 import { BACKEND_PORT } from '../../constants.jsx';
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import Header from '../Header.jsx';
 import AddPatientModal from './PatientModals/AddPatientModal.jsx';
 import EditPatientModal from './PatientModals/EditPatientModal.jsx';

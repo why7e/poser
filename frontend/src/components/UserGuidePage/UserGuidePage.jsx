@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router';
 import Header from '../Header';
 import styles from '../../styles/UserGuidePage.module.css';
 import leftArrowIcn from '../../assets/left-arrow.png';

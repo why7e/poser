@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 import styles from "../styles/AddNewExercisePage.module.css";
 import modalStyles from "../styles/Modal.module.css";
 import Header from "./Header.jsx";

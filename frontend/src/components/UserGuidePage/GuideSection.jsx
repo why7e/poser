@@ -1,5 +1,5 @@
 import styles from "../../styles/GuideSection.module.css";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 function GuideSection({ id, title, description, children, onNext, nextLabel }) {
   return (
