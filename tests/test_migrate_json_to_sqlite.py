@@ -238,14 +238,16 @@ def test_migrate_preserves_ordering(tmp_path):
         _make_patient(
             patient_id="02",
             mrn="02",
-            first_name="Grace",
-            last_name="Hopper",
+            first_name="Clark",
+            last_name="Kent",
         ),
     )
     source, destination, _ = _migration_paths(tmp_path, patients)
 
-    migrate_json_to_sqlite(source, destination)
+    result = migrate_json_to_sqlite(source, destination)
     restored = load_patients(destination)
+
+    assert result.exercises == 4
 
     assert [patient.patient_id for patient in restored] == [
         "01",
@@ -376,8 +378,8 @@ def test_refused_migration_leaves_existing_data_intact(tmp_path):
             _make_patient(
                 patient_id="02",
                 mrn="02",
-                first_name="Grace",
-                last_name="Hopper",
+                first_name="Clark",
+                last_name="Kent",
             ),
         ),
     )
@@ -428,7 +430,7 @@ def test_migrate_raises_on_version_mismatch(tmp_path, version):
 # told the file needs manual migration rather than being given a version number
 @pytest.mark.parametrize("legacy_key", ["poses", "exercises"])
 def test_migrate_flags_a_pre_patient_library(tmp_path, legacy_key):
-    source = _write_payload(tmp_path / "patients.json", {"version": 4, legacy_key: []})
+    source = _write_payload(tmp_path / "patients.json", {"version": PATIENT_LIBRARY_VERSION, legacy_key: []})
 
     with pytest.raises(IncompatiblePatientLibraryError) as error:
         migrate_json_to_sqlite(source, tmp_path / "patients.db")
@@ -473,16 +475,16 @@ def test_migrate_raises_on_duplicate_patient_ids(tmp_path):
 
 
 # check that a medical record number may only belong to one patient, and that
-# the check ignores case so '01' cannot slip past '01'
-@pytest.mark.parametrize("duplicate_mrn", ["01", "01"])
+# the check ignores case so 'MRN01' cannot slip past 'mrn01'
+@pytest.mark.parametrize("duplicate_mrn", ["mrn01", "MRN01"])
 def test_migrate_raises_on_duplicate_mrns(tmp_path, duplicate_mrn):
     patients = (
-        _make_patient(patient_id="01", mrn="01"),
+        _make_patient(patient_id="01", mrn="mrn01"),
         _make_patient(
             patient_id="02",
             mrn=duplicate_mrn,
-            first_name="Grace",
-            last_name="Hopper",
+            first_name="Clark",
+            last_name="Kent",
         ),
     )
     source, destination, _ = _migration_paths(tmp_path, patients)
@@ -499,8 +501,8 @@ def test_migrate_raises_on_duplicate_pose_names(tmp_path):
         _make_patient(
             patient_id="02",
             mrn="02",
-            first_name="Grace",
-            last_name="Hopper",
+            first_name="Clark",
+            last_name="Kent",
         ),
     )
     source, destination, _ = _migration_paths(tmp_path, patients)
@@ -527,15 +529,25 @@ def test_migrate_raises_when_an_exercise_has_no_target_pose(tmp_path):
 
 
 # check that a patient with an out-of-range setting is rejected
-def test_migrate_raises_on_invalid_exercise_settings(tmp_path):
+@pytest.mark.parametrize(
+    "field, value",
+    [
+        ("tolerance_deg", 120.0),
+        ("tolerance_deg", -1.0),
+        ("min_match_ratio", 1.5),
+        ("min_match_ratio", -0.1),
+    ],
+)
+def test_migrate_raises_on_invalid_exercise_settings(tmp_path, field, value):
     source, destination, _ = _migration_paths(tmp_path)
     payload = json.loads(source.read_text(encoding="utf-8"))
-    payload["patients"][0]["exercises"][0]["tolerance_deg"] = 120.0
+    payload["patients"][0]["exercises"][0][field] = value
     _write_payload(source, payload)
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=f"{field} must be between"):
         migrate_json_to_sqlite(source, destination)
 
+    assert not destination.exists()
 
 # check that nothing is written when the source fails validation
 def test_migrate_writes_nothing_when_the_source_is_invalid(tmp_path):
