@@ -1,13 +1,13 @@
-import GuideSection from '../../GuideSection';
-import Step from '../../Step';
-import stepStyles from '../../../../styles/Step.module.css';
-import fullScreenBefore from '../../../../assets/screenshots/fullscreen-before.png';
-import fullScreenAfter from '../../../../assets/screenshots/fullscreen-after.png';
-import arrowIcn from '../../../../assets/right-arrow.png';
-import endSessionModal from '../../../../assets/screenshots/end-session-modal.png';
-import exerciseReportExcel from '../../../../assets/screenshots/exercise-report-excel.png';
-import pinIcon from '../../../../assets/screenshots/pin-icon.png';
-import pinnedOverGame from '../../../../assets/screenshots/pinned-over-game.png';
+import GuideSection from "../../GuideSection";
+import Step from "../../Step";
+import stepStyles from "../../../../styles/Step.module.css";
+import fullScreenBefore from "../../../../assets/screenshots/fullscreen-before.png";
+import fullScreenAfter from "../../../../assets/screenshots/fullscreen-after.png";
+import arrowIcn from "../../../../assets/right-arrow.png";
+import endSessionModal from "../../../../assets/screenshots/end-session-modal.png";
+import exerciseReportExcel from "../../../../assets/screenshots/exercise-report-excel.png";
+import pinIcon from "../../../../assets/screenshots/pin-icon.png";
+import pinnedOverGame from "../../../../assets/screenshots/pinned-over-game.png";
 
 function IngameFeatures({ onNavigate }) {
   return (
@@ -28,7 +28,7 @@ function IngameFeatures({ onNavigate }) {
 
       <Step
         number="02"
-        title='Click on "End Session" to see the Exercise Logging Report'
+        title="Click on 'End Session' to see the Exercise Logging Report"
         description="An Excel spreadsheet can be downloaded that gives a session summary and the repetition details of the active exercises."
       >
         <img className={stepStyles.imgThird} src={endSessionModal} alt="Session complete modal showing total repetitions and exercise summary" />

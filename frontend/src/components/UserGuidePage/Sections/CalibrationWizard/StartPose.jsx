@@ -1,9 +1,9 @@
-import GuideSection from '../../GuideSection';
-import Step from '../../Step';
-import stepStyles from '../../../../styles/Step.module.css';
-import webcamDetected from '../../../../assets/screenshots/webcam-detected.png';
-import captureStartPose from '../../../../assets/screenshots/capture-start-pose.png';
-import startPoseCompleted from '../../../../assets/screenshots/start-pose-completed.png';
+import GuideSection from "../../GuideSection";
+import Step from "../../Step";
+import stepStyles from "../../../../styles/Step.module.css";
+import webcamDetected from "../../../../assets/screenshots/webcam-detected.png";
+import captureStartPose from "../../../../assets/screenshots/capture-start-pose.png";
+import startPoseCompleted from "../../../../assets/screenshots/start-pose-completed.png";
 
 function StartPose({ onNavigate }) {
   return (
@@ -11,7 +11,7 @@ function StartPose({ onNavigate }) {
       id="start-pose"
       title="Capturing Start Pose"
       description="Record the patient's resting position before the movement begins"
-      onNext={() => onNavigate('target-pose')}
+      onNext={() => onNavigate("target-pose")}
       nextLabel="Capturing Target Pose"
     >
       <Step
@@ -32,7 +32,7 @@ function StartPose({ onNavigate }) {
 
       <Step
         number="02"
-        title='Click on "Capture Now" or a timer option to capture the start pose'
+        title="Click on 'Capture Now' or a timer option to capture the start pose"
         description="Three timer options (3, 5, 10 secs) are available if the clinician needs to step back and demonstrate themselves."
       >
         <img
@@ -44,7 +44,7 @@ function StartPose({ onNavigate }) {
 
       <Step
         number="03"
-        title='Click "Continue..." to confirm the start pose or "Redo..." to recapture it'
+        title="Click 'Continue...' to confirm the start pose or 'Redo...' to recapture it"
         description="Note: This will be the pose the patient returns to between reps, so it is worth getting right before moving on to capturing the target pose."
       >
         <img

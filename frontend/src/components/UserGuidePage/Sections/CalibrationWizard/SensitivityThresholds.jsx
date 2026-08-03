@@ -1,10 +1,10 @@
-import GuideSection from '../../GuideSection';
-import Step from '../../Step';
-import stepStyles from '../../../../styles/Step.module.css';
-import jointAngleSlider from '../../../../assets/screenshots/joint-angle-slider.png';
-import matchRatioSlider from '../../../../assets/screenshots/match-ratio-slider.png';
-import holdDurationSlider from '../../../../assets/screenshots/hold-duration-slider.png';
-import saveEditsThresholds from '../../../../assets/screenshots/save-edits-thresholds.png';
+import GuideSection from "../../GuideSection";
+import Step from "../../Step";
+import stepStyles from "../../../../styles/Step.module.css";
+import jointAngleSlider from "../../../../assets/screenshots/joint-angle-slider.png";
+import matchRatioSlider from "../../../../assets/screenshots/match-ratio-slider.png";
+import holdDurationSlider from "../../../../assets/screenshots/hold-duration-slider.png";
+import saveEditsThresholds from "../../../../assets/screenshots/save-edits-thresholds.png";
 
 function SensitivityThresholds({ onNavigate }) {
   return (
@@ -12,7 +12,7 @@ function SensitivityThresholds({ onNavigate }) {
       id="sensitivity-thresholds"
       title="Tweaking Sensitivity Thresholds"
       description="Adjust how precisely a patient must match the pose to trigger the key press in the Add/Edit Exercise Page."
-      onNext={() => onNavigate('edit-saved-exercise')}
+      onNext={() => onNavigate("edit-saved-exercise")}
       nextLabel="Edit Saved Exercise"
     >
       <Step
@@ -53,7 +53,7 @@ function SensitivityThresholds({ onNavigate }) {
 
       <Step
         number="04"
-        title='Review thresholds and click on "Save Edits" to apply changes.'
+        title="Review thresholds and click on 'Save Edits' to apply changes."
         description="Clinician should keep in mind the specific patient's ability when adjusting thresholds. Tightening tolerances too far can make the exercise difficult for patients with limited range of motion."
         warning
       >

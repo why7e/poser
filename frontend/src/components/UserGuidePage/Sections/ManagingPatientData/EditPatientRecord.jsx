@@ -1,12 +1,12 @@
-import GuideSection from '../../GuideSection';
-import Step from '../../Step';
-import stepStyles from '../../../../styles/Step.module.css';
-import moreActionsMenu from '../../../../assets/screenshots/more-actions-menu.png';
-import moreActionsMenuClicked from '../../../../assets/screenshots/more-actions-menu-clicked.png';
-import editPatientForm from '../../../../assets/screenshots/edit-patient-form.png';
-import saveChangesButton from '../../../../assets/screenshots/save-changes-button.png';
-import arrowIcn from '../../../../assets/right-arrow.png';
-import savedCardUpdated from '../../../../assets/screenshots/saved-card-updated.png';
+import GuideSection from "../../GuideSection";
+import Step from "../../Step";
+import stepStyles from "../../../../styles/Step.module.css";
+import moreActionsMenu from "../../../../assets/screenshots/more-actions-menu.png";
+import moreActionsMenuClicked from "../../../../assets/screenshots/more-actions-menu-clicked.png";
+import editPatientForm from "../../../../assets/screenshots/edit-patient-form.png";
+import saveChangesButton from "../../../../assets/screenshots/save-changes-button.png";
+import arrowIcn from "../../../../assets/right-arrow.png";
+import savedCardUpdated from "../../../../assets/screenshots/saved-card-updated.png";
 
 function EditPatientRecord({ onNavigate }) {
   return (
@@ -14,12 +14,12 @@ function EditPatientRecord({ onNavigate }) {
       id="edit-patient-record"
       title="Edit Patient Record"
       description="Update an existing patient's personal details from the dashboard"
-      onNext={() => onNavigate('delete-patient-record')}
+      onNext={() => onNavigate("delete-patient-record")}
       nextLabel="Delete Patient Record"
     >
       <Step
         number="01"
-        title='Click on ⋮ and then select the "Edit Patient Details" option from the menu'
+        title="Click on ⋮ and then select the 'Edit Patient Details' option from the menu"
       >
         <img
           className={stepStyles.imgThird}
@@ -34,7 +34,7 @@ function EditPatientRecord({ onNavigate }) {
         <img
           className={stepStyles.imgThird}
           src={moreActionsMenuClicked}
-          alt='Patient card menu open with Edit Patient Details highlighted'
+          alt="Patient card menu open with Edit Patient Details highlighted"
         />
       </Step>
 

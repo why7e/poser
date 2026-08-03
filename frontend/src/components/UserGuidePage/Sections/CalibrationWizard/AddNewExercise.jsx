@@ -1,15 +1,15 @@
-import GuideSection from '../../GuideSection';
-import Step from '../../Step';
-import stepStyles from '../../../../styles/Step.module.css';
-import patientCardDashboard from '../../../../assets/screenshots/dashboard-card-click.png';
-import patientRowDashboard from '../../../../assets/screenshots/dashboard-row-click.png';
-import addNewExerciseClick from '../../../../assets/screenshots/add-new-exercise-click.png';
-import exerciseNameField from '../../../../assets/screenshots/exercise-name-field.png';
-import keyBindingField from '../../../../assets/screenshots/key-binding-field.png';
-import detectionAreaSelect from '../../../../assets/screenshots/detection-area-select.png';
-import sensitivityThresholdsPreview from '../../../../assets/screenshots/sensitivity-thresholds.png';
-import poseOptions from '../../../../assets/screenshots/pose-options.png';
-import startCalibrationButton from '../../../../assets/screenshots/start-calibration-btn.png';
+import GuideSection from "../../GuideSection";
+import Step from "../../Step";
+import stepStyles from "../../../../styles/Step.module.css";
+import patientCardDashboard from "../../../../assets/screenshots/dashboard-card-click.png";
+import patientRowDashboard from "../../../../assets/screenshots/dashboard-row-click.png";
+import addNewExerciseClick from "../../../../assets/screenshots/add-new-exercise-click.png";
+import exerciseNameField from "../../../../assets/screenshots/exercise-name-field.png";
+import keyBindingField from "../../../../assets/screenshots/key-binding-field.png";
+import detectionAreaSelect from "../../../../assets/screenshots/detection-area-select.png";
+import sensitivityThresholdsPreview from "../../../../assets/screenshots/sensitivity-thresholds.png";
+import poseOptions from "../../../../assets/screenshots/pose-options.png";
+import startCalibrationButton from "../../../../assets/screenshots/start-calibration-btn.png";
 
 function AddNewExercise({ onNavigate }) {
   return (
@@ -17,7 +17,7 @@ function AddNewExercise({ onNavigate }) {
       id="add-new-exercise"
       title="Add New Exercise"
       description="Create a new movement-to-key mapping for a patient from the dashboard page"
-      onNext={() => onNavigate('start-pose')}
+      onNext={() => onNavigate("start-pose")}
       nextLabel="Capturing Start Pose"
     >
       <Step
@@ -39,13 +39,13 @@ function AddNewExercise({ onNavigate }) {
 
       <Step
         number="02"
-        title='Click on "Add New Exercise"'
+        title="Click on 'Add New Exercise'"
         description="To start calibrating an exercise mapping for this patient"
       >
         <img
           className={stepStyles.imgWide}
           src={addNewExerciseClick}
-          alt='Patient details view with Add New Exercise button highlighted'
+          alt="Patient details view with Add New Exercise button highlighted"
         />
       </Step>
 
@@ -111,7 +111,7 @@ function AddNewExercise({ onNavigate }) {
 
       <Step
         number="08"
-        title='Click "Start Calibration" to move to pose capture'
+        title="Click 'Start Calibration' to move to pose capture"
       >
         <img
           className={stepStyles.imgTwoThird}

@@ -1,24 +1,24 @@
-import GuideSection from '../../GuideSection';
-import Step from '../../Step';
-import stepStyles from '../../../../styles/Step.module.css';
-import launchSessionPatientDetails from '../../../../assets/screenshots/launch-session-patient-details.png';
-import launchSessionDashboardMenu from '../../../../assets/screenshots/launch-session-dashboard-menu.png';
-import activeExercisesList from '../../../../assets/screenshots/active-exercises-list.png';
-import toggleExerciseMappings from '../../../../assets/screenshots/toggle-exercise-mappings.png';
-import cameraPreviewDetected from '../../../../assets/screenshots/camera-preview-detected.png';
+import GuideSection from "../../GuideSection";
+import Step from "../../Step";
+import stepStyles from "../../../../styles/Step.module.css";
+import launchSessionPatientDetails from "../../../../assets/screenshots/launch-session-patient-details.png";
+import launchSessionDashboardMenu from "../../../../assets/screenshots/launch-session-dashboard-menu.png";
+import activeExercisesList from "../../../../assets/screenshots/active-exercises-list.png";
+import toggleExerciseMappings from "../../../../assets/screenshots/toggle-exercise-mappings.png";
+import cameraPreviewDetected from "../../../../assets/screenshots/camera-preview-detected.png";
 
 function GettingReadyForSession({ onNavigate }) {
   return (
     <GuideSection
       id="mapping-selection"
       title="Getting Ready For Session"
-      description="Choose which exercise mappings are active for this session and check live webcam"
-      onNext={() => onNavigate('start-and-stop')}
+      description="Choose which exercise mappings are active for this session and check live webcam."
+      onNext={() => onNavigate("start-and-stop")}
       nextLabel="Starting and stopping a session"
     >
       <Step
         number="01"
-        title={'Click on "Launch Session" to go to a Patient\'s Session page'}
+        title="Click on 'Launch Session' to go to a Patient's Session page"
         description="This is available in Patient's Settings page OR by clicking into the More Actions Menu in the Dashboard Page."
       >
         <img
@@ -35,8 +35,8 @@ function GettingReadyForSession({ onNavigate }) {
 
       <Step
         number="02"
-        title="Review the list of previously mapped movements."
-        description='You can click on Edit Exercise Mapping if you want to make any changes for the patient before starting therapy.'
+        title="Review the list of previously mapped movements"
+        description="You can click on Edit Exercise Mapping if you want to make any changes for the patient before starting therapy."
       >
         <img
           className={stepStyles.imgHalf}
@@ -48,7 +48,7 @@ function GettingReadyForSession({ onNavigate }) {
       <Step
         number="03"
         title="Toggle on the specific mappings you want to use for this rehabilitation session"
-        description='Note: You cannot add new exercises or unselect them when a "Session Is In Progress".'
+        description="Note: You cannot add new exercises or unselect them when a 'Session Is In Progress'."
       >
         <img
           className={stepStyles.imgHalf}
