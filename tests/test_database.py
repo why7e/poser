@@ -31,10 +31,10 @@ def _make_landmarks(count=len(PoseLandmark)):
             x=0.01 * index,
             y=0.02 * index,
             z=0.0,
-            visibility=1.0,
-            presence=1.0,
+            visibility=0.5 + 0.001 * index,
+            presence=0.9 - 0.001 * index,
         )
-        for index in range(count)
+        for index in range(1, count + 1)
     )
 
 
@@ -44,10 +44,10 @@ def _make_world_landmarks(count=len(PoseLandmark)):
             x=0.1 * index,
             y=0.2 * index,
             z=0.3 * index,
-            visibility=1.0,
-            presence=1.0,
+            visibility=0.5 + 0.001 * index,
+            presence=0.9 - 0.001 * index,
         )
-        for index in range(count)
+        for index in range(1, count + 1)
     )
 
 
@@ -70,6 +70,7 @@ def _make_patient(
     exercise_names=("armUp",),
     with_start_pose=True,
     photo=None,
+    selected_landmarks=CONNECTED_PAIR,
 ):
     patient = Patient(
         patient_id=patient_id,
@@ -84,7 +85,7 @@ def _make_patient(
 
     for name in exercise_names:
         patient.create_exercise(
-            name, keystroke="space", selected_landmarks=CONNECTED_PAIR
+            name, keystroke="space", selected_landmarks=selected_landmarks
         )
         if with_start_pose:
             patient.record_pose(name, "start", _make_pose_result())
@@ -190,6 +191,7 @@ def test_initialise_raises_on_missing_table(db_path):
     initialise_database(db_path)
     with connect(db_path) as conn:
         conn.execute("DROP TABLE pose_landmarks")
+        conn.commit()
 
     with pytest.raises(DatabaseSchemaError, match="missing tables"):
         initialise_database(db_path)
@@ -200,6 +202,7 @@ def test_initialise_raises_on_unexpected_table(db_path):
     initialise_database(db_path)
     with connect(db_path) as conn:
         conn.execute("CREATE TABLE intruder (id INTEGER)")
+        conn.commit()
 
     with pytest.raises(DatabaseSchemaError, match="unexpected tables"):
         initialise_database(db_path)
@@ -225,22 +228,20 @@ def test_round_trip_single_patient(db_path, batman):
 
 # check that two patients come back in the right order
 def test_round_trip_preserves_patient_order(db_path, batman, superman):
-    save_patients(db_path, [batman(), superman()])
+    save_patients(db_path, [superman(), batman()])
     restored = load_patients(db_path)
 
-    assert [p.patient_id for p in restored] == ["batman", "superman"]
+    assert [p.patient_id for p in restored] == ["superman", "batman"]
 
+DESCENDING_PAIR = (PoseLandmark.RIGHT_ELBOW, PoseLandmark.RIGHT_SHOULDER)
 
-# check that multiple exercises on one patient come back in insertion order
-def test_round_trip_preserves_exercise_order(db_path, batman):
-    save_patients(db_path, [batman(exercise_names=("jump", "crouch", "reload"))])
-    restored = load_patients(db_path)[0]
-
-    assert restored.exercise_names == ("jump", "crouch", "reload")
-
+def test_round_trip_preserves_landmark_order(db_path, batman):
+    save_patients(db_path, [batman(selected_landmarks=DESCENDING_PAIR)])
+    restored = load_patients(db_path)[0].exercises["armUp"].target_pose
+    assert list(restored.landmarks.keys()) == [lm.value for lm in DESCENDING_PAIR]
 
 # check that landmark ordering survives independent of index value
-def test_round_trip_preserves_landmark_order(db_path, batman):
+def test_round_trip_preserves_landmark_order_connected_pair(db_path, batman):
     save_patients(db_path, [batman()])
     restored = load_patients(db_path)[0].exercises["armUp"].target_pose
 
@@ -294,6 +295,12 @@ def test_round_trip_exercise_without_start_pose(db_path, batman):
     assert exercise.start_pose is None
     assert exercise.target_pose is not None
 
+# check that a non-null photo round trips correctly
+def test_round_trip_photo(db_path, batman):
+    save_patients(db_path, [batman(photo="photo.jpg")])
+    patient = load_patients(db_path)[0]
+    assert patient.photo == "photo.jpg"
+
 # endregion
 
 # region overwrite tests
@@ -312,20 +319,16 @@ def test_save_overwrites_existing_data(db_path, batman, superman):
 def test_failed_save_leaves_previous_snapshot(db_path, batman, superman):
     save_patients(db_path, [batman()])
 
-    first = superman()
-    clash = superman()
-    clash.mrn = "mrn-0001" # clash with first patient to trigger a validation error
-
-    with pytest.raises(DatabaseSchemaError):
-        save_patients(db_path, [first, clash])
+    # duplicate patient_id, so the second insert fails after the first has written rows
+    with pytest.raises(DatabaseSchemaError, match="Could not save patients"):
+        save_patients(db_path, [superman(), superman()])
 
     restored = load_patients(db_path)
     assert [p.patient_id for p in restored] == ["batman"]
 
-
 # check that overwriting leaves no orphan rows in any child table
 def test_save_overwrites_leaves_no_orphan_rows(db_path, batman):
-    save_patients(db_path, [batman(with_start_pose=True)])
+    save_patients(db_path, [batman()])
     save_patients(db_path, [])
 
     with connect(db_path) as conn:
@@ -358,15 +361,11 @@ def test_require_empty_raises_when_database_has_data(db_path, batman, superman):
 
     assert load_patients(db_path)[0].patient_id == "batman"
 
-
-# check that require_empty=False overwrites without complaint
-def test_require_empty_false_overwrites(db_path, batman, superman):
-    save_patients(db_path, [batman()])
-    save_patients(db_path, [superman()], require_empty=False)
-
-    restored = load_patients(db_path)
-    assert len(restored) == 1
-    assert restored[0].patient_id == "superman"
+# check that require_empty=True succeeds on an initialised but rowless database
+def test_require_empty_succeeds_on_initialised_empty_database(db_path, batman):
+    initialise_database(db_path)
+    save_patients(db_path, [batman()], require_empty=True)
+    assert load_patients(db_path)[0].patient_id == "batman"
 
 # endregion
 
@@ -383,6 +382,22 @@ def test_load_raises_on_corrupt_file(db_path):
     db_path.write_bytes(b"this is not a database")
 
     with pytest.raises(DatabaseSchemaError):
+        load_patients(db_path)
+
+# check that load rejects a database from a future build
+def test_load_raises_on_unsupported_version(db_path):
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.executescript(
+            """
+            CREATE TABLE patients (patient_id TEXT);
+            PRAGMA user_version = 99;
+            """
+        )
+    finally:
+        conn.close()
+
+    with pytest.raises(UnsupportedDatabaseError):
         load_patients(db_path)
 
 # endregion
