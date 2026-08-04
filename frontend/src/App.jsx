@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Routes, Route, useNavigate } from "react-router";
-import WelcomePage from './components/WelcomePage';
-import AddNewExercisePage from './components/AddNewExercisePage';
-import CalibrationPage from './components/CalibrationPage';
+import WelcomePage from "./components/WelcomePage";
+import AddNewExercisePage from "./components/AddNewExercisePage";
+import CalibrationPage from "./components/CalibrationPage";
 import LaunchSessionPage from "./components/LaunchSessionPage";
 import SettingsPage from "./components/SettingsPage";
 import DashboardPage from "./components/DashboardPage/DashboardPage.jsx";

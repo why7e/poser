@@ -6,7 +6,7 @@ import { guideSection } from "../../data/guideSection.js";
 import styles from "../../styles/UserGuidePage.module.css";
 import leftArrowIcn from "../../assets/left-arrow.png";
 import rightArrowIcn from "../../assets/right-arrow.png";
-import backBtn from '../../assets/back-icon.png';
+import backBtn from "../../assets/back-icon.png";
 
 
 function UserGuidePage() {

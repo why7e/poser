@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useState } from "react";
 
 const REHAB_TYPES = [
-  'Sports',
-  'Cardiac',
-  'Pediatric',
-  'Geriatric',
-  'Orthopedic',
-  'Neurological',
+  "Sports",
+  "Cardiac",
+  "Pediatric",
+  "Geriatric",
+  "Orthopedic",
+  "Neurological",
 ];
 
 const NAME_REGEX = /^[A-Za-z\s'-]+$/;
@@ -29,20 +29,20 @@ const isValidDate = (value) => {
 const todayAsIsoDate = () => {
   const today = new Date();
   const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  const day = String(today.getDate()).padStart(2, '0');
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 };
 
 
 // shared field state, validation and photo handling for Add/Edit patient modals
 function usePatientForm(initialPatient = null) {
-  const [firstName, setFirstName] = useState(initialPatient?.firstName || '');
-  const [lastName, setLastName] = useState(initialPatient?.lastName || '');
-  const [gender, setGender] = useState(initialPatient?.gender || '');
-  const [birthDate, setBirthDate] = useState(initialPatient?.birthDate || '');
-  const [mrn, setMrn] = useState(initialPatient?.mrn || '');
-  const [type, setType] = useState(initialPatient?.type || '');
+  const [firstName, setFirstName] = useState(initialPatient?.firstName || "");
+  const [lastName, setLastName] = useState(initialPatient?.lastName || "");
+  const [gender, setGender] = useState(initialPatient?.gender || "");
+  const [birthDate, setBirthDate] = useState(initialPatient?.birthDate || "");
+  const [mrn, setMrn] = useState(initialPatient?.mrn || "");
+  const [type, setType] = useState(initialPatient?.type || "");
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(initialPatient?.photoUrl || null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -110,8 +110,8 @@ function usePatientForm(initialPatient = null) {
     const file = e.target.files[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      setErrors((prev) => ({ ...prev, photo: 'Please select an image file' }));
+    if (!file.type.startsWith("image/")) {
+      setErrors((prev) => ({ ...prev, photo: "Please select an image file" }));
       return;
     }
 
@@ -124,7 +124,7 @@ function usePatientForm(initialPatient = null) {
       return;
     }
 
-    clearError('photo');
+    clearError("photo");
     setPhotoFile(file);
 
     if (photoPreview) URL.revokeObjectURL(photoPreview);

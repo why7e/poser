@@ -1,27 +1,27 @@
-import { BACKEND_PORT } from '../../constants.jsx';
-import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router';
-import Header from '../Header.jsx';
-import AddPatientModal from './PatientModals/AddPatientModal.jsx';
-import EditPatientModal from './PatientModals/EditPatientModal.jsx';
-import DeletePatientModal from './PatientModals/DeletePatientModal.jsx';
-import MoreActionsMenu from './MoreActionsMenu.jsx';
-import styles from '../../styles/DashboardPage.module.css';
+import { BACKEND_PORT } from "../../constants.jsx";
+import { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router";
+import Header from "../Header.jsx";
+import AddPatientModal from "./PatientModals/AddPatientModal.jsx";
+import EditPatientModal from "./PatientModals/EditPatientModal.jsx";
+import DeletePatientModal from "./PatientModals/DeletePatientModal.jsx";
+import MoreActionsMenu from "./MoreActionsMenu.jsx";
+import styles from "../../styles/DashboardPage.module.css";
 
 // icons
-import listViewIcn from '../../assets/list-view.png';
-import listViewSelectedIcn from '../../assets/list-view-selected.png';
-import gridViewIcn from '../../assets/grid-view.png';
-import gridViewSelectedIcn from '../../assets/grid-view-selected.png';
-import backBtn from '../../assets/back-icon.png';
-import searchIcn from '../../assets/search-icon.png';
-import addPersonIcn from '../../assets/add-person-icon.png';
-import defaultProfileIcn from '../../assets/default-profile-icon.png';
+import listViewIcn from "../../assets/list-view.png";
+import listViewSelectedIcn from "../../assets/list-view-selected.png";
+import gridViewIcn from "../../assets/grid-view.png";
+import gridViewSelectedIcn from "../../assets/grid-view-selected.png";
+import backBtn from "../../assets/back-icon.png";
+import searchIcn from "../../assets/search-icon.png";
+import addPersonIcn from "../../assets/add-person-icon.png";
+import defaultProfileIcn from "../../assets/default-profile-icon.png";
 
 const responseError = async (response, fallbackMessage) => {
   try {
     const body = await response.json();
-    if (typeof body.detail === 'string' && body.detail.trim()) {
+    if (typeof body.detail === "string" && body.detail.trim()) {
       return new Error(body.detail);
     }
   } catch {
@@ -34,14 +34,14 @@ function DashboardPage() {
   const navigate = useNavigate();
   const [patients, setPatients] = useState([]);
   // two views for patient profile "grid" (default) and "list" 
-  const [profileView, setProfileView] = useState('grid');
+  const [profileView, setProfileView] = useState("grid");
   // patient modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   // search bar 
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
 
   // USE EFFECTS
   // Retrieve the previously saved patients from backend on page load
@@ -49,7 +49,7 @@ function DashboardPage() {
     const loadPatients = async () => {
       try {
         const res = await fetch(`http://localhost:${BACKEND_PORT}/patients`);
-        if (!res.ok) throw new Error('Failed to load patients');
+        if (!res.ok) throw new Error("Failed to load patients");
         const data = await res.json();
         setPatients(
           data.patients.map((p) => ({
@@ -70,7 +70,7 @@ function DashboardPage() {
           })),
         );
       } catch (err) {
-        console.error('Failed to load patient list:', err);
+        console.error("Failed to load patient list:", err);
       }
     };
     loadPatients();
@@ -81,13 +81,13 @@ function DashboardPage() {
   const handleAddPatient = async (newPatient) => {
     try {
       const res = await fetch(`http://localhost:${BACKEND_PORT}/patients`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          "Content-Type": 'application/json'
+          "Content-Type": "application/json"
         },
         body: JSON.stringify(newPatient),
       });
-      if (!res.ok) throw await responseError(res, 'Failed to add patient');
+      if (!res.ok) throw await responseError(res, "Failed to add patient");
       const data = await res.json();
 
       // update patient list with new patient 
@@ -106,7 +106,7 @@ function DashboardPage() {
       ]);
       setIsAddModalOpen(false);
     } catch (err) {
-      console.error('Failed to add patient:', err);
+      console.error("Failed to add patient:", err);
       throw err;
     }
   };
@@ -117,14 +117,14 @@ function DashboardPage() {
       const res = await fetch(
         `http://localhost:${BACKEND_PORT}/patients/${encodeURIComponent(patientId)}`,
         {
-          method: 'PATCH',
-          headers: { "Content-Type": 'application/json' },
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(updatedPatient),
         },
       );
 
       if (!res.ok) {
-        throw await responseError(res, 'Failed to update patient details');
+        throw await responseError(res, "Failed to update patient details");
       }
       const data = await res.json();
 
@@ -148,7 +148,7 @@ function DashboardPage() {
       setIsEditModalOpen(false);
       setSelectedPatient(null);
     } catch (err) {
-      console.error('Failed to edit patient details:', err);
+      console.error("Failed to edit patient details:", err);
       throw err;
     }
   };
@@ -157,16 +157,16 @@ function DashboardPage() {
   const handleDeletePatient = async (patientId) => {
     try {
       const res = await fetch(`http://localhost:${BACKEND_PORT}/patients/${encodeURIComponent(patientId)}`, {
-      method: 'DELETE',
+      method: "DELETE",
     });
 
-    if (!res.ok) throw new Error('Failed to delete patient');
+    if (!res.ok) throw new Error("Failed to delete patient");
     
     setPatients((prev) => prev.filter((p) => p.patientId !== patientId));
     setIsDeleteModalOpen(false);
     setSelectedPatient(null);
   } catch (err) {
-    console.error('Failed to delete patient:', err);
+    console.error("Failed to delete patient:", err);
     throw err;
   }
   };

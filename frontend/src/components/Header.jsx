@@ -28,7 +28,7 @@ function Header({ variant = "default", children }) {
       <div className={styles.headerRight}>
         <button
           className={styles.userGuideBtn}
-          onClick={() => navigate('/guide')}
+          onClick={() => navigate("/guide")}
         >
           <img 
             className={styles.userGuideIcn}
