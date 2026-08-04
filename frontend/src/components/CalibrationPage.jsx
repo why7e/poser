@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router";
 import styles from "../styles/CalibrationPage.module.css";
 import Header from "./Header.jsx";
 import VideoStream from "./VideoStream.jsx";

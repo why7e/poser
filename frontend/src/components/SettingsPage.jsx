@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import Header from "./Header.jsx";
 import { toPynputKey, formatKeyDisplay } from "../utils/pynputKey.js";
 import { BACKEND_PORT } from "../constants.jsx";

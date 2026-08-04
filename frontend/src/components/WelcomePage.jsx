@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import Header from "./Header.jsx";
 import styles from "../styles/WelcomePage.module.css";
 import heroImg from "../assets/hero-img.png";
@@ -16,6 +16,10 @@ function WelcomePage() {
           {/* central dashboard to manage all patients */}
           <Link to="/dashboard" className={styles.primaryBtn}>
             Go to Dashboard
+          </Link>
+          {/* walkthrough user guide */}
+          <Link to="/guide" className={styles.secondaryBtn}>
+            User Guide
           </Link>
         </div>
         <img

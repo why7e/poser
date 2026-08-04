@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Routes, Route, useNavigate } from "react-router";
 import WelcomePage from './components/WelcomePage';
 import AddNewExercisePage from './components/AddNewExercisePage';
 import CalibrationPage from './components/CalibrationPage';
@@ -7,6 +7,7 @@ import LaunchSessionPage from "./components/LaunchSessionPage";
 import SettingsPage from "./components/SettingsPage";
 import DashboardPage from "./components/DashboardPage/DashboardPage.jsx";
 import PatientExerciseDetailsPage from "./components/PatientExerciseDetailsPage.jsx";
+import UserGuidePage from "./components/UserGuidePage/UserGuidePage.jsx";
 
 const VIDEO_FULLSCREEN_EVENT =
   "human-controller:video-fullscreen-change";
@@ -130,6 +131,7 @@ function App() {
           path="/patient/:patientId/exercises/new"
           element={<AddNewExercisePage />}
         />
+        <Route path="/guide" element={<UserGuidePage />} />
       </Routes>
       <WindowOnTopButton />
     </>

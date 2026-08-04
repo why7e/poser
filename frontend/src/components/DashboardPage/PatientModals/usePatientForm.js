@@ -116,31 +116,30 @@ function usePatientForm(initialPatient = null) {
     });
 
   // handling profile picture file selection and preview 
-  // handling profile picture file selection and preview 
-const handlePhotoChange = (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
+  const handlePhotoChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
 
-  if (!file.type.startsWith('image/')) {
-    setErrors((prev) => ({ ...prev, photo: 'Please select an image file' }));
-    return;
-  }
+    if (!file.type.startsWith('image/')) {
+      setErrors((prev) => ({ ...prev, photo: 'Please select an image file' }));
+      return;
+    }
 
-  // checks that the photo file is not greater than 5MB
-  if (file.size > MAX_PHOTO_SIZE_BYTES) {
-    setErrors((prev) => ({
-      ...prev,
-      photo: `Image must be smaller than ${MAX_PHOTO_SIZE_BYTES / (1024 * 1024)}MB`,
-    }));
-    return;
-  }
+    // checks that the photo file is not greater than 5MB
+    if (file.size > MAX_PHOTO_SIZE_BYTES) {
+      setErrors((prev) => ({
+        ...prev,
+        photo: `Image must be smaller than ${MAX_PHOTO_SIZE_BYTES / (1024 * 1024)}MB`,
+      }));
+      return;
+    }
 
-  clearError('photo');
-  setPhotoFile(file);
+    clearError('photo');
+    setPhotoFile(file);
 
-  if (photoPreview) URL.revokeObjectURL(photoPreview);
-  setPhotoPreview(URL.createObjectURL(file));
-};
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoPreview(URL.createObjectURL(file));
+  };
 
   const handleRemovePhoto = () => {
     if (photoPreview) URL.revokeObjectURL(photoPreview);
