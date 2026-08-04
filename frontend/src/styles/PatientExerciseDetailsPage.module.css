@@ -370,6 +370,11 @@
     width: min(100%, 387px);
     justify-self: center;
   }
+
+  .backButton {
+    position: static;
+    margin-top: 32px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -386,8 +391,4 @@
     min-height: 220px;
   }
 
-  .backButton {
-    bottom: 14px;
-    left: 14px;
-  }
 }
