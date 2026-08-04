@@ -71,9 +71,10 @@ class MatcherConfig:
 
     # Max angular difference (degrees) between the live and saved bone
     tolerance_deg: float = 25.0
-    # Fraction of comparable bones that must be within tolerance to declare a
-    # match (1.0 = every bone must align)
-    min_match_ratio: float = 0.95
+    # Fraction of the exercise's bones that must be within tolerance to declare
+    # a match (1.0 = every bone must align). Bones that cannot be compared,
+    # because either end is occluded, count against this fraction.
+    min_match_ratio: float = 0.8
     # Ignore a bone if either of its endpoints has visibility below this.
     # (This is a confidence level returned by the model)
     min_visibility: float = 0.5
@@ -83,6 +84,12 @@ class MatcherConfig:
     # Match in metric 3D world space (camera-independent) when available,
     # falling back to normalized image space otherwise.
     use_world_landmarks: bool = True
+    # Once a pose is matched its tolerance widens by this factor until it stops
+    # matching, so a bone sitting on the threshold cannot flicker the match.
+    release_factor: float = 1.3
+    # Remove body yaw before comparing bones, so the patient does not have to
+    # stand on the same heading they calibrated on. World space only.
+    normalise_yaw: bool = True
 
 
 @dataclass(slots=True)
