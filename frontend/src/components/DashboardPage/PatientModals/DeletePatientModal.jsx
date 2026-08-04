@@ -25,7 +25,11 @@ function DeletePatientModal({ patient, onClose, onDelete }) {
 
   return (
     <div className={styles.modalOverlay}>
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+      <div
+        data-testid="deletePatientModal"
+        className={styles.modal}
+        onClick={(e) => e.stopPropagation()}
+      >
         <h2 className={styles.modalTitle}>Delete Patient</h2>
         <p className={styles.modalDescription}>
           Are you sure you want to delete{" "}
@@ -56,6 +60,7 @@ function DeletePatientModal({ patient, onClose, onDelete }) {
             Cancel
           </button>
           <button
+            data-testid="confirmDeletePatientButton"
             className={styles.confirmButton}
             disabled={isDeleting}
             onClick={handleDelete}

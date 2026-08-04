@@ -1,27 +1,27 @@
-import { BACKEND_PORT } from '../../constants.jsx';
-import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import Header from '../Header.jsx';
-import AddPatientModal from './PatientModals/AddPatientModal.jsx';
-import EditPatientModal from './PatientModals/EditPatientModal.jsx';
-import DeletePatientModal from './PatientModals/DeletePatientModal.jsx';
-import MoreActionsMenu from './MoreActionsMenu.jsx';
-import styles from '../../styles/DashboardPage.module.css';
+import { BACKEND_PORT } from "../../constants.jsx";
+import { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import Header from "../Header.jsx";
+import AddPatientModal from "./PatientModals/AddPatientModal.jsx";
+import EditPatientModal from "./PatientModals/EditPatientModal.jsx";
+import DeletePatientModal from "./PatientModals/DeletePatientModal.jsx";
+import MoreActionsMenu from "./MoreActionsMenu.jsx";
+import styles from "../../styles/DashboardPage.module.css";
 
 // icons
-import listViewIcn from '../../assets/list-view.png';
-import listViewSelectedIcn from '../../assets/list-view-selected.png';
-import gridViewIcn from '../../assets/grid-view.png';
-import gridViewSelectedIcn from '../../assets/grid-view-selected.png';
-import backBtn from '../../assets/back-icon.png';
-import searchIcn from '../../assets/search-icon.png';
-import addPersonIcn from '../../assets/add-person-icon.png';
-import defaultProfileIcn from '../../assets/default-profile-icon.png';
+import listViewIcn from "../../assets/list-view.png";
+import listViewSelectedIcn from "../../assets/list-view-selected.png";
+import gridViewIcn from "../../assets/grid-view.png";
+import gridViewSelectedIcn from "../../assets/grid-view-selected.png";
+import backBtn from "../../assets/back-icon.png";
+import searchIcn from "../../assets/search-icon.png";
+import addPersonIcn from "../../assets/add-person-icon.png";
+import defaultProfileIcn from "../../assets/default-profile-icon.png";
 
 const responseError = async (response, fallbackMessage) => {
   try {
     const body = await response.json();
-    if (typeof body.detail === 'string' && body.detail.trim()) {
+    if (typeof body.detail === "string" && body.detail.trim()) {
       return new Error(body.detail);
     }
   } catch {
@@ -33,15 +33,15 @@ const responseError = async (response, fallbackMessage) => {
 function DashboardPage() {
   const navigate = useNavigate();
   const [patients, setPatients] = useState([]);
-  // two views for patient profile "grid" (default) and "list" 
-  const [profileView, setProfileView] = useState('grid');
+  // two views for patient profile "grid" (default) and "list"
+  const [profileView, setProfileView] = useState("grid");
   // patient modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  // search bar 
-  const [searchQuery, setSearchQuery] = useState('');
+  // search bar
+  const [searchQuery, setSearchQuery] = useState("");
 
   // USE EFFECTS
   // Retrieve the previously saved patients from backend on page load
@@ -49,17 +49,17 @@ function DashboardPage() {
     const loadPatients = async () => {
       try {
         const res = await fetch(`http://localhost:${BACKEND_PORT}/patients`);
-        if (!res.ok) throw new Error('Failed to load patients');
+        if (!res.ok) throw new Error("Failed to load patients");
         const data = await res.json();
         setPatients(
           data.patients.map((p) => ({
             firstName: p.first_name,
             lastName: p.last_name,
-            // date of birth 
+            // date of birth
             birthDate: p.date_of_birth,
-            // type of rehabilitation 
+            // type of rehabilitation
             type: p.rehabilitation_type,
-            // medical record number 
+            // medical record number
             mrn: p.mrn,
             // gender
             gender: p.gender,
@@ -70,27 +70,27 @@ function DashboardPage() {
           })),
         );
       } catch (err) {
-        console.error('Failed to load patient list:', err);
+        console.error("Failed to load patient list:", err);
       }
     };
     loadPatients();
   }, []);
 
-  // Handling Patients in Patient List 
-  // Add Patient 
+  // Handling Patients in Patient List
+  // Add Patient
   const handleAddPatient = async (newPatient) => {
     try {
       const res = await fetch(`http://localhost:${BACKEND_PORT}/patients`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          "Content-Type": 'application/json'
+          "Content-Type": "application/json",
         },
         body: JSON.stringify(newPatient),
       });
-      if (!res.ok) throw await responseError(res, 'Failed to add patient');
+      if (!res.ok) throw await responseError(res, "Failed to add patient");
       const data = await res.json();
 
-      // update patient list with new patient 
+      // update patient list with new patient
       setPatients((prev) => [
         ...prev,
         {
@@ -106,7 +106,7 @@ function DashboardPage() {
       ]);
       setIsAddModalOpen(false);
     } catch (err) {
-      console.error('Failed to add patient:', err);
+      console.error("Failed to add patient:", err);
       throw err;
     }
   };
@@ -117,14 +117,14 @@ function DashboardPage() {
       const res = await fetch(
         `http://localhost:${BACKEND_PORT}/patients/${encodeURIComponent(patientId)}`,
         {
-          method: 'PATCH',
-          headers: { "Content-Type": 'application/json' },
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(updatedPatient),
         },
       );
 
       if (!res.ok) {
-        throw await responseError(res, 'Failed to update patient details');
+        throw await responseError(res, "Failed to update patient details");
       }
       const data = await res.json();
 
@@ -148,7 +148,7 @@ function DashboardPage() {
       setIsEditModalOpen(false);
       setSelectedPatient(null);
     } catch (err) {
-      console.error('Failed to edit patient details:', err);
+      console.error("Failed to edit patient details:", err);
       throw err;
     }
   };
@@ -156,22 +156,25 @@ function DashboardPage() {
   // Delete Patient
   const handleDeletePatient = async (patientId) => {
     try {
-      const res = await fetch(`http://localhost:${BACKEND_PORT}/patients/${encodeURIComponent(patientId)}`, {
-      method: 'DELETE',
-    });
+      const res = await fetch(
+        `http://localhost:${BACKEND_PORT}/patients/${encodeURIComponent(patientId)}`,
+        {
+          method: "DELETE",
+        },
+      );
 
-    if (!res.ok) throw new Error('Failed to delete patient');
-    
-    setPatients((prev) => prev.filter((p) => p.patientId !== patientId));
-    setIsDeleteModalOpen(false);
-    setSelectedPatient(null);
-  } catch (err) {
-    console.error('Failed to delete patient:', err);
-    throw err;
-  }
+      if (!res.ok) throw new Error("Failed to delete patient");
+
+      setPatients((prev) => prev.filter((p) => p.patientId !== patientId));
+      setIsDeleteModalOpen(false);
+      setSelectedPatient(null);
+    } catch (err) {
+      console.error("Failed to delete patient:", err);
+      throw err;
+    }
   };
 
-  // Search functionality 
+  // Search functionality
   const filteredPatients = patients.filter((patient) => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return true;
@@ -183,10 +186,12 @@ function DashboardPage() {
     );
   });
 
-  // Helper functions 
+  // Helper functions
   const getDisplayName = (firstName, lastName) => {
     const fullName = `${firstName} ${lastName}`;
-    return fullName.length > 14 ? `${firstName.charAt(0)}. ${lastName}` : fullName;
+    return fullName.length > 14
+      ? `${firstName.charAt(0)}. ${lastName}`
+      : fullName;
   };
 
   return (
@@ -208,10 +213,9 @@ function DashboardPage() {
         <h1>Patient List</h1>
         <div className={styles.dashboardViews}>
           <button
-            className={
-              `${styles.viewIconBtn} ${profileView === "grid" 
-                ? styles.active : ""}`
-            }
+            className={`${styles.viewIconBtn} ${
+              profileView === "grid" ? styles.active : ""
+            }`}
             onClick={() => setProfileView("grid")}
           >
             <img
@@ -221,10 +225,10 @@ function DashboardPage() {
             />
           </button>
           <button
-            className={
-              `${styles.viewIconBtn} ${profileView === "list" 
-                ? styles.active : ""}`
-            }
+            data-testid="patientViewSwitchToListButton"
+            className={`${styles.viewIconBtn} ${
+              profileView === "list" ? styles.active : ""
+            }`}
             onClick={() => setProfileView("list")}
           >
             <img
@@ -241,10 +245,13 @@ function DashboardPage() {
           <div className={styles.gridView}>
             {filteredPatients.map((patient) => (
               <div
+                data-testid={`patientCard-${patient.mrn}`}
                 key={patient.patientId}
                 className={styles.card}
                 // navigate to patient details page using patient id as it is unique
-                onClick={() => navigate(`/patient/${encodeURIComponent(patient.patientId)}`)}
+                onClick={() =>
+                  navigate(`/patient/${encodeURIComponent(patient.patientId)}`)
+                }
               >
                 {/* display patient's profile photo */}
                 {patient.photoUrl ? (
@@ -263,11 +270,18 @@ function DashboardPage() {
 
                 {/* show patient's full name */}
                 <div className={styles.cardNameRow}>
-                  <p className={styles.cardName}>
+                  <p
+                    data-testid={`patientNameGrid-${patient.mrn}`}
+                    className={styles.cardName}
+                  >
                     {getDisplayName(patient.firstName, patient.lastName)}
                   </p>
                   <MoreActionsMenu
-                    onLaunchSession={() => navigate(`/session?patient=${encodeURIComponent(patient.patientId)}`)}
+                    onLaunchSession={() =>
+                      navigate(
+                        `/session?patient=${encodeURIComponent(patient.patientId)}`,
+                      )
+                    }
                     onEdit={() => {
                       setSelectedPatient(patient);
                       setIsEditModalOpen(true);
@@ -280,7 +294,12 @@ function DashboardPage() {
                 </div>
 
                 {/* show patient's rehabilitation type */}
-                <p className={styles.patientType}>{patient.type}</p>
+                <p
+                  data-testid={`patientTypeGrid-${patient.mrn}`}
+                  className={styles.patientType}
+                >
+                  {patient.type}
+                </p>
               </div>
             ))}
 
@@ -294,7 +313,10 @@ function DashboardPage() {
                 src={addPersonIcn}
                 alt="add a new patient"
               />
-              <span className={styles.addCardText}>
+              <span
+                data-testid="onboardNewPatientButton"
+                className={styles.addCardText}
+              >
                 Onboard New Patient
               </span>
             </div>
@@ -316,22 +338,31 @@ function DashboardPage() {
             <tbody>
               {filteredPatients.map((patient) => (
                 <tr
+                  data-testid={`patientList-${patient.mrn}`}
                   className={styles.listRow}
                   key={patient.patientId}
-                  onClick={() => navigate(`/patient/${encodeURIComponent(patient.patientId)}`)}
+                  onClick={() =>
+                    navigate(
+                      `/patient/${encodeURIComponent(patient.patientId)}`,
+                    )
+                  }
                 >
-                  <td className={styles.listCell}>{patient.firstName}</td>
-                  <td className={styles.listCell}>{patient.lastName}</td>
-                  <td className={styles.listCell}>{patient.birthDate}</td>
-                  <td className={styles.listCell}>{patient.mrn}</td>
-                  <td className={styles.listCell}>{patient.type}</td>
-                  <td className={styles.listCell}>{patient.gender}</td>
+                  <td data-testid={`patientFirstNameList-${patient.mrn}`} className={styles.listCell}>{patient.firstName}</td>
+                  <td data-testid={`patientLastNameList-${patient.mrn}`} className={styles.listCell}>{patient.lastName}</td>
+                  <td data-testid={`patientBirthdateList-${patient.mrn}`} className={styles.listCell}>{patient.birthDate}</td>
+                  <td data-testid={`patientMRNList-${patient.mrn}`} className={styles.listCell}>{patient.mrn}</td>
+                  <td data-testid={`patientTypeList-${patient.mrn}`} className={styles.listCell}>{patient.type}</td>
+                  <td data-testid={`patientGenderList-${patient.mrn}`} className={styles.listCell}>{patient.gender}</td>
                   <td
                     className={styles.listCellActions}
                     onClick={(e) => e.stopPropagation()}
                   >
                     <MoreActionsMenu
-                      onLaunchSession={() => navigate(`/session?patient=${encodeURIComponent(patient.patientId)}`)}
+                      onLaunchSession={() =>
+                        navigate(
+                          `/session?patient=${encodeURIComponent(patient.patientId)}`,
+                        )
+                      }
                       onEdit={() => {
                         setSelectedPatient(patient);
                         setIsEditModalOpen(true);
@@ -350,10 +381,7 @@ function DashboardPage() {
                 className={styles.addRow}
                 onClick={() => setIsAddModalOpen(true)}
               >
-                <td 
-                  className={styles.listCell}
-                  colSpan={7}
-                >
+                <td className={styles.listCell} colSpan={7}>
                   + Onboard New Patient
                 </td>
               </tr>
@@ -363,7 +391,7 @@ function DashboardPage() {
       </div>
 
       <div className={styles.dashboardFooter}>
-        <img 
+        <img
           className={styles.backBtn}
           src={backBtn}
           alt="back to welcome page"
@@ -371,7 +399,7 @@ function DashboardPage() {
         />
         {/* add info icon */}
       </div>
-      
+
       {/* Add Patient Modal */}
       {isAddModalOpen && (
         <AddPatientModal
@@ -391,7 +419,7 @@ function DashboardPage() {
           onEdit={handleEditPatient}
         />
       )}
-      
+
       {/* Delete Patient Modal */}
       {isDeleteModalOpen && selectedPatient && (
         <DeletePatientModal
@@ -404,7 +432,7 @@ function DashboardPage() {
         />
       )}
     </div>
-  )
+  );
 }
 
-export default DashboardPage
+export default DashboardPage;

@@ -1,9 +1,9 @@
-import { useState, useRef, useEffect } from 'react';
-import styles from '../../styles/MoreActionsMenu.module.css';
-import moreActionsIcn from '../../assets/more-actions-icon.png';
-import launchIcn from '../../assets/launch-icon.png';
-import deleteIcn from '../../assets/delete-icon.png';
-import editDetailsIcn from '../../assets/edit-details-icon.png';
+import { useState, useRef, useEffect } from "react";
+import styles from "../../styles/MoreActionsMenu.module.css";
+import moreActionsIcn from "../../assets/more-actions-icon.png";
+import launchIcn from "../../assets/launch-icon.png";
+import deleteIcn from "../../assets/delete-icon.png";
+import editDetailsIcn from "../../assets/edit-details-icon.png";
 
 const MENU_WIDTH_ESTIMATE = 210;
 
@@ -19,8 +19,8 @@ function MoreActionsMenu({ onLaunchSession, onEdit, onDelete }) {
         setIsOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isOpen]);
 
   const handleToggle = (e) => {
@@ -42,6 +42,7 @@ function MoreActionsMenu({ onLaunchSession, onEdit, onDelete }) {
   return (
     <div className={styles.moreActionsWrapper} ref={wrapperRef}>
       <button
+        data-testid="patientMoreActionsButton"
         type="button"
         className={styles.moreActionsBtn}
         data-tooltip="More actions"
@@ -72,6 +73,7 @@ function MoreActionsMenu({ onLaunchSession, onEdit, onDelete }) {
             Edit Patient Details
           </button>
           <button
+            data-testid="deletePatientMenuButton"
             type="button"
             className={`${styles.actionsMenuItem} ${styles.actionsMenuItemDelete}`}
             onClick={() => handleAction(onDelete)}
