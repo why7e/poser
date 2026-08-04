@@ -3,8 +3,14 @@
 Model/Display-agnostic wrapper, performing all pipeline actions that do not
 relate to models, windows, or GUIs, returning (frame, PoseResult) pairs.
 
-The frame yielded is the *same* (already-mirrored) frame the landmarks were
-computed from, so any consumer can overlay without coordinate mismatch.
+The frame yielded is the *same* frame the landmarks were computed from, so any
+consumer can overlay without coordinate mismatch.
+
+Frames are handed to the model unmirrored. MediaPipe reads anatomical left and
+right from appearance, so flipping the frame first swaps every LEFT_/RIGHT_
+label and silently invalidates poses calibrated the other way round. Consumers
+that want a mirrored preview flip the finished frame at display time, which
+takes the drawn overlay with it.
 """
 
 from __future__ import annotations
@@ -12,7 +18,6 @@ from __future__ import annotations
 import time
 from typing import Iterator
 
-import cv2
 import numpy as np
 
 from .camera import CameraStream
@@ -51,9 +56,6 @@ class PosePipeline:
                 if frame is None:
                     time.sleep(0.005)  # slow loop down
                     continue
-
-                if self._config.mirror:
-                    frame = cv2.flip(frame, 1)
 
                 result = self._estimator.process(frame, self._now_ms())
                 yield frame, result

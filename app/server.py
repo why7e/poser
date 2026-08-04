@@ -826,12 +826,14 @@ def _capture_loop() -> None:
                     latest_valid_exercise = None
             # Store the current held pose so the next transition from unmatched to match can be detected
             renderer.show_pose_name(frame, decision.best)
-        elif matcher is not None:
-            # Show matching feedback in the preview without arming sequences
-            # or sending keyboard input before the session starts.
-            matcher.match(result)
+        else:
             previous_held_name = None
             latest_valid_exercise = None
+
+        # Mirrored only for the viewer; the model already saw the true frame.
+        if config.mirror:
+            frame = cv2.flip(frame, 1)
+
         success, buffer = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
         if success:
             with frame_lock:
@@ -1126,6 +1128,8 @@ async def start_session(data: SessionStart | None = None) -> dict[str, Any]:
     # Clear any arming state left over from a previous session so the first rep
     # of this session always starts from the start pose.
     sequencer.reset()
+    if matcher is not None:
+        matcher.reset()
     controller.release_all()
 
     previous_held_name = None
@@ -1152,6 +1156,8 @@ async def end_session() -> dict[str, Any]:
     session_active = False
     controller.release_all()
     sequencer.reset()
+    if matcher is not None:
+        matcher.reset()
     with session_stats_lock:
         session_stats.end()
         stats = session_stats.to_dict()

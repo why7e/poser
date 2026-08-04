@@ -8,8 +8,8 @@ watches the ranked matches each frame and:
   * **fires** the target's keystroke as a single tap once the target is then
     matched, consuming the arm. The next rep requires the start pose again.
 
-Poses with no ``start_pose`` are left untouched: the sequencer reports which one
-to *hold*, exactly reproducing the old ``PoseMatcher.match`` behavior.
+Poses with no ``start_pose`` are left untouched: the sequencer reports the
+best-scoring one to *hold*.
 """
 
 from __future__ import annotations
@@ -111,10 +111,10 @@ class PoseSequencer:
             if r.start_pose in matched_names and r.name not in matched_names:
                 self._armed[r.name] = now
 
-        # 6. Hold: the single best matched pose drives the held key, but only if
-        #    it is standalone. A matched-but-unarmed sequence target suppresses
-        #    all output this frame.
+        # 6. Hold: the best matched *standalone* pose drives the held key.
+        #    Sequence targets are skipped rather than suppressing the frame, so
+        #    a higher-scoring sequence cannot starve a standalone exercise.
         best = matched[0] if matched else None
-        hold = best if best is not None and best.start_pose is None else None
+        hold = next((r for r in matched if r.start_pose is None), None)
 
         return SequencerDecision(best=best, hold=hold, tap=tap)

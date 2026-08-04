@@ -82,6 +82,9 @@ def run(config: AppConfig | None = None) -> None:
             renderer.draw_fps(frame, fps)
             renderer.show_pose_name(frame, decision.best)
 
+            # Mirrored only for the viewer; the model already saw the true frame.
+            if config.mirror:
+                frame = cv2.flip(frame, 1)
             cv2.imshow(config.window_name, frame)
 
             key = cv2.waitKey(1) & 0xFF
