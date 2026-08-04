@@ -21,6 +21,8 @@ import {
 //     cy.location("pathname").should("eq", "/dashboard");
 
 //     createPatient();
+        // Add patient modal should not be opened at this stage
+        // cy.get('[data-testid="onboardNewPatientModal"]').should("not.exist");
 //   })
 //   it("deletes a patient from grid view", () => {
 //     // 3. Check if the newly created patient exists on the dashboard in grid view

@@ -106,7 +106,12 @@ function AddPatientModal({ onClose, onAdd }) {
                   </button>
                 )}
                 {errors.photo && (
-                  <span className={styles.errorText}>{errors.photo}</span>
+                  <span
+                    data-testid="onboardNewPatientPhotoError"
+                    className={styles.errorText}
+                  >
+                    {errors.photo}
+                  </span>
                 )}
               </div>
             </div>
@@ -130,7 +135,12 @@ function AddPatientModal({ onClose, onAdd }) {
                 }}
               />
               {errors.firstName && (
-                <span className={styles.errorText}>{errors.firstName}</span>
+                <span
+                  data-testid="onboardNewPatientFirstNameError"
+                  className={styles.errorText}
+                >
+                  {errors.firstName}
+                </span>
               )}
             </div>
             <div className={styles.field}>
@@ -149,7 +159,12 @@ function AddPatientModal({ onClose, onAdd }) {
                 }}
               />
               {errors.lastName && (
-                <span className={styles.errorText}>{errors.lastName}</span>
+                <span
+                  data-testid="onboardNewPatientLastNameError"
+                  className={styles.errorText}
+                >
+                  {errors.lastName}
+                </span>
               )}
             </div>
           </div>
@@ -172,7 +187,12 @@ function AddPatientModal({ onClose, onAdd }) {
                 }}
               />
               {errors.mrn && (
-                <span className={styles.errorText}>{errors.mrn}</span>
+                <span
+                  data-testid="onboardNewPatientMRNError"
+                  className={styles.errorText}
+                >
+                  {errors.mrn}
+                </span>
               )}
             </div>
             <div className={styles.field}>
@@ -191,7 +211,12 @@ function AddPatientModal({ onClose, onAdd }) {
                 }}
               />
               {errors.birthDate && (
-                <span className={styles.errorText}>{errors.birthDate}</span>
+                <span
+                  data-testid="onboardNewPatientBirthdayError"
+                  className={styles.errorText}
+                >
+                  {errors.birthDate}
+                </span>
               )}
             </div>
           </div>
@@ -218,7 +243,12 @@ function AddPatientModal({ onClose, onAdd }) {
                 <option value="Other">Other</option>
               </select>
               {errors.gender && (
-                <span className={styles.errorText}>{errors.gender}</span>
+                <span
+                  data-testid="onboardNewPatientGenderError"
+                  className={styles.errorText}
+                >
+                  {errors.gender}
+                </span>
               )}
             </div>
             <div className={styles.field}>
@@ -243,15 +273,26 @@ function AddPatientModal({ onClose, onAdd }) {
                 ))}
               </select>
               {errors.type && (
-                <span className={styles.errorText}>{errors.type}</span>
+                <span
+                  data-testid="onboardNewPatientRehabTypeError"
+                  className={styles.errorText}
+                >
+                  {errors.type}
+                </span>
               )}
             </div>
           </div>
           {submitError && (
-            <div className={styles.submitError}>{submitError}</div>
+            <div
+              data-testid="onboardNewPatientSubmitError"
+              className={styles.submitError}
+            >
+              {submitError}
+            </div>
           )}
           <div className={styles.modalFooter}>
             <button
+              data-testid="onboardNewPatientModalCancel"
               type="button"
               className={styles.cancelBtn}
               onClick={onClose}
