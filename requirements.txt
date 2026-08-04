@@ -23,6 +23,7 @@ pyinstaller
 pytest
 pytest-cov
 httpx2
+platformdirs
 
 # Used to create session excel report
 openpyxl

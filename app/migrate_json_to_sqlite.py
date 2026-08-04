@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
-from .config import PATIENT_LIBRARY_PATH, ROOT_DIR
+from .config import PATIENT_LIBRARY_PATH
 from .database import save_patients
 from .patients import (
     PATIENT_LIBRARY_VERSION,
@@ -18,6 +18,8 @@ from .patients import (
     Patient,
     PatientLibrary,
 )
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
 
 LEGACY_PATIENT_LIBRARY_PATH = ROOT_DIR / "data" / "patients.json"
 
