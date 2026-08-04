@@ -1,6 +1,6 @@
 import { BACKEND_PORT } from '../../constants.jsx';
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import Header from '../Header.jsx';
 import AddPatientModal from './PatientModals/AddPatientModal.jsx';
 import EditPatientModal from './PatientModals/EditPatientModal.jsx';
@@ -178,8 +178,7 @@ function DashboardPage() {
     const fullName = `${patient.firstName} ${patient.lastName}`.toLowerCase();
     return (
       fullName.includes(query) ||
-      patient.mrn?.toLowerCase().includes(query) ||
-      patient.type?.toLowerCase().includes(query)
+      patient.mrn?.toLowerCase().includes(query)
     );
   });
 
@@ -369,7 +368,6 @@ function DashboardPage() {
           alt="back to welcome page"
           onClick={() => navigate("/")}
         />
-        {/* add info icon */}
       </div>
       
       {/* Add Patient Modal */}

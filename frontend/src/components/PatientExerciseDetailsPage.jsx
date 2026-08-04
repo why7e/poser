@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 import Header from "./Header.jsx";
 import { BACKEND_PORT } from "../constants.jsx";
 import defaultProfileIcon from "../assets/default-profile-icon.png";
