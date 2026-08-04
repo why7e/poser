@@ -182,6 +182,7 @@ function PatientExerciseDetailsPage() {
             <section className={styles.patientSection}>
               <div className={styles.photoContainer}>
                 <img
+                  data-testid="patientProfilePhoto"
                   className={
                     patient.photo ? styles.patientPhoto : styles.placeholderIcon
                   }
@@ -226,7 +227,7 @@ function PatientExerciseDetailsPage() {
                   </div>
                   <div className={styles.detailField}>
                     <dt>Rehabilitation type</dt>
-                    <dd data-testid="patientDetailsType">
+                    <dd data-testid="patientDetailsRehabType">
                       {patient.rehabilitation_type || "Not provided"}
                     </dd>
                   </div>

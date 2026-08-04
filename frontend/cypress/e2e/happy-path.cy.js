@@ -184,107 +184,149 @@ describe("Patient Details Page -> Add new exercise", () => {
     cy.location("pathname").should("include", "/patient/");
   })
 
-  it("add new exercise", () => {
-    cy.get('[data-testid="addNewExerciseButton"]').click();
-    cy.location("pathname")
-      .should("match", /^\/patient\/[^/]+\/exercises\/new$/);
+  describe("Patient details page", () => {
+    it("Check all patient details are displayed correctly", () => {
+      cy.get('[data-testid="patientProfilePhoto"]')
+        .should("be.visible")
+        .and("have.attr", "alt", "Vanessa Huang's profile")
+        .and("have.attr", "src")
+        .and("not.be.empty");
+        
+      cy.get('[data-testid="patientDetailsFirstName"]')
+        .should("have.text", "Vanessa");
 
-    cy.get('[data-testid="addNewExerciseNameInput"]').type('defaultPose');
+      cy.get('[data-testid="patientDetailsLastName"]')
+        .should("have.text", "Huang");
 
-    // Successful key binding
-    cy.get('[data-testid="keyBindingButton"]')
-      .should("be.visible")
-      .and("contain.text", "Click to set key")
-      .click();
+      cy.get('[data-testid="patientDetailsGender"]')
+        .should("have.text", "Female");
 
-    cy.get('[data-testid="keyBindingButton"]')
-      .should("contain.text", "Press a key...");
+      cy.get('[data-testid="patientDetailsBirthdate"]')
+        .should("contain.text", "20/10/2004");
 
-    cy.get("body").type("k");
-    cy.get('[data-testid="keyBindingButton"]').should("contain.text", "k");
+      cy.get('[data-testid="patientDetailsRehabType"]')
+        .should("have.text", "Sports");
 
-    // Allow selecting individual joints
-    cy.get('[data-testid="fullBodyCheckbox"]')
-      .should("be.checked")
-      .uncheck();
+      cy.get('[data-testid="patientDetailsMRN"]')
+        .should("have.text", "12345");
+    })
+  })
 
-    cy.get('[data-testid="jointCheckbox-11"]')
-      .check()
-      .should("be.checked");
+  describe("Add new exercise", () => {
+    beforeEach(() => {
+      cy.get('[data-testid="addNewExerciseButton"]').click();
 
-    cy.get('[data-testid="jointCheckbox-13"]')
-      .check()
-      .should("be.checked");
+      cy.location("pathname")
+        .should("match", /^\/patient\/[^/]+\/exercises\/new$/);
+    });
 
-    cy.get('[data-testid="detectionGroupCount-left_upper"]')
-      .should("contain.text", "2/");
+    it("binds a keyboard key", () => {
+      // Successful key binding
+      cy.get('[data-testid="keyBindingButton"]')
+        .should("contain.text", "Click to set key")
+        .click();
 
-    // Allows switching back to full body
-    cy.get('[data-testid="fullBodyCheckbox"]').check().should("be.checked");
-    cy.get('[data-testid="fullBodyCheckbox"]').uncheck();
+      cy.get('[data-testid="keyBindingButton"]')
+        .should("contain.text", "Press a key...");
 
-    // allows selecting an entire limb group
-    cy.get('[data-testid="selectAllGroup-left_upper"]').check();
+      cy.get("body").type("k");
 
-    cy.get('[data-testid="detectionGroup-left_upper"]')
-      .find('input[type="checkbox"]')
-      .should("be.checked");
+      cy.get('[data-testid="keyBindingButton"]')
+        .should("contain.text", "k");
+    });
 
-    cy.get('[data-testid="detectionGroupCount-left_upper"]')
-      .invoke("text")
-      .should("match", /^(\d+)\/\1/);
+    it("allows selecting individual joints", () => {
+      cy.get('[data-testid="fullBodyCheckbox"]')
+        .should("be.checked")
+        .uncheck();
 
-    cy.get('[data-testid="fullBodyCheckbox"]').check().should("be.checked");
+      cy.get('[data-testid="jointCheckbox-11"]')
+        .check()
+        .should("be.checked");
 
-    // Verify the slider defaults
-    cy.get('[data-testid="jointAngleToleranceSlider"]').should("have.value", "20");
-    cy.get('[data-testid="minMatchRatioSlider"]').should("have.value", "0.85");
+      cy.get('[data-testid="jointCheckbox-13"]')
+        .check()
+        .should("be.checked");
 
-    // Update slider value
-    cy.get('[data-testid="jointAngleToleranceSlider"]')
-      .invoke("val", 25)
-      .trigger("input")
-      .trigger("change")
-      .should("have.value", "25");
+      cy.get('[data-testid="detectionGroupCount-left_upper"]')
+        .should("contain.text", "2/");
+    });
 
-    // Start calibration
-    cy.get('[data-testid="startCalibrationButton"]').click();
-    cy.location("pathname").should("include", "/calibration");
+    it("allows selecting an entire limb group", () => {
+      cy.get('[data-testid="fullBodyCheckbox"]').uncheck();
 
-    cy.get('[data-testid="captureNowButton"]').click();
-    cy.get('[data-testid="captureCompletedText"]').should("contain.text", "Start Pose Recording Completed!");
-    cy.get('[data-testid="redoStartPoseButton"]').click();
+      cy.get('[data-testid="selectAllGroup-left_upper"]')
+        .check()
+        .should("be.checked");
 
-    cy.get('[data-testid="threeSecsTimerButton"]').click();
-    cy.get('[data-testid="captureCompletedText"]', { timeout: 3000 }).should("contain.text", "Start Pose Recording Completed!");
-    cy.get('[data-testid="continueToTargetPoseButton"]').click();
+      cy.get('[data-testid="detectionGroup-left_upper"]')
+        .find('input[type="checkbox"]')
+        .should("be.checked");
 
-    cy.get('[data-testid="fiveSecsTimerButton"]').click();
-    cy.get('[data-testid="captureCompletedText"]', { timeout: 5000 }).should("contain.text", "Target Pose Recording Completed!");
-    cy.get('[data-testid="redoTargetPoseButton"]').click();
+      cy.get('[data-testid="detectionGroupCount-left_upper"]')
+        .invoke("text")
+        .should("match", /^(\d+)\/\1/);
+    });
 
-    cy.get('[data-testid="tenSecsTimerButton"]').click();
-    cy.get('[data-testid="captureCompletedText"]', { timeout: 10000 }).should("contain.text", "Target Pose Recording Completed!");
-    cy.get('[data-testid="saveExerciseButton"]').click();
+    it("shows and updates sensitivity sliders", () => {
+      // Verify the slider default values
+      cy.get('[data-testid="jointAngleToleranceSlider"]')
+        .should("have.value", "20");
 
-    // Back to patient details page after saving exercise
-    cy.location("pathname").should("match", /^\/patient\/[^/]+$/);
-    // An exercise named 'defaultPose' should be visible in the patient exercise list
-    cy.get('[data-testid="exerciseCard-defaultPose"]')
-      .should("exist")
-      .and("be.visible")
-      .within(() => {
-        cy.get('[data-testid="exerciseName-defaultPose"]')
-          .should("be.visible")
-          .and("contain.text", "defaultPose");
+      cy.get('[data-testid="minMatchRatioSlider"]')
+        .should("have.value", "0.85");
 
-        cy.get('[data-testid="exerciseKey-defaultPose"]')
-          .should("be.visible")
-          .and("contain.text", "Key:")
-          .and("contain.text", "K");
-      });
+      // Update slider value
+      cy.get('[data-testid="jointAngleToleranceSlider"]')
+        .invoke("val", 25)
+        .trigger("input")
+        .trigger("change")
+        .should("have.value", "25");
+    });
+    it("creates and saves a new exercise", () => {
+      cy.get('[data-testid="addNewExerciseNameInput"]')
+        .type("defaultPose");
 
+      cy.get('[data-testid="keyBindingButton"]').click();
+      cy.get("body").type("k");
+
+      // Start calibration
+      cy.get('[data-testid="startCalibrationButton"]').click();
+      cy.location("pathname").should("include", "/calibration");
+
+      cy.get('[data-testid="captureNowButton"]').click();
+      cy.get('[data-testid="captureCompletedText"]').should("contain.text", "Start Pose Recording Completed!");
+      cy.get('[data-testid="redoStartPoseButton"]').click();
+
+      cy.get('[data-testid="threeSecsTimerButton"]').click();
+      cy.get('[data-testid="captureCompletedText"]', { timeout: 3000 }).should("contain.text", "Start Pose Recording Completed!");
+      cy.get('[data-testid="continueToTargetPoseButton"]').click();
+
+      cy.get('[data-testid="fiveSecsTimerButton"]').click();
+      cy.get('[data-testid="captureCompletedText"]', { timeout: 5000 }).should("contain.text", "Target Pose Recording Completed!");
+      cy.get('[data-testid="redoTargetPoseButton"]').click();
+
+      cy.get('[data-testid="tenSecsTimerButton"]').click();
+      cy.get('[data-testid="captureCompletedText"]', { timeout: 10000 }).should("contain.text", "Target Pose Recording Completed!");
+      cy.get('[data-testid="saveExerciseButton"]').click();
+
+      // Back to patient details page after saving exercise
+      cy.location("pathname").should("match", /^\/patient\/[^/]+$/);
+      // An exercise named 'defaultPose' should be visible in the patient exercise list
+      cy.get('[data-testid="exerciseCard-defaultPose"]')
+        .should("exist")
+        .and("be.visible")
+        .within(() => {
+          cy.get('[data-testid="exerciseName-defaultPose"]')
+            .should("be.visible")
+            .and("contain.text", "defaultPose");
+
+          cy.get('[data-testid="exerciseKey-defaultPose"]')
+            .should("be.visible")
+            .and("contain.text", "Key:")
+            .and("contain.text", "K");
+        });
+
+    });
   });
-
-
 });
