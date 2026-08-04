@@ -129,7 +129,12 @@ function EditPatientModal({ patient, onClose, onEdit }) {
                 }}
               />
               {errors.firstName && (
-                <span className={styles.errorText}>{errors.firstName}</span>
+                <span
+                  data-testid="editPatientFirstNameError"
+                  className={styles.errorText}
+                >
+                  {errors.firstName}
+                </span>
               )}
             </div>
             <div className={styles.field}>
@@ -148,7 +153,12 @@ function EditPatientModal({ patient, onClose, onEdit }) {
                 }}
               />
               {errors.lastName && (
-                <span className={styles.errorText}>{errors.lastName}</span>
+                <span
+                  data-testid="editPatientLastNameError"
+                  className={styles.errorText}
+                >
+                  {errors.lastName}
+                </span>
               )}
             </div>
           </div>
@@ -190,7 +200,12 @@ function EditPatientModal({ patient, onClose, onEdit }) {
                 }}
               />
               {errors.birthDate && (
-                <span className={styles.errorText}>{errors.birthDate}</span>
+                <span
+                  data-testid="editPatientBirthdayError"
+                  className={styles.errorText}
+                >
+                  {errors.birthDate}
+                </span>
               )}
             </div>
           </div>
@@ -253,6 +268,7 @@ function EditPatientModal({ patient, onClose, onEdit }) {
 
           <div className={styles.modalFooter}>
             <button
+              data-testid="cancelEditPatientDetailsButton"
               type="button"
               className={styles.cancelBtn}
               onClick={onClose}
