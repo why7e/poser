@@ -9,7 +9,7 @@ import exerciseReportExcel from "../../../../assets/screenshots/exercise-report-
 import pinIcon from "../../../../assets/screenshots/pin-icon.png";
 import pinnedOverGame from "../../../../assets/screenshots/pinned-over-game.png";
 
-function IngameFeatures({ onNavigate }) {
+function IngameFeatures() {
   return (
     <GuideSection
       id="in-game-features"

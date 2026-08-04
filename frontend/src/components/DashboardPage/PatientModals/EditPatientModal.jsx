@@ -1,4 +1,3 @@
-import { useState } from "react";
 // reuse same styling
 import styles from "../../../styles/AddPatientModal.module.css";
 import usePatientForm from "./usePatientForm.js";

@@ -3,7 +3,6 @@ import { useNavigate, useLocation } from "react-router";
 import styles from "../styles/CalibrationPage.module.css";
 import Header from "./Header.jsx";
 import VideoStream from "./VideoStream.jsx";
-import { toPynputKey } from "../utils/pynputKey.js";
 import { BACKEND_PORT } from "../constants.jsx";
 import usePatientName from "./shared/usePatientName.js";
 

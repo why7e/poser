@@ -1,5 +1,5 @@
 import { BACKEND_PORT } from "../../constants.jsx";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import Header from "../Header.jsx";
 import AddPatientModal from "./PatientModals/AddPatientModal.jsx";
@@ -132,15 +132,15 @@ function DashboardPage() {
         prev.map((p) =>
           p.patientId === patientId
             ? {
-                firstName: data.first_name,
-                lastName: data.last_name,
-                birthDate: data.date_of_birth,
-                type: data.rehabilitation_type,
-                mrn: data.mrn,
-                gender: data.gender,
-                patientId: data.patient_id,
-                photoUrl: data.photo || null,
-              }
+              firstName: data.first_name,
+              lastName: data.last_name,
+              birthDate: data.date_of_birth,
+              type: data.rehabilitation_type,
+              mrn: data.mrn,
+              gender: data.gender,
+              patientId: data.patient_id,
+              photoUrl: data.photo || null,
+            }
             : p,
         ),
       );
@@ -157,18 +157,18 @@ function DashboardPage() {
   const handleDeletePatient = async (patientId) => {
     try {
       const res = await fetch(`http://localhost:${BACKEND_PORT}/patients/${encodeURIComponent(patientId)}`, {
-      method: "DELETE",
-    });
+        method: "DELETE",
+      });
 
-    if (!res.ok) throw new Error("Failed to delete patient");
-    
-    setPatients((prev) => prev.filter((p) => p.patientId !== patientId));
-    setIsDeleteModalOpen(false);
-    setSelectedPatient(null);
-  } catch (err) {
-    console.error("Failed to delete patient:", err);
-    throw err;
-  }
+      if (!res.ok) throw new Error("Failed to delete patient");
+      
+      setPatients((prev) => prev.filter((p) => p.patientId !== patientId));
+      setIsDeleteModalOpen(false);
+      setSelectedPatient(null);
+    } catch (err) {
+      console.error("Failed to delete patient:", err);
+      throw err;
+    }
   };
 
   // Search functionality 

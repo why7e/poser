@@ -160,8 +160,8 @@ function AddNewExercisePage() {
 
       const exerciseExists = patientId
         ? (data.exercises || []).some(
-            (exercise) => exercise.name.trim() === trimmedName,
-          )
+          (exercise) => exercise.name.trim() === trimmedName,
+        )
         : data.exists;
 
       if (exerciseExists) {

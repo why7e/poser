@@ -1,4 +1,3 @@
-import { Link } from "react-router";
 import { guideNav } from "../../data/guideContent";
 import styles from "../../styles/Sidebar.module.css";
 

@@ -1,9 +1,8 @@
 import styles from "../../styles/GuideSection.module.css";
-import { Link } from "react-router";
 
 function GuideSection({ id, title, description, children, onNext, nextLabel }) {
   return (
-    <section className={styles.section}>
+    <section id={id} className={styles.section}>
       <h2 className={styles.title}>{title}</h2>
       <p className={styles.description}>{description}</p>
       <hr className={styles.divider} />

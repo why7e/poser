@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { BACKEND_PORT } from "../constants.jsx";
 import usePatientName from "./shared/usePatientName.js";
@@ -26,7 +26,6 @@ function LaunchSessionPage() {
   const [exerciseError, setExerciseError] = useState("");
 
   const [matchedExercise, setMatchedExercise] = useState(null);
-  const pollRef = useRef(null);
 
   // A session must never outlive this page: leaving it should immediately
   // release held keys and reset the pose sequencer on the backend.
@@ -41,25 +40,32 @@ function LaunchSessionPage() {
 
   useEffect(() => {
     if (!started) {
-      setMatchedExercise(null);
-      if (pollRef.current) clearInterval(pollRef.current);
       return;
     }
+
+    let isActive = true;
 
     const poll = async () => {
       try {
         const res = await fetch(`http://localhost:${BACKEND_PORT}/match`);
         if (!res.ok) throw new Error("Failed to fetch match status");
         const data = await res.json();
-        setMatchedExercise(data.matched ? data.exercise_name : null);
+        if (isActive) {
+          setMatchedExercise(data.matched ? data.exercise_name : null);
+        }
       } catch (err) {
         console.error("Match polling failed:", err);
       }
     };
 
     poll();
-    pollRef.current = setInterval(poll, 500);
-    return () => clearInterval(pollRef.current);
+    const intervalId = setInterval(poll, 500);
+
+    return () => {
+      isActive = false;
+      clearInterval(intervalId);
+      setMatchedExercise(null);
+    };
   }, [started]);
 
   // Retrieve the previously saved exercises from backend on page load
@@ -103,9 +109,9 @@ function LaunchSessionPage() {
       currentExercises.map((exercise) =>
         exercise.name === name
           ? {
-              ...exercise,
-              enabled: !exercise.enabled,
-            }
+            ...exercise,
+            enabled: !exercise.enabled,
+          }
           : exercise,
       ),
     );
@@ -128,9 +134,9 @@ function LaunchSessionPage() {
             method: "POST",
             ...(patientId
               ? {
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ patient_id: patientId }),
-                }
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ patient_id: patientId }),
+              }
               : {}),
           },
         );
@@ -250,17 +256,17 @@ function LaunchSessionPage() {
                     {!loadingExercises &&
                       !exerciseError &&
                       exercises.length === 0 && (
-                        <p className={styles.emptyState}>
-                          No saved exercises yet. Click &thinsp;
-                          <span
-                            className={styles.emptyStateLink}
-                            onClick={() => navigate("/calibration")}
-                          >
-                            here
-                          </span>
-                          &thinsp; to go to calibration page.
-                        </p>
-                      )}
+                      <p className={styles.emptyState}>
+                        No saved exercises yet. Click &thinsp;
+                        <span
+                          className={styles.emptyStateLink}
+                          onClick={() => navigate("/calibration")}
+                        >
+                          here
+                        </span>
+                        &thinsp; to go to calibration page.
+                      </p>
+                    )}
 
                     {/* Otherwise show the "exercise" mappings in sidebar */}
                     {exercises.map((exercise) => (
@@ -343,7 +349,7 @@ function LaunchSessionPage() {
             </h2>
 
             <p className={modalStyles.modalDescription}>
-              You've completed a session.
+              You&apos;ve completed a session.
             </p>
 
             <div className={modalStyles.summaryStatistics}>
@@ -353,22 +359,22 @@ function LaunchSessionPage() {
 
             {sessionSummary?.target_hits &&
               Object.keys(sessionSummary.target_hits).length > 0 && (
-                <div className={modalStyles.exerciseSummary}>
-                  <h3>Exercise Summary</h3>
+              <div className={modalStyles.exerciseSummary}>
+                <h3>Exercise Summary</h3>
 
-                  {Object.entries(sessionSummary.target_hits).map(
-                    ([exerciseName, repetitions]) => (
-                      <div
-                        key={exerciseName}
-                        className={modalStyles.exerciseSummaryRow}
-                      >
-                        <span>{exerciseName}</span>
-                        <strong>{repetitions}</strong>
-                      </div>
-                    ),
-                  )}
-                </div>
-              )}
+                {Object.entries(sessionSummary.target_hits).map(
+                  ([exerciseName, repetitions]) => (
+                    <div
+                      key={exerciseName}
+                      className={modalStyles.exerciseSummaryRow}
+                    >
+                      <span>{exerciseName}</span>
+                      <strong>{repetitions}</strong>
+                    </div>
+                  ),
+                )}
+              </div>
+            )}
 
             <div className={modalStyles.modalActions}>
               <button

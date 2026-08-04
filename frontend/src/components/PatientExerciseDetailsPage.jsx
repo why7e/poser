@@ -86,12 +86,19 @@ function PatientExerciseDetailsPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    loadPatient(controller.signal);
+
+    // place setState in wrapper to avoid early call 
+    queueMicrotask(() => {
+      loadPatient(controller.signal);
+    });
+
     selectPatient().catch((selectionError) => {
       console.error("Failed to select patient:", selectionError);
     });
+
     return () => controller.abort();
   }, [loadPatient, selectPatient]);
+
 
   const navigateForPatient = async (destination, options) => {
     try {

@@ -165,7 +165,9 @@ function SettingsPage() {
   }, []);
 
   useEffect(() => {
-    loadExercise(poseFromUrl);
+    queueMicrotask(() => {
+      loadExercise(poseFromUrl);
+    });
   }, [poseFromUrl, location.key]);
 
   // Drop the one-shot flag so refresh/back doesn't keep reopening the modal.

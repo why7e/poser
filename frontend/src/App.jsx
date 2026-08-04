@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Routes, Route, useNavigate } from "react-router";
+import { Routes, Route } from "react-router";
 import WelcomePage from "./components/WelcomePage";
 import AddNewExercisePage from "./components/AddNewExercisePage";
 import CalibrationPage from "./components/CalibrationPage";
