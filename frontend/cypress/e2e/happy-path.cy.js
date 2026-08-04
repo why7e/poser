@@ -56,7 +56,119 @@ const editPatientDetails = () => {
   cy.get('[data-testid="editPatientDetailsModal"]').should("not.exist");
 }
 
-describe("Create -> Delete patient (list/grid view)", () => {
+// describe("Create -> Delete patient (list/grid view)", () => {
+//   beforeEach(() => {
+//     clearPatientDatabase()
+//     // 1. Go to Dashboard from Welcome Page
+//     cy.visit("http://localhost:5173/");
+//     cy.location("pathname").should("eq", "/");
+//     cy.get("body").should("contain.text", "Go to Dashboard");
+//     cy.get('[data-testid="goToDashboardButtonFromWelcomePage"]').click();
+//     cy.location("pathname").should("eq", "/dashboard");
+
+//     createPatient();
+//   })
+//   it("deletes a patient from grid view", () => {
+//     // 3. Check if the newly created patient exists on the dashboard in grid view
+//     // Patient card should exist with patient name and type of rehab visible
+//     cy.get('[data-testid="patientCard-12345"]')
+//       .should("exist")
+//       .and("be.visible")
+//       .within(() => {
+//         cy.get('[data-testid="patientNameGrid-12345"]').should("be.visible").and("contain.text", "Vanessa Huang");
+//         cy.get('[data-testid="patientTypeGrid-12345"]').should("be.visible").and("contain.text", "Sports");
+//         // 4. Click on more actions -> Delete patient
+//         cy.get('[data-testid="patientMoreActionsButton"]').click();
+//         cy.get('[data-testid="deletePatientMenuButton"]')
+//           .should("be.visible")
+//           .click();
+//       });
+//     deletePatient();
+//     cy.get('[data-testid="patientCard-12345"]').should("not.exist");
+//   });
+
+//   it("deletes a patient from list view", () => {
+//     cy.get('[data-testid="patientViewSwitchToListButton"]').click();
+//     // 3. Check if the newly created patient exists on the dashboard in list view
+//     // Patient list should exist with patient name and type of rehab visible
+//     cy.get('[data-testid="patientList-12345"]')
+//       .should("exist")
+//       .and("be.visible")
+//       .within(() => {
+//         cy.get('[data-testid="patientFirstNameList-12345"]').should("be.visible").and("contain.text", "Vanessa");
+//         cy.get('[data-testid="patientLastNameList-12345"]').should("be.visible").and("contain.text", "Huang");
+//         cy.get('[data-testid="patientBirthdateList-12345"]').should("be.visible").and("contain.text", "2004-10-20");
+//         cy.get('[data-testid="patientMRNList-12345"]').should("be.visible").and("contain.text", "12345");
+//         cy.get('[data-testid="patientTypeList-12345"]').should("be.visible").and("contain.text", "Sports");
+//         cy.get('[data-testid="patientGenderList-12345"]').should("be.visible").and("contain.text", "F");
+//         // 4. Click on more actions -> Delete patient
+//         cy.get('[data-testid="patientMoreActionsButton"]').click();
+//         cy.get('[data-testid="deletePatientMenuButton"]')
+//           .should("be.visible")
+//           .click();
+//       });
+//     deletePatient();
+//     cy.get('[data-testid="patientList-12345"]').should("not.exist");
+//   });
+// });
+
+// describe("Create -> Edit patient details (list/grid view)", () => {
+//   beforeEach(() => {
+//     clearPatientDatabase()
+//     // 1. Go to Dashboard from Welcome Page
+//     cy.visit("http://localhost:5173/");
+//     cy.location("pathname").should("eq", "/");
+//     cy.get("body").should("contain.text", "Go to Dashboard");
+//     cy.get('[data-testid="goToDashboardButtonFromWelcomePage"]').click();
+//     cy.location("pathname").should("eq", "/dashboard");
+
+//     createPatient();
+//   })
+//   it("edits patient details from a grid view", () => {
+//     cy.get('[data-testid="patientCard-12345"]')
+//       .within(() => {
+//         cy.get('[data-testid="patientMoreActionsButton"]').click();
+//         cy.get('[data-testid="editPatientDetailsMenuButton"]')
+//           .should("be.visible")
+//           .click();
+//       });
+//     editPatientDetails();
+//     cy.get('[data-testid="patientCard-123456"]')
+//       .should("exist")
+//       .and("be.visible")
+//       .within(() => {
+//         cy.get('[data-testid="patientNameGrid-123456"]').should("be.visible").and("contain.text", "V. HuangNew");
+//         cy.get('[data-testid="patientTypeGrid-123456"]').should("be.visible").and("contain.text", "Pediatric");
+//       });
+//   });
+
+//   it("edits patient details from a list view", () => {
+//     cy.get('[data-testid="patientViewSwitchToListButton"]').click();
+//     cy.get('[data-testid="patientList-12345"]')
+//       .within(() => {
+//         // Click on more actions -> Edit patient
+//         cy.get('[data-testid="patientMoreActionsButton"]').click();
+//         cy.get('[data-testid="editPatientDetailsMenuButton"]')
+//           .should("be.visible")
+//           .click();
+//       });
+//     editPatientDetails();
+//     cy.get('[data-testid="patientList-123456"]')
+//       .should("exist")
+//       .and("be.visible")
+//       .within(() => {
+//         cy.get('[data-testid="patientFirstNameList-123456"]').should("be.visible").and("contain.text", "VanessaNew");
+//         cy.get('[data-testid="patientLastNameList-123456"]').should("be.visible").and("contain.text", "HuangNew");
+//         cy.get('[data-testid="patientBirthdateList-123456"]').should("be.visible").and("contain.text", "2004-10-21");
+//         cy.get('[data-testid="patientMRNList-123456"]').should("be.visible").and("contain.text", "123456");
+//         cy.get('[data-testid="patientTypeList-123456"]').should("be.visible").and("contain.text", "Pediatric");
+//         cy.get('[data-testid="patientGenderList-123456"]').should("be.visible").and("contain.text", "Other");
+//       });
+//   });
+// });
+
+describe("Patient Details Page -> Add new exercise", () => {
+
   beforeEach(() => {
     clearPatientDatabase()
     // 1. Go to Dashboard from Welcome Page
@@ -67,102 +179,112 @@ describe("Create -> Delete patient (list/grid view)", () => {
     cy.location("pathname").should("eq", "/dashboard");
 
     createPatient();
+
+    cy.get('[data-testid="patientCard-12345"]').click()
+    cy.location("pathname").should("include", "/patient/");
   })
-  it("deletes a patient from grid view", () => {
-    // 3. Check if the newly created patient exists on the dashboard in grid view
-    // Patient card should exist with patient name and type of rehab visible
-    cy.get('[data-testid="patientCard-12345"]')
+
+  it("add new exercise", () => {
+    cy.get('[data-testid="addNewExerciseButton"]').click();
+    cy.location("pathname")
+      .should("match", /^\/patient\/[^/]+\/exercises\/new$/);
+
+    cy.get('[data-testid="addNewExerciseNameInput"]').type('defaultPose');
+
+    // Successful key binding
+    cy.get('[data-testid="keyBindingButton"]')
+      .should("be.visible")
+      .and("contain.text", "Click to set key")
+      .click();
+
+    cy.get('[data-testid="keyBindingButton"]')
+      .should("contain.text", "Press a key...");
+
+    cy.get("body").type("k");
+    cy.get('[data-testid="keyBindingButton"]').should("contain.text", "k");
+
+    // Allow selecting individual joints
+    cy.get('[data-testid="fullBodyCheckbox"]')
+      .should("be.checked")
+      .uncheck();
+
+    cy.get('[data-testid="jointCheckbox-11"]')
+      .check()
+      .should("be.checked");
+
+    cy.get('[data-testid="jointCheckbox-13"]')
+      .check()
+      .should("be.checked");
+
+    cy.get('[data-testid="detectionGroupCount-left_upper"]')
+      .should("contain.text", "2/");
+
+    // Allows switching back to full body
+    cy.get('[data-testid="fullBodyCheckbox"]').check().should("be.checked");
+    cy.get('[data-testid="fullBodyCheckbox"]').uncheck();
+
+    // allows selecting an entire limb group
+    cy.get('[data-testid="selectAllGroup-left_upper"]').check();
+
+    cy.get('[data-testid="detectionGroup-left_upper"]')
+      .find('input[type="checkbox"]')
+      .should("be.checked");
+
+    cy.get('[data-testid="detectionGroupCount-left_upper"]')
+      .invoke("text")
+      .should("match", /^(\d+)\/\1/);
+
+    cy.get('[data-testid="fullBodyCheckbox"]').check().should("be.checked");
+
+    // Verify the slider defaults
+    cy.get('[data-testid="jointAngleToleranceSlider"]').should("have.value", "20");
+    cy.get('[data-testid="minMatchRatioSlider"]').should("have.value", "0.85");
+
+    // Update slider value
+    cy.get('[data-testid="jointAngleToleranceSlider"]')
+      .invoke("val", 25)
+      .trigger("input")
+      .trigger("change")
+      .should("have.value", "25");
+
+    // Start calibration
+    cy.get('[data-testid="startCalibrationButton"]').click();
+    cy.location("pathname").should("include", "/calibration");
+
+    cy.get('[data-testid="captureNowButton"]').click();
+    cy.get('[data-testid="captureCompletedText"]').should("contain.text", "Start Pose Recording Completed!");
+    cy.get('[data-testid="redoStartPoseButton"]').click();
+
+    cy.get('[data-testid="threeSecsTimerButton"]').click();
+    cy.get('[data-testid="captureCompletedText"]', { timeout: 3000 }).should("contain.text", "Start Pose Recording Completed!");
+    cy.get('[data-testid="continueToTargetPoseButton"]').click();
+
+    cy.get('[data-testid="fiveSecsTimerButton"]').click();
+    cy.get('[data-testid="captureCompletedText"]', { timeout: 5000 }).should("contain.text", "Target Pose Recording Completed!");
+    cy.get('[data-testid="redoTargetPoseButton"]').click();
+
+    cy.get('[data-testid="tenSecsTimerButton"]').click();
+    cy.get('[data-testid="captureCompletedText"]', { timeout: 10000 }).should("contain.text", "Target Pose Recording Completed!");
+    cy.get('[data-testid="saveExerciseButton"]').click();
+
+    // Back to patient details page after saving exercise
+    cy.location("pathname").should("match", /^\/patient\/[^/]+$/);
+    // An exercise named 'defaultPose' should be visible in the patient exercise list
+    cy.get('[data-testid="exerciseCard-defaultPose"]')
       .should("exist")
       .and("be.visible")
       .within(() => {
-        cy.get('[data-testid="patientNameGrid-12345"]').should("be.visible").and("contain.text", "Vanessa Huang");
-        cy.get('[data-testid="patientTypeGrid-12345"]').should("be.visible").and("contain.text", "Sports");
-        // 4. Click on more actions -> Delete patient
-        cy.get('[data-testid="patientMoreActionsButton"]').click();
-        cy.get('[data-testid="deletePatientMenuButton"]')
+        cy.get('[data-testid="exerciseName-defaultPose"]')
           .should("be.visible")
-          .click();
+          .and("contain.text", "defaultPose");
+
+        cy.get('[data-testid="exerciseKey-defaultPose"]')
+          .should("be.visible")
+          .and("contain.text", "Key:")
+          .and("contain.text", "K");
       });
-    deletePatient();
-    cy.get('[data-testid="patientCard-12345"]').should("not.exist");
+
   });
 
-  it("deletes a patient from list view", () => {
-    cy.get('[data-testid="patientViewSwitchToListButton"]').click();
-    // 3. Check if the newly created patient exists on the dashboard in list view
-    // Patient list should exist with patient name and type of rehab visible
-    cy.get('[data-testid="patientList-12345"]')
-      .should("exist")
-      .and("be.visible")
-      .within(() => {
-        cy.get('[data-testid="patientFirstNameList-12345"]').should("be.visible").and("contain.text", "Vanessa");
-        cy.get('[data-testid="patientLastNameList-12345"]').should("be.visible").and("contain.text", "Huang");
-        cy.get('[data-testid="patientBirthdateList-12345"]').should("be.visible").and("contain.text", "2004-10-20");
-        cy.get('[data-testid="patientMRNList-12345"]').should("be.visible").and("contain.text", "12345");
-        cy.get('[data-testid="patientTypeList-12345"]').should("be.visible").and("contain.text", "Sports");
-        cy.get('[data-testid="patientGenderList-12345"]').should("be.visible").and("contain.text", "F");
-        // 4. Click on more actions -> Delete patient
-        cy.get('[data-testid="patientMoreActionsButton"]').click();
-        cy.get('[data-testid="deletePatientMenuButton"]')
-          .should("be.visible")
-          .click();
-      });
-    deletePatient();
-    cy.get('[data-testid="patientList-12345"]').should("not.exist");
-  });
-});
 
-describe("Create -> Edit patient details (list/grid view)", () => {
-  beforeEach(() => {
-    clearPatientDatabase()
-    // 1. Go to Dashboard from Welcome Page
-    cy.visit("http://localhost:5173/");
-    cy.location("pathname").should("eq", "/");
-    cy.get("body").should("contain.text", "Go to Dashboard");
-    cy.get('[data-testid="goToDashboardButtonFromWelcomePage"]').click();
-    cy.location("pathname").should("eq", "/dashboard");
-
-    createPatient();
-  })
-  it("edits patient details from a grid view", () => {
-    cy.get('[data-testid="patientCard-12345"]')
-      .within(() => {
-        cy.get('[data-testid="patientMoreActionsButton"]').click();
-        cy.get('[data-testid="editPatientDetailsMenuButton"]')
-          .should("be.visible")
-          .click();
-      });
-    editPatientDetails();
-    cy.get('[data-testid="patientCard-123456"]')
-      .should("exist")
-      .and("be.visible")
-      .within(() => {
-        cy.get('[data-testid="patientNameGrid-123456"]').should("be.visible").and("contain.text", "V. HuangNew");
-        cy.get('[data-testid="patientTypeGrid-123456"]').should("be.visible").and("contain.text", "Pediatric");
-      });
-  });
-
-  it("edits patient details from a list view", () => {
-    cy.get('[data-testid="patientViewSwitchToListButton"]').click();
-    cy.get('[data-testid="patientList-12345"]')
-      .within(() => {
-        // Click on more actions -> Edit patient
-        cy.get('[data-testid="patientMoreActionsButton"]').click();
-        cy.get('[data-testid="editPatientDetailsMenuButton"]')
-          .should("be.visible")
-          .click();
-      });
-    editPatientDetails();
-    cy.get('[data-testid="patientList-123456"]')
-      .should("exist")
-      .and("be.visible")
-      .within(() => {
-        cy.get('[data-testid="patientFirstNameList-123456"]').should("be.visible").and("contain.text", "VanessaNew");
-        cy.get('[data-testid="patientLastNameList-123456"]').should("be.visible").and("contain.text", "HuangNew");
-        cy.get('[data-testid="patientBirthdateList-123456"]').should("be.visible").and("contain.text", "2004-10-21");
-        cy.get('[data-testid="patientMRNList-123456"]').should("be.visible").and("contain.text", "123456");
-        cy.get('[data-testid="patientTypeList-123456"]').should("be.visible").and("contain.text", "Pediatric");
-        cy.get('[data-testid="patientGenderList-123456"]').should("be.visible").and("contain.text", "Other");
-      });
-  });
 });

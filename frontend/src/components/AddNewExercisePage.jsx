@@ -303,6 +303,7 @@ function AddNewExercisePage() {
             <div className={styles.box}>
               <h2 className={styles.boxTitle}>Exercise Name</h2>
               <input
+                data-testid="addNewExerciseNameInput"
                 className={styles.fieldInput}
                 type="text"
                 value={exerciseName}
@@ -316,6 +317,7 @@ function AddNewExercisePage() {
                 <h2 className={styles.boxTitle}>Detection Area</h2>
                 <label className={styles.fullBodyOption}>
                   <input
+                    data-testid="fullBodyCheckbox"
                     type="checkbox"
                     checked={selectedLandmarks === null}
                     onChange={(e) => toggleFullBody(e.target.checked)}
@@ -332,9 +334,16 @@ function AddNewExercisePage() {
                   const selectedCount = getGroupSelectedCount(group);
 
                   return (
-                    <div key={group.id} className={styles.limbCard}>
+                    <div
+                      key={group.id}
+                      data-testid={`detectionGroup-${group.id}`}
+                      className={styles.limbCard}
+                    >
                       <div className={styles.limbHeader}>
-                        <span className={styles.limbTitle}>
+                        <span
+                          data-testid={`detectionGroupCount-${group.id}`}
+                          className={styles.limbTitle}
+                        >
                           {selectedCount}/{group.joints.length} {group.label}
                         </span>
                       </div>
@@ -342,6 +351,7 @@ function AddNewExercisePage() {
                       <div className={styles.limbOptions}>
                         <label className={styles.jointOption}>
                           <input
+                            data-testid={`selectAllGroup-${group.id}`}
                             type="checkbox"
                             checked={isGroupFullySelected(group)}
                             onChange={() => toggleGroupSelectAll(group)}
@@ -351,6 +361,7 @@ function AddNewExercisePage() {
                         {group.joints.map((joint) => (
                           <label key={joint.id} className={styles.jointOption}>
                             <input
+                              data-testid={`jointCheckbox-${joint.id}`}
                               type="checkbox"
                               checked={isJointSelected(joint.id)}
                               onChange={() => toggleJoint(joint.id)}
@@ -374,6 +385,7 @@ function AddNewExercisePage() {
                 when the recorded pose is detected
               </p>
               <button
+                data-testid="keyBindingButton"
                 type="button"
                 className={styles.fieldInput}
                 onClick={() => {
@@ -399,6 +411,7 @@ function AddNewExercisePage() {
                       Joint Angle Tolerance Ranges
                     </p>
                     <input
+                      data-testid="jointAngleToleranceSlider"
                       className={styles.slider}
                       type="range"
                       min="0"
@@ -419,6 +432,7 @@ function AddNewExercisePage() {
                   <div className={styles.sliderGroup}>
                     <p className={styles.sliderLabel}>Match Ratio</p>
                     <input
+                      data-testid="minMatchRatioSlider"
                       className={styles.slider}
                       type="range"
                       min="0.5"
@@ -466,6 +480,7 @@ function AddNewExercisePage() {
 
         <div className={styles.bottom}>
           <button
+            data-testid="startCalibrationButton"
             type="button"
             className={styles.calibrationButton}
             onClick={startCalibration}
