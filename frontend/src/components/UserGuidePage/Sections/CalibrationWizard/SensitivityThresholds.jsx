@@ -30,7 +30,7 @@ function SensitivityThresholds({ onNavigate }) {
       <Step
         number="02"
         title="Drag the Match Ratio Slider"
-        description="Note: If too few joints were selected, min match ratio should be adjusted accordingly (e.g. 0.85 min match ratio won't be reasonable for two bones)"
+        description="Controls how closely a patient's movement must match the calibrated pose before it counts as a successful repetition. A higher match ratio requires a more precise, exact match to the demonstrated movement, while a lower match ratio allows more variation (useful for patients with limited range of motion or difficulty holding a precise position). Note: If too few joints were selected, the match ratio should be adjusted accordingly (e.g. 0.85 min match ratio won't be reasonable for two bones)."
       >
         <img
           className={stepStyles.imgTwoThird}
