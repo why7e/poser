@@ -8,7 +8,12 @@ import leftArrowIcn from "../../assets/left-arrow.png";
 import rightArrowIcn from "../../assets/right-arrow.png";
 import backBtn from "../../assets/back-icon.png";
 
-
+/**
+ * UserGuidePage: walkthrough guide for clinicians, made up of navigatable
+ * sections (see data/guideSection.js)
+ * The active section is driven by the `section` query param, so guide pages are
+ * linkable and the back and page related buttons work as expected
+ */
 function UserGuidePage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -16,6 +21,8 @@ function UserGuidePage() {
   const ActiveSection = guideSection[activeId];
   const [showSidebar, setShowSidebar] = useState(true);
 
+  // Scroll to the top of page whenever the active section changes, so switching
+  // sections doesn't leave the reader mid-scroll from the previous section
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [activeId]);

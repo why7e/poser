@@ -8,6 +8,11 @@ import exitFullScreenIcon from "../assets/exit-full-screen-icon.png";
 const VIDEO_FULLSCREEN_EVENT =
   "human-controller:video-fullscreen-change";
 
+/**
+ * Function broadcasts a window-level event when the video stream enters or 
+ * exits full screen
+ * @param {boolean} isFullScreen - whether the stream is currently full screen
+ */
 function notifyVideoFullscreenChange(isFullScreen) {
   window.dispatchEvent(
     new CustomEvent(VIDEO_FULLSCREEN_EVENT, {
@@ -16,6 +21,17 @@ function notifyVideoFullscreenChange(isFullScreen) {
   );
 }
 
+/**
+ * VideoStream: display the live camera stream from the backend, with
+ * reconnect-on-error and full-screen toggling for screen resizing
+ * @param {string} title - heading shown above the stream when not full screen
+ * @param {ReactNode} headerContent - extra content shown next to the title
+ * @param {boolean} showHeader - whether to render the header row at all
+ * @param {ReactNode} children - overlay content rendered on top of the stream
+ * @param {Function} onLoadFailed - called if the stream image fails to load
+ * @param {Function} onFullScreenChange - called with the new full-screen state
+ * @param {Function} onReconnect - called when the user clicks reconnect
+ */
 function VideoStream({
   title = "",
   headerContent = null,
@@ -32,19 +48,27 @@ function VideoStream({
 
   const [isFullScreen, setIsFullScreen] = useState(false);
 
+  // Restores global controls if this view is removed while fullscreen.
   useEffect(() => {
     return () => {
-      // Restore global controls if this view is removed while fullscreen.
       notifyVideoFullscreenChange(false);
     };
   }, []);
 
+  /**
+   * Function clears the current stream error and re-requests the stream 
+   * with a cache-busting query param, forcing the stream to reload
+   */
   const reconnect = () => {
     setStreamError(false);
     onReconnect?.();
     setStreamUrl(`http://localhost:${BACKEND_PORT}/video?time=${Date.now()}`);
   };
 
+  /**
+   * Function toggles full-screen display of the stream and notifies both 
+   * the parent component and any listeners of the global fullscreen event.
+   */
   const toggleFullScreen = () => {
     const next = !isFullScreen;
     setIsFullScreen(next);

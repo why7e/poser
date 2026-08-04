@@ -3,6 +3,12 @@ import Header from "./Header.jsx";
 import styles from "../styles/WelcomePage.module.css";
 import heroImg from "../assets/hero-img.png";
 
+/**
+ * WelcomePage: landing page shown at the root route ("/")
+ * Introduces the rehabilitation product and directs to the clinicial patient 
+ * dashboard and walkthrough user guide
+ * Takes no parameters
+ */
 function WelcomePage() {
   return (
     <div className={styles.welcome}>

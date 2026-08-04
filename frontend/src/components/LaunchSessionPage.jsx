@@ -11,6 +11,14 @@ import activeIcon from "../assets/active-icon.png";
 import inactiveIcon from "../assets/inactive-icon.png";
 import backIcon from "../assets/back-icon.png";
 
+/**
+ * LaunchSessionPage: main session control screen and lets the clincian
+ *  - preview the camera feed,
+ *  - enable/disable exercises for the current patient,
+ *  - start/end a pose-matching session,
+ *  - and download the resulting session report
+ * Reads the selected patient from the `patient` query param, if present
+ */
 function LaunchSessionPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -38,6 +46,8 @@ function LaunchSessionPage() {
     };
   }, []);
 
+  // While a session is active, poll the backend every 500ms for the
+  // currently matched exercise pose, so the sidebar can highlight it live.
   useEffect(() => {
     if (!started) {
       return;
@@ -103,6 +113,12 @@ function LaunchSessionPage() {
     loadExercises();
   }, [patientId]);
 
+  /**
+   * Function toggles whether an exercise is active during the session
+   *  - Updates local state immediately for a responsive UI
+   *  - then syncs the change to the backend in the background.
+   * @param {string} name - the exercise's unique name/identifier.
+   */
   const toggleExercise = (name) => {
     // Update the interface immediately
     setExercises((currentExercises) =>
@@ -125,6 +141,11 @@ function LaunchSessionPage() {
   const [sessionSummary, setSessionSummary] = useState(null);
   const [showSummaryModal, setShowSummaryModal] = useState(false);
 
+  /**
+   * Function starts a new session if one isn't running, or ends the current
+   * session if one is. On end session, function stores the returned stats and 
+   * opens the summary modal.
+   */
   const handleSessionToggle = async () => {
     try {
       if (!started) {
@@ -169,6 +190,11 @@ function LaunchSessionPage() {
     }
   };
 
+  /**
+   * Function downloads the most recent session's report as a file. The report 
+   * is only available once a session has ended. Function also guards against 
+   * duplicate downloads while one is already in flight.
+   */
   async function downloadSessionReport() {
     if (started || isDownloading) return;
 
