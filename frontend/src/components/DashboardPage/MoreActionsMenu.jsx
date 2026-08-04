@@ -65,6 +65,7 @@ function MoreActionsMenu({ onLaunchSession, onEdit, onDelete }) {
             Launch Session
           </button>
           <button
+            data-testid="editPatientDetailsMenuButton"
             type="button"
             className={`${styles.actionsMenuItem} ${styles.actionsMenuItemEdit}`}
             onClick={() => handleAction(onEdit)}

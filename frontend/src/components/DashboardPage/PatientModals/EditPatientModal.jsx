@@ -1,13 +1,20 @@
-import { useState } from 'react';
+import { useState } from "react";
 // reuse same styling
-import styles from '../../../styles/AddPatientModal.module.css';
-import usePatientForm from './usePatientForm.js';
+import styles from "../../../styles/AddPatientModal.module.css";
+import usePatientForm from "./usePatientForm.js";
 
 function EditPatientModal({ patient, onClose, onEdit }) {
   const {
     REHAB_TYPES,
     fields: { firstName, lastName, gender, birthDate, mrn, type },
-    setters: { setFirstName, setLastName, setGender, setBirthDate, setMrn, setType },
+    setters: {
+      setFirstName,
+      setLastName,
+      setGender,
+      setBirthDate,
+      setMrn,
+      setType,
+    },
     photo: { photoFile, photoPreview },
     errors,
     isSubmitting,
@@ -31,9 +38,10 @@ function EditPatientModal({ patient, onClose, onEdit }) {
       const payload = await buildPayload();
       await onEdit(patient.patientId, payload);
     } catch (err) {
-      console.error('Failed to edit patient:', err);
+      console.error("Failed to edit patient:", err);
       setSubmitError(
-        err?.message || 'Something went wrong while saving changes. Please try again.'
+        err?.message ||
+          "Something went wrong while saving changes. Please try again.",
       );
     } finally {
       setIsSubmitting(false);
@@ -42,10 +50,18 @@ function EditPatientModal({ patient, onClose, onEdit }) {
 
   return (
     <div className={styles.overlay}>
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+      <div
+        data-testid="editPatientDetailsModal"
+        className={styles.modal}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className={styles.modalHeader}>
           <h2 className={styles.modalTitle}>Edit Patient Details</h2>
-          <button className={styles.closeBtn} onClick={onClose} aria-label="Close">
+          <button
+            className={styles.closeBtn}
+            onClick={onClose}
+            aria-label="Close"
+          >
             &times;
           </button>
         </div>
@@ -56,13 +72,21 @@ function EditPatientModal({ patient, onClose, onEdit }) {
             <span className={styles.fieldLabel}>Patient Photo</span>
             <div className={styles.photoRow}>
               {photoPreview ? (
-                <img src={photoPreview} alt="Patient preview" className={styles.photoPreview} />
+                <img
+                  src={photoPreview}
+                  alt="Patient preview"
+                  className={styles.photoPreview}
+                />
               ) : (
                 <div className={styles.photoPlaceholder}>No photo</div>
               )}
               <div className={styles.photoUploadActions}>
-                <label htmlFor="photo" className={styles.photoUploadBtn}>
-                  {photoFile || photoPreview ? 'Change Photo' : 'Upload Photo'}
+                <label
+                  data-testid="editPatientPhotoUpload"
+                  htmlFor="photo"
+                  className={styles.photoUploadBtn}
+                >
+                  {photoFile || photoPreview ? "Change Photo" : "Upload Photo"}
                 </label>
                 <input
                   id="photo"
@@ -72,11 +96,17 @@ function EditPatientModal({ patient, onClose, onEdit }) {
                   onChange={handlePhotoChange}
                 />
                 {(photoFile || photoPreview) && (
-                  <button type="button" className={styles.photoRemoveBtn} onClick={handleRemovePhoto}>
+                  <button
+                    type="button"
+                    className={styles.photoRemoveBtn}
+                    onClick={handleRemovePhoto}
+                  >
                     Remove
                   </button>
                 )}
-                {errors.photo && <span className={styles.errorText}>{errors.photo}</span>}
+                {errors.photo && (
+                  <span className={styles.errorText}>{errors.photo}</span>
+                )}
               </div>
             </div>
           </div>
@@ -84,85 +114,159 @@ function EditPatientModal({ patient, onClose, onEdit }) {
           {/* name row */}
           <div className={styles.row}>
             <div className={styles.field}>
-              <label className={styles.fieldLabel} htmlFor="firstName">First Name</label>
+              <label className={styles.fieldLabel} htmlFor="firstName">
+                First Name
+              </label>
               <input
-                className={`${styles.fieldInput} ${errors.firstName ? styles.inputError : ''}`}
-                id="firstName" type="text" value={firstName}
-                onChange={(e) => { setFirstName(e.target.value); clearError('firstName'); }}
+                data-testid="editPatientFirstNameInput"
+                className={`${styles.fieldInput} ${errors.firstName ? styles.inputError : ""}`}
+                id="firstName"
+                type="text"
+                value={firstName}
+                onChange={(e) => {
+                  setFirstName(e.target.value);
+                  clearError("firstName");
+                }}
               />
-              {errors.firstName && <span className={styles.errorText}>{errors.firstName}</span>}
+              {errors.firstName && (
+                <span className={styles.errorText}>{errors.firstName}</span>
+              )}
             </div>
             <div className={styles.field}>
-              <label className={styles.fieldLabel} htmlFor="lastName">Last Name</label>
+              <label className={styles.fieldLabel} htmlFor="lastName">
+                Last Name
+              </label>
               <input
-                className={`${styles.fieldInput} ${errors.lastName ? styles.inputError : ''}`}
-                id="lastName" type="text" value={lastName}
-                onChange={(e) => { setLastName(e.target.value); clearError('lastName'); }}
+                data-testid="editPatientLastNameInput"
+                className={`${styles.fieldInput} ${errors.lastName ? styles.inputError : ""}`}
+                id="lastName"
+                type="text"
+                value={lastName}
+                onChange={(e) => {
+                  setLastName(e.target.value);
+                  clearError("lastName");
+                }}
               />
-              {errors.lastName && <span className={styles.errorText}>{errors.lastName}</span>}
+              {errors.lastName && (
+                <span className={styles.errorText}>{errors.lastName}</span>
+              )}
             </div>
           </div>
 
           {/* MRN and DOB row */}
           <div className={styles.row}>
             <div className={styles.field}>
-              <label className={styles.fieldLabel} htmlFor="mrn">Medical Record Number (MRN)</label>
+              <label className={styles.fieldLabel} htmlFor="mrn">
+                Medical Record Number (MRN)
+              </label>
               <input
-                className={`${styles.fieldInput} ${errors.mrn ? styles.inputError : ''}`}
-                id="mrn" type="text" value={mrn}
-                onChange={(e) => { setMrn(e.target.value); clearError('mrn'); }}
+                data-testid="editPatientMRNInput"
+                className={`${styles.fieldInput} ${errors.mrn ? styles.inputError : ""}`}
+                id="mrn"
+                type="text"
+                value={mrn}
+                onChange={(e) => {
+                  setMrn(e.target.value);
+                  clearError("mrn");
+                }}
               />
-              {errors.mrn && <span className={styles.errorText}>{errors.mrn}</span>}
+              {errors.mrn && (
+                <span className={styles.errorText}>{errors.mrn}</span>
+              )}
             </div>
             <div className={styles.field}>
-              <label className={styles.fieldLabel} htmlFor="birthDate">Date of Birth (D.O.B)</label>
+              <label className={styles.fieldLabel} htmlFor="birthDate">
+                Date of Birth (D.O.B)
+              </label>
               <input
-                className={`${styles.fieldInput} ${errors.birthDate ? styles.inputError : ''}`}
-                id="birthDate" type="date" value={birthDate}
-                onChange={(e) => { setBirthDate(e.target.value); clearError('birthDate'); }}
+                data-testid="editPatientBirthdayInput"
+                className={`${styles.fieldInput} ${errors.birthDate ? styles.inputError : ""}`}
+                id="birthDate"
+                type="date"
+                value={birthDate}
+                onChange={(e) => {
+                  setBirthDate(e.target.value);
+                  clearError("birthDate");
+                }}
               />
-              {errors.birthDate && <span className={styles.errorText}>{errors.birthDate}</span>}
+              {errors.birthDate && (
+                <span className={styles.errorText}>{errors.birthDate}</span>
+              )}
             </div>
           </div>
 
           {/* gender and type row */}
           <div className={styles.row}>
             <div className={styles.field}>
-              <label className={styles.fieldLabel} htmlFor="gender">Gender</label>
+              <label className={styles.fieldLabel} htmlFor="gender">
+                Gender
+              </label>
               <select
-                className={styles.fieldSelect} id="gender" value={gender}
-                onChange={(e) => { setGender(e.target.value); clearError('gender'); }}
+                data-testid="editPatientGenderSelect"
+                className={styles.fieldSelect}
+                id="gender"
+                value={gender}
+                onChange={(e) => {
+                  setGender(e.target.value);
+                  clearError("gender");
+                }}
               >
-                <option value=''>Select</option>
+                <option value="">Select</option>
                 <option value="Female">Female</option>
                 <option value="Male">Male</option>
                 <option value="Other">Other</option>
               </select>
-              {errors.gender && <span className={styles.errorText}>{errors.gender}</span>}
+              {errors.gender && (
+                <span className={styles.errorText}>{errors.gender}</span>
+              )}
             </div>
             <div className={styles.field}>
-              <label className={styles.fieldLabel} htmlFor="type">Rehabilitation Type</label>
+              <label className={styles.fieldLabel} htmlFor="type">
+                Rehabilitation Type
+              </label>
               <select
-                className={styles.fieldSelect} id="type" value={type}
-                onChange={(e) => { setType(e.target.value); clearError('type'); }}
+                data-testid="editPatientRehabilitationTypeSelect"
+                className={styles.fieldSelect}
+                id="type"
+                value={type}
+                onChange={(e) => {
+                  setType(e.target.value);
+                  clearError("type");
+                }}
               >
-                <option value=''>Select</option>
-                {REHAB_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                <option value="">Select</option>
+                {REHAB_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
               </select>
-              {errors.type && <span className={styles.errorText}>{errors.type}</span>}
+              {errors.type && (
+                <span className={styles.errorText}>{errors.type}</span>
+              )}
             </div>
           </div>
-          
+
           {submitError && (
             <div className={styles.submitError}>{submitError}</div>
           )}
 
           <div className={styles.modalFooter}>
-            <button type="button" className={styles.cancelBtn} onClick={onClose} disabled={isSubmitting}>
+            <button
+              type="button"
+              className={styles.cancelBtn}
+              onClick={onClose}
+              disabled={isSubmitting}
+            >
               Cancel
             </button>
-            <button type="submit" className={styles.addBtn} disabled={isSubmitting}>
-              {isSubmitting ? 'Saving...' : 'Save Changes'}
+            <button
+              data-testid="confirmEditPatientDetailsButton"
+              type="submit"
+              className={styles.addBtn}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Saving..." : "Save Changes"}
             </button>
           </div>
         </form>
