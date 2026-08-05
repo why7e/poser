@@ -6,7 +6,7 @@ import { BACKEND_PORT } from "../constants.jsx";
 import saveExercisesIcon from "../public/saveExercisesIcon.png";
 import styles from "../styles/SettingsPage.module.css";
 import modalStyles from "../styles/Modal.module.css";
-import backIcon from "../assets/back-icon.png";
+import backIcon from "../public/back-icon.png";
 import usePatientName from "./shared/usePatientName.js";
 
 const DETECTION_GROUP_META = [

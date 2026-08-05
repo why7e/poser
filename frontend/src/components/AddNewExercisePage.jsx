@@ -6,7 +6,7 @@ import Header from "./Header.jsx";
 import { toPynputKey, formatKeyDisplay } from "../utils/pynputKey.js";
 import { BACKEND_PORT } from "../constants.jsx";
 import usePatientName from "./shared/usePatientName.js";
-import backIcon from "../assets/back-icon.png";
+import backIcon from "../public/back-icon.png";
 
 const DETECTION_GROUP_META = [
   { id: "left_upper", label: "Upper Left Limb" },
