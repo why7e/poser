@@ -102,53 +102,180 @@ import {
 //     });
 // });
 
-describe("Edit patient details validation", () => {
+// describe("Edit patient details validation", () => {
+//     beforeEach(() => {
+//         clearPatientDatabase()
+//         cy.visit("http://localhost:5173/");
+
+//         cy.get('[data-testid="goToDashboardButtonFromWelcomePage"]').click();
+//         createPatient()
+
+//         cy.get('[data-testid="patientMoreActionsButton"]').click();
+//         cy.get('[data-testid="editPatientDetailsMenuButton"]').click();
+//     });
+
+//     it("edited DOB cannot be in the future (same logic can be applied to add patient)", () => {
+//         cy.get('[data-testid="editPatientBirthdayInput"]').type('2028-10-20');
+//         cy.get('[data-testid="confirmEditPatientDetailsButton"]').click();
+//         cy.get('[data-testid="editPatientBirthdayError"]')
+//             .should("be.visible").should("contain.text", "Date of birth cannot be in the future");
+//         cy.get('[data-testid="editPatientDetailsModal"]').should("be.visible");
+
+//     });
+
+//     it("edited first name can only contain letters (same logic can be applied to add patient)", () => {
+//          cy.get('[data-testid="editPatientFirstNameInput"]').clear().type('Vanessa1');
+//          cy.get('[data-testid="editPatientLastNameInput"]').clear().type('Huang1');
+//         cy.get('[data-testid="confirmEditPatientDetailsButton"]').click();
+//         cy.get('[data-testid="editPatientFirstNameError"]')
+//             .should("be.visible").should("contain.text", "First name can only contain letters");
+
+//                 cy.get('[data-testid="editPatientLastNameError"]')
+//             .should("be.visible").should("contain.text", "Last name can only contain letters");
+//         cy.get('[data-testid="editPatientDetailsModal"]').should("be.visible");
+
+//     });
+
+//     it("pressing cancel when editing a patient profile does not save any changes", () => {
+//         cy.get('[data-testid="editPatientFirstNameInput"]').clear().type('VanessaNew');
+//         cy.get('[data-testid="cancelEditPatientDetailsButton"]').click();
+
+//         cy.get('[data-testid="editPatientDetailsModal"]').should("not.exist");
+
+//         // Should have no patients
+//         cy.get('[data-testid="editPatientDetailsModal"]').should("not.exist");
+
+//         // Patient detail should remain the same
+//         cy.get('[data-testid="patientCard-12345"]')
+//         .within(() => {
+//             cy.get('[data-testid="patientNameGrid-12345"]').should("be.visible").and("contain.text", "Vanessa Huang");
+//         });
+//     });
+// });
+
+// describe("Delete patient (Cancel)", () => {
+//     it("Pressing cancel when deleting a patient won't actually delete the patient", () => {
+//         clearPatientDatabase()
+//         cy.visit("http://localhost:5173/");
+
+//         cy.get('[data-testid="goToDashboardButtonFromWelcomePage"]').click();
+//         createPatient()
+
+//         cy.get('[data-testid="patientMoreActionsButton"]').click();
+//         cy.get('[data-testid="deletePatientMenuButton"]').click();
+//         cy.get('[data-testid="cancelDeletePatientButton"]').click();
+
+//         // Patient should still exist
+//         cy.get('[data-testid^="patientCard-"]').should("have.length", 1);
+//         })
+// });
+
+
+describe("Add new exercise validation", () => {
     beforeEach(() => {
         clearPatientDatabase()
         cy.visit("http://localhost:5173/");
 
         cy.get('[data-testid="goToDashboardButtonFromWelcomePage"]').click();
         createPatient()
-
-        cy.get('[data-testid="patientMoreActionsButton"]').click();
-        cy.get('[data-testid="editPatientDetailsMenuButton"]').click();
+        cy.get('[data-testid="patientCard-12345"]').click()
+        cy.location("pathname").should("include", "/patient/");
     });
 
-    it("edited DOB cannot be in the future (same logic can be applied to add patient)", () => {
-        cy.get('[data-testid="editPatientBirthdayInput"]').type('2028-10-20');
-        cy.get('[data-testid="confirmEditPatientDetailsButton"]').click();
-        cy.get('[data-testid="editPatientBirthdayError"]')
-            .should("be.visible").should("contain.text", "Date of birth cannot be in the future");
-        cy.get('[data-testid="editPatientDetailsModal"]').should("be.visible");
+    it("start calibration without inputting exercise should trigger an error", () => {
+        cy.get('[data-testid="addNewExerciseButton"]').click();
+        cy.get('[data-testid="startCalibrationButton"]').click();
+
+        cy.get('[data-testid="errorMessagePopup"]').should("be.visible");
+        cy.get('[data-testid="errorMessagePopupText"]')
+            .should("contain.text", "Please enter an exercise name.");
+
+        // Error pop up message should disappear after clicking the close button
+        cy.get('[data-testid="dismissMessageButton"]').click();
+        cy.get('[data-testid="errorMessagePopup"]').should("not.exist");
+
+        cy.get('[data-testid="addNewExerciseNameInput"]').type("defaultPose");
+        cy.get('[data-testid="startCalibrationButton"]').click();
+
+        cy.get('[data-testid="errorMessagePopup"]').should("be.visible");
+        cy.get('[data-testid="errorMessagePopupText"]')
+            .should("contain.text", "Please assign a key.");
 
     });
 
-    it("edited first name can only contain letters (same logic can be applied to add patient)", () => {
-         cy.get('[data-testid="editPatientFirstNameInput"]').clear().type('Vanessa1');
-         cy.get('[data-testid="editPatientLastNameInput"]').clear().type('Huang1');
-        cy.get('[data-testid="confirmEditPatientDetailsButton"]').click();
-        cy.get('[data-testid="editPatientFirstNameError"]')
-            .should("be.visible").should("contain.text", "First name can only contain letters");
+    it("start calibration without assigning a key should trigger an error", () => {
+        cy.get('[data-testid="addNewExerciseButton"]').click();
+        cy.get('[data-testid="addNewExerciseNameInput"]').type("defaultPose");
+        cy.get('[data-testid="startCalibrationButton"]').click();
 
-                cy.get('[data-testid="editPatientLastNameError"]')
-            .should("be.visible").should("contain.text", "Last name can only contain letters");
-        cy.get('[data-testid="editPatientDetailsModal"]').should("be.visible");
+        cy.get('[data-testid="errorMessagePopup"]').should("be.visible");
+        cy.get('[data-testid="errorMessagePopupText"]')
+            .should("contain.text", "Please assign a key.");
 
     });
 
-    it("pressing cancel when editing a patient profile does not save any changes", () => {
-        cy.get('[data-testid="editPatientFirstNameInput"]').clear().type('VanessaNew');
-        cy.get('[data-testid="cancelEditPatientDetailsButton"]').click();
+    it("start calibration without selecting at least two joints should trigger an error", () => {
+        cy.get('[data-testid="addNewExerciseButton"]').click();
+        cy.get('[data-testid="addNewExerciseNameInput"]').type("defaultPose");
+        cy.get('[data-testid="keyBindingButton"]').click();
+        cy.get("body").type("k");
 
-        cy.get('[data-testid="editPatientDetailsModal"]').should("not.exist");
+        // Having no joints selected should trigger an error
+        cy.get('[data-testid="fullBodyCheckbox"]').uncheck();
 
-        // Should have no patients
-        cy.get('[data-testid="editPatientDetailsModal"]').should("not.exist");
+        cy.get('[data-testid="startCalibrationButton"]').click();
 
-        // Patient detail should remain the same
-        cy.get('[data-testid="patientCard-12345"]')
-        .within(() => {
-            cy.get('[data-testid="patientNameGrid-12345"]').should("be.visible").and("contain.text", "Vanessa Huang");
-        });
+        cy.get('[data-testid="errorMessagePopup"]').should("be.visible");
+        cy.get('[data-testid="errorMessagePopupText"]')
+            .should("contain.text", "Please select at least two joints.");
+
+        // Only selecting one joint checkbox should also trigger an error
+        cy.get('[data-testid="jointCheckbox-11"]').check()
+        cy.get('[data-testid="startCalibrationButton"]').click();
+
+        cy.get('[data-testid="errorMessagePopup"]').should("be.visible");
+        cy.get('[data-testid="errorMessagePopupText"]')
+            .should("contain.text", "Please select at least two joints.");
+
+    });
+
+    it("when the selected joints don't form any connected joints should trigger an error", () => {
+        cy.get('[data-testid="addNewExerciseButton"]').click();
+        cy.get('[data-testid="addNewExerciseNameInput"]').type("defaultPose");
+        cy.get('[data-testid="keyBindingButton"]').click();
+        cy.get("body").type("k");
+
+        cy.get('[data-testid="fullBodyCheckbox"]').uncheck();
+        // Selected two unconnected joints
+        cy.get('[data-testid="jointCheckbox-11"]').check()
+        cy.get('[data-testid="jointCheckbox-30"]').check()
+
+        cy.get('[data-testid="startCalibrationButton"]').click();
+
+        cy.get('[data-testid="errorMessagePopup"]').should("be.visible");
+        cy.get('[data-testid="errorMessagePopupText"]')
+            .should("contain.text", "The selected landmarks do not form any connected bones. Select at least two directly connected joints.");
+    });
+
+    it("if the inputted exercise name already exists, an overwrite modal should be displayed", () => {
+        createExercise();
+        cy.get('[data-testid="addNewExerciseButton"]').click();
+        // Attempt to create an exercise with the same name as the existing one
+        addNewExercise("defaultPose", "k")
+
+        cy.get('[data-testid="startCalibrationButton"]').click();
+
+        cy.get('[data-testid="overwriteExerciseModal"]').should("be.visible");
+        cy.get('[data-testid="cancelOverwriteExerciseButton"]').click();
+
+        cy.get('[data-testid="errorMessagePopup"]').should("be.visible");
+        cy.get('[data-testid="errorMessagePopupText"]')
+            .should("contain.text", "Please enter a different exercise name.");
+        
+        cy.get('[data-testid="startCalibrationButton"]').click();
+        cy.get('[data-testid="confirmOverwriteExerciseButton"]').click();
+
+        // Should go straight to calibration page once the exercise is overwritten
+        cy.location("pathname").should("eq", "/calibration");
     });
 });

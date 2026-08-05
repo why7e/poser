@@ -283,10 +283,20 @@ function AddNewExercisePage() {
 
       <main className={styles.main}>
         {message && (
-          <div className={styles.messagePopup} role="status">
+          <div
+            data-testid="errorMessagePopup"
+            className={styles.messagePopup}
+            role="status"
+          >
             <div className={styles.messageRow}>
-              <span className={styles.messageText}>{message}</span>
+              <span
+                data-testid="errorMessagePopupText"
+                className={styles.messageText}
+              >
+                {message}
+              </span>
               <button
+                data-testid="dismissMessageButton"
                 type="button"
                 className={styles.messageClose}
                 onClick={() => setMessage("")}
@@ -503,6 +513,7 @@ function AddNewExercisePage() {
           }}
         >
           <div
+            data-testid="overwriteExerciseModal"
             className={modalStyles.modal}
             role="dialog"
             aria-modal="true"
@@ -519,6 +530,7 @@ function AddNewExercisePage() {
 
             <div className={modalStyles.modalActions}>
               <button
+                data-testid="cancelOverwriteExerciseButton"
                 type="button"
                 className={modalStyles.cancelButton}
                 onClick={cancelOverwrite}
@@ -527,6 +539,7 @@ function AddNewExercisePage() {
               </button>
 
               <button
+                data-testid="confirmOverwriteExerciseButton"
                 type="button"
                 className={modalStyles.confirmButton}
                 onClick={confirmOverwrite}

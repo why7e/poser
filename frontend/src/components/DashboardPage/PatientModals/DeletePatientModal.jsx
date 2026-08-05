@@ -52,6 +52,7 @@ function DeletePatientModal({ patient, onClose, onDelete }) {
         {deleteError && <p className={styles.errorText}>{deleteError}</p>}
         <div className={styles.modalActions}>
           <button
+            data-testid="cancelDeletePatientButton"
             type="button"
             className={styles.cancelButton}
             onClick={onClose}
