@@ -4,6 +4,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Iterable, Literal
 
+from .config import MatcherConfig
 from .landmarks import (
     POSE_CONNECTIONS,
     Landmark,
@@ -14,11 +15,28 @@ from .landmarks import (
 
 PoseType = Literal["start", "target"]
 
-#: Bones used for matching: the full skeleton minus the face.
+#: Matching defaults for an exercise the caller did not configure.
+_MATCHER_DEFAULTS = MatcherConfig()
+
+#: Hand landmarks. Their bones are a few centimetres long, so landmark noise
+#: swings their direction by tens of degrees and they carry no usable signal.
+_FINGER_LANDMARKS = frozenset(
+    {
+        int(PoseLandmark.LEFT_PINKY),
+        int(PoseLandmark.RIGHT_PINKY),
+        int(PoseLandmark.LEFT_INDEX),
+        int(PoseLandmark.RIGHT_INDEX),
+        int(PoseLandmark.LEFT_THUMB),
+        int(PoseLandmark.RIGHT_THUMB),
+    }
+)
+
+#: Bones used for matching: the full skeleton minus the face and the hands.
 DEFAULT_MATCH_CONNECTIONS: tuple[tuple[int, int], ...] = tuple(
     (start, end)
     for start, end in POSE_CONNECTIONS
     if min(start, end) >= int(PoseLandmark.LEFT_SHOULDER)
+    and not _FINGER_LANDMARKS & {start, end}
 )
 
 
@@ -275,8 +293,8 @@ class Exercise:
 
     name: str
     keystroke: str | None = None
-    tolerance_deg: float = 20.0
-    min_match_ratio: float = 0.8
+    tolerance_deg: float = _MATCHER_DEFAULTS.tolerance_deg
+    min_match_ratio: float = _MATCHER_DEFAULTS.min_match_ratio
     # Seconds the target pose must stay matched before the exercise counts.
     # 0 means the pose counts as soon as it matches (current behaviour).
     hold_duration_seconds: float = 0.0

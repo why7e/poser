@@ -9,9 +9,8 @@ watches the ranked matches each frame and:
     matched for long enough (see ``hold_duration_seconds``), consuming the
     arm. The next rep requires the start pose again.
 
-Poses with no ``start_pose`` are left untouched: the sequencer reports which one
-to *hold*, exactly reproducing the old ``PoseMatcher.match`` behavior, except
-the hold only begins after the required dwell time.
+Poses with no ``start_pose`` are left untouched: the sequencer reports the
+best-scoring standalone pose to *hold*, but only after the required dwell time.
 """
 
 from __future__ import annotations
@@ -129,14 +128,15 @@ class PoseSequencer:
             if r.start_pose in matched_names and r.name not in matched_names:
                 self._armed[r.name] = now
 
-        # 6. Hold: the single best matched pose drives the held key, but only if
-        #    it is standalone and has been matched long enough. A matched-but-
-        #    unarmed sequence target suppresses all output this frame.
+        # 6. Hold: the best matched *standalone* pose drives the held key once
+        #    it has been held long enough. Sequence targets are skipped rather
+        #    than suppressing the frame, so a higher-scoring sequence cannot
+        #    starve a standalone exercise.
         best = matched[0] if matched else None
         hold: MatchResult | None = None
-        if best is not None and best.start_pose is None:
-            if self._has_held_long_enough(best, now):
-                hold = best
+        standalone = next((r for r in matched if r.start_pose is None), None)
+        if standalone is not None and self._has_held_long_enough(standalone, now):
+            hold = standalone
 
         return SequencerDecision(best=best, hold=hold, tap=tap)
 

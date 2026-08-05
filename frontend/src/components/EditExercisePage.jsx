@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import Header from "./Header.jsx";
 import { toPynputKey, formatKeyDisplay } from "../utils/pynputKey.js";
-import { BACKEND_PORT } from "../constants.jsx";
+import {
+  BACKEND_PORT,
+  MIN_MATCH_RATIO,
+  TOLERANCE_DEG,
+} from "../constants.jsx";
 import saveExercisesIcon from "../assets/saveExercisesIcon.png";
 import backIcon from "../assets/back-icon.png";
+import usePatientName from "./shared/usePatientName.js";
 import styles from "../styles/EditExercisePage.module.css";
 import modalStyles from "../styles/Modal.module.css";
 
@@ -58,13 +63,14 @@ function EditExercisePage() {
 
   const exerciseNameFromUrl = searchParams.get("exercise");
   const returnPath = location.state?.from || "/session";
+  const patientName = usePatientName();
 
   // savedExerciseName = what's on the server, exerciseName = text field
   const [savedExerciseName, setSavedExerciseName] = useState("");
   const [exerciseName, setExerciseName] = useState("");
   const [keystroke, setKeystroke] = useState("");
-  const [toleranceDeg, setToleranceDeg] = useState(20);
-  const [minMatchRatio, setMinMatchRatio] = useState(0.85);
+  const [toleranceDeg, setToleranceDeg] = useState(TOLERANCE_DEG);
+  const [minMatchRatio, setMinMatchRatio] = useState(MIN_MATCH_RATIO);
   const [holdDurationSeconds, setHoldDurationSeconds] = useState(0);
   const [enabled, setEnabled] = useState(true);
   const [includeStartPose, setIncludeStartPose] = useState(false);
@@ -119,8 +125,8 @@ function EditExercisePage() {
     setSavedExerciseName(exercise.name);
     setExerciseName(exercise.name);
     setKeystroke(exercise.keystroke ?? "");
-    setToleranceDeg(exercise.tolerance_deg ?? 20);
-    setMinMatchRatio(exercise.min_match_ratio ?? 0.85);
+    setToleranceDeg(exercise.tolerance_deg ?? TOLERANCE_DEG);
+    setMinMatchRatio(exercise.min_match_ratio ?? MIN_MATCH_RATIO);
     setHoldDurationSeconds(exercise.hold_duration_seconds ?? 0);
     setEnabled(exercise.enabled ?? true);
     setIncludeStartPose(exercise.start_pose != null);
@@ -478,7 +484,13 @@ function EditExercisePage() {
 
   return (
     <div className={styles.page}>
-      <Header variant="blue" />
+      <Header variant="blue">
+        {patientName && exerciseName && (
+          <h1 className={styles.contextTitle}>
+            {patientName} <span aria-hidden="true">|</span> {exerciseName}
+          </h1>
+        )}
+      </Header>
 
       <main className={styles.main}>
         {(loading || message) && (

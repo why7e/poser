@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 import styles from "../styles/AddNewExercisePage.module.css";
 import modalStyles from "../styles/Modal.module.css";
 import Header from "./Header.jsx";
 import { toPynputKey, formatKeyDisplay } from "../utils/pynputKey.js";
-import { BACKEND_PORT } from "../constants.jsx";
+import {
+  BACKEND_PORT,
+  MIN_MATCH_RATIO,
+  TOLERANCE_DEG,
+} from "../constants.jsx";
 import usePatientName from "./shared/usePatientName.js";
+import backIcon from "../assets/back-icon.png";
 
 const DETECTION_GROUP_META = [
   { id: "left_upper", label: "Upper Left Limb" },
@@ -21,6 +26,9 @@ function AddNewExercisePage() {
   const patientExercisePath = patientId
     ? `/patients/${encodeURIComponent(patientId)}/exercises`
     : "/exercises";
+  const backDestination = patientId
+    ? `/patient/${encodeURIComponent(patientId)}`
+    : "/";
 
   const [exerciseName, setExerciseName] = useState("");
   const [detectingKey, setDetectingKey] = useState(false);
@@ -28,8 +36,8 @@ function AddNewExercisePage() {
   const [message, setMessage] = useState("");
   const [showOverwriteModal, setShowOverwriteModal] = useState(false);
   const [checkingExerciseName, setCheckingExerciseName] = useState(false);
-  const [toleranceDeg, setToleranceDeg] = useState(20);
-  const [minMatchRatio, setMinMatchRatio] = useState(0.85);
+  const [toleranceDeg, setToleranceDeg] = useState(TOLERANCE_DEG);
+  const [minMatchRatio, setMinMatchRatio] = useState(MIN_MATCH_RATIO);
   const [holdDurationSeconds, setHoldDurationSeconds] = useState(0);
   const [recordStartPose, setRecordStartPose] = useState(true);
   const [landmarks, setLandmarks] = useState([]);
@@ -497,6 +505,15 @@ function AddNewExercisePage() {
           </button>
         </div>
       </main>
+
+      <button
+        type="button"
+        className={styles.backButton}
+        onClick={() => navigate(backDestination)}
+        aria-label="Back"
+      >
+        <img src={backIcon} alt="" />
+      </button>
 
       {showOverwriteModal && (
         <div

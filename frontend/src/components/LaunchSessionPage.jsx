@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router";
 import { BACKEND_PORT } from "../constants.jsx";
 import usePatientName from "./shared/usePatientName.js";
 

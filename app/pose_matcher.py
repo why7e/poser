@@ -3,7 +3,8 @@ Pose matching engine.
 
 Decides whether a live ``PoseResult`` corresponds to any previously saved pose.
 Intentionally translation and scale independent by comparing unit vectors of
-each bone.
+each bone, and independent of the direction the patient is facing when matching
+in world space (see ``_yaw_aligned``).
 
 Poses outside of a given tolerance or match ratio are not considered a match,
 and will never be returned.
@@ -22,8 +23,7 @@ Typical use::
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
-from pathlib import Path
+from dataclasses import dataclass, replace
 from typing import Iterable, Literal, Mapping, Protocol
 
 from .config import MatcherConfig
@@ -38,9 +38,98 @@ from .exercise import DEFAULT_MATCH_CONNECTIONS, Exercise, ExercisePose
 
 #: Smallest bone length (in landmark units) we trust to define a direction;
 #: shorter than this and the unit vector is dominated by noise, so we skip it.
+#: Only used when the body is too occluded to measure a torso.
 _MIN_BONE_LENGTH = 1e-6
 
+#: The same floor expressed against the body itself. A bone shorter than this
+#: fraction of the hip-to-shoulder distance is noise whatever the units are.
+_MIN_BONE_FRACTION = 0.08
+
+#: Hip separation across the ground plane below which yaw cannot be measured,
+#: e.g. the patient is lying down. Metres, so world space only.
+_MIN_HIP_SEPARATION = 0.05
+
 PoseType = Literal["start", "target"]
+
+#: Either landmark storage form the matcher accepts: sparse (saved poses, keyed
+#: by landmark index) or dense (live results, indexed positionally).
+Points = (
+    Mapping[int, "Landmark | WorldLandmark"] | tuple["Landmark | WorldLandmark", ...]
+)
+
+
+def _indexed(points: Points) -> Iterable[tuple[int, Landmark | WorldLandmark]]:
+    """(index, landmark) pairs, for either storage form."""
+    if isinstance(points, tuple):
+        return enumerate(points)
+    return points.items()
+
+
+def _point(points: Points, index: int) -> Landmark | WorldLandmark | None:
+    """One landmark by index, or None if this pose does not carry it."""
+    if isinstance(points, tuple):
+        return points[index] if index < len(points) else None
+    return points.get(index)
+
+
+def _midpoint(
+    points: Points, left_index: int, right_index: int
+) -> tuple[float, float, float] | None:
+    left = _point(points, left_index)
+    right = _point(points, right_index)
+    if left is None or right is None:
+        return None
+    return (
+        (left.x + right.x) / 2,
+        (left.y + right.y) / 2,
+        (left.z + right.z) / 2,
+    )
+
+
+def _torso_scale(points: Points) -> float:
+    """Hip-to-shoulder distance, or 0.0 if either end is missing."""
+    hips = _midpoint(points, int(PoseLandmark.LEFT_HIP), int(PoseLandmark.RIGHT_HIP))
+    shoulders = _midpoint(
+        points, int(PoseLandmark.LEFT_SHOULDER), int(PoseLandmark.RIGHT_SHOULDER)
+    )
+    if hips is None or shoulders is None:
+        return 0.0
+    return math.dist(hips, shoulders)
+
+
+def _yaw_aligned(points: Points) -> Points | None:
+    """
+    Rotate about the vertical axis until the hip line squares up to the camera.
+
+    World landmarks are hip-centred and metric but keep the camera's axes, so a
+    patient standing on a different heading than the one they calibrated on
+    reports every bone rotated by that difference. Rotating about the hips
+    removes the heading and leaves trunk lean, and any twist of the shoulders
+    against the hips, untouched.
+
+    Returns None when there is no readable hip line to rotate against, e.g. a
+    pose saved from an arm-only landmark selection, or a patient lying down.
+    """
+    left = _point(points, int(PoseLandmark.LEFT_HIP))
+    right = _point(points, int(PoseLandmark.RIGHT_HIP))
+    if left is None or right is None:
+        return None
+
+    dx = right.x - left.x
+    dz = right.z - left.z
+    separation = math.hypot(dx, dz)
+    if separation < _MIN_HIP_SEPARATION:
+        return None
+
+    cos_yaw, sin_yaw = dx / separation, dz / separation
+    return {
+        index: replace(
+            point,
+            x=point.x * cos_yaw + point.z * sin_yaw,
+            z=point.z * cos_yaw - point.x * sin_yaw,
+        )
+        for index, point in _indexed(points)
+    }
 
 
 class ExerciseSource(Protocol):
@@ -102,6 +191,13 @@ class PoseMatcher:
         self._connections = (
             tuple(connections) if connections is not None else DEFAULT_MATCH_CONNECTIONS
         )
+        # Names of poses currently matched, which hold a widened tolerance until
+        # they break. See MatcherConfig.release_factor.
+        self._latched: set[str] = set()
+
+    def reset(self) -> None:
+        """Drop all hysteresis state. Call on session start/end."""
+        self._latched.clear()
 
     # ---- matching -----------------------------------------------------------
 
@@ -122,6 +218,8 @@ class PoseMatcher:
         error).
         """
         if not result.detected:
+            # The patient has left the frame; nothing may stay latched.
+            self._latched.clear()
             return []
 
         results: list[MatchResult] = []
@@ -174,6 +272,7 @@ class PoseMatcher:
             exercise.hold_duration_seconds if pose_type == "target" else 0.0
         )
         if not shared:
+            self._latched.discard(saved_pose.pose_name)
             return MatchResult(
                 name=saved_pose.pose_name,
                 keystroke=keystroke,
@@ -195,19 +294,36 @@ class PoseMatcher:
         ]
         compared = len(errors)
 
-        # Compare each error against tolerance_deg
-        within_tolerance = sum(1 for e in errors if e <= exercise.tolerance_deg)
-        score = within_tolerance / compared
+        # An already-matched pose keeps a wider tolerance until it breaks, so a
+        # bone resting on the threshold cannot toggle the match every frame.
+        tolerance = exercise.tolerance_deg * (
+            self._config.release_factor
+            if saved_pose.pose_name in self._latched
+            else 1.0
+        )
+        within_tolerance = sum(1 for e in errors if e <= tolerance)
+
+        # Scored against the bones the saved pose actually carries, so dropping
+        # a limb the therapist calibrated with counts as a failure rather than
+        # shrinking the denominator. Bones never visible on either side (legs
+        # below a laptop webcam, say) were never part of the exercise and are
+        # left out of the score entirely.
+        available_connections = len(saved_dirs)
+        score = within_tolerance / available_connections
 
         # A pose using only a few selected bones should not be forced to meet
         # the global minimum connection count.
-        available_connections = len(connections)
         required_connections = min(
             self._config.min_connections,
             available_connections,
         )
 
         matched = compared >= required_connections and score >= exercise.min_match_ratio
+
+        if matched:
+            self._latched.add(saved_pose.pose_name)
+        else:
+            self._latched.discard(saved_pose.pose_name)
 
         return MatchResult(
             name=saved_pose.pose_name,
@@ -225,20 +341,30 @@ class PoseMatcher:
 
     def _resolve_space(
         self, saved_pose: ExercisePose, result: PoseResult
-    ) -> tuple[
-        Mapping[int, Landmark | WorldLandmark] | tuple[Landmark | WorldLandmark, ...],
-        Mapping[int, Landmark | WorldLandmark] | tuple[Landmark | WorldLandmark, ...],
-    ]:
+    ) -> tuple[Points, Points]:
         """
         Choose the coordinate space that both the saved and live poses are
         defined in, preferring metric world space (camera-independent) when it
         is available on both sides, and falling back to normalized image space.
+
+        Yaw is only removed in world space; image-space depth is too noisy to
+        recover a heading from.
         """
         if (
             self._config.use_world_landmarks
             and saved_pose.world_landmarks
             and result.world_landmarks
         ):
+            if self._config.normalise_yaw:
+                # Realigned per exercise per frame; hoist to one call per frame
+                # if exercise counts ever grow enough to show up in the FPS.
+                saved_aligned = _yaw_aligned(saved_pose.world_landmarks)
+                live_aligned = _yaw_aligned(result.world_landmarks)
+                # Align both or neither. A canonicalised live pose compared
+                # against a saved one still in camera space is off by the
+                # patient's whole heading.
+                if saved_aligned is not None and live_aligned is not None:
+                    return saved_aligned, live_aligned
             return saved_pose.world_landmarks, result.world_landmarks
         return saved_pose.landmarks, result.landmarks
 
@@ -265,7 +391,7 @@ class PoseMatcher:
 
     def _bone_directions(
         self,
-        points: Mapping[int, Landmark | WorldLandmark]|tuple[Landmark | WorldLandmark, ...],
+        points: Points,
         connections: Iterable[tuple[int, int]],
     ) -> dict[tuple[int, int], tuple[float, float, float]]:
         """
@@ -278,17 +404,16 @@ class PoseMatcher:
         if not points:
             return directions
 
-        for start_index, end_index in connections:
-            if isinstance(points, dict):
-                start = points.get(start_index)
-                end = points.get(end_index)
+        # Scale the noise floor to the body so it holds in both metric world
+        # space and normalized image space.
+        torso = _torso_scale(points)
+        min_length = max(_MIN_BONE_LENGTH, torso * _MIN_BONE_FRACTION)
 
-                if start is None or end is None:
-                    continue
-            else:
-                if start_index >= len(points) or end_index >= len(points):
-                    continue
-                start, end = points[start_index], points[end_index]
+        for start_index, end_index in connections:
+            start = _point(points, start_index)
+            end = _point(points, end_index)
+            if start is None or end is None:
+                continue
             if (
                 start.visibility < cfg.min_visibility
                 or end.visibility < cfg.min_visibility
@@ -301,7 +426,7 @@ class PoseMatcher:
 
             length = math.sqrt(dx * dx + dy * dy + dz * dz)
 
-            if length < _MIN_BONE_LENGTH:
+            if length < min_length:
                 continue
             directions[(start_index, end_index)] = (
                 dx / length,
