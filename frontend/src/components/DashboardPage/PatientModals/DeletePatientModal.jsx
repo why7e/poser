@@ -1,12 +1,21 @@
 import { useState } from "react";
-import warningIcn from "../../../assets/warning-icon.png";
+import warningIcn from "../../../public/warning-icon.png";
 import styles from "../../../styles/Modal.module.css";
 
+/**
+ * DeletePatientModal: confirmation modal for permanently deleting a
+ * patient's profile and all associated data
+ * @param {object} patient - the patient to delete; must include patientId,
+ *   firstName, and lastName for display and the delete request
+ * @param {Function} onClose - called to dismiss the modal without deleting
+ * @param {Function} onDelete - called with patientId to perform the delete;
+ *   should reject/throw if the delete fails so the error can be surfaced here
+ */
 function DeletePatientModal({ patient, onClose, onDelete }) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
 
-  // handling submission of delete patient form
+  // Function handles submission of delete patient form
   const handleDelete = async () => {
     setIsDeleting(true);
     setDeleteError(null);

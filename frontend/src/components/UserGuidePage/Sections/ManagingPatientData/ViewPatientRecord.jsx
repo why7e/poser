@@ -1,10 +1,10 @@
 import GuideSection from "../../GuideSection";
 import Step from "../../Step";
 import stepStyles from "../../../../styles/Step.module.css";
-import patientListViewIcon from "../../../../assets/screenshots/patient-list-view-icon.png";
-import patientCardClick from "../../../../assets/screenshots/patient-card-click.png";
-import patientDetailView from "../../../../assets/screenshots/patient-detail-view.png";
-import arrowIcn from "../../../../assets/right-arrow.png";
+import patientListViewIcon from "../../../../public/screenshots/patient-list-view-icon.png";
+import patientCardClick from "../../../../public/screenshots/patient-card-click.png";
+import patientDetailView from "../../../../public/screenshots/patient-detail-view.png";
+import arrowIcn from "../../../../public/right-arrow.png";
 
 /**
  * ViewPatientRecord: user guide section covering how to view a patient's

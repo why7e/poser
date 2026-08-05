@@ -2,6 +2,16 @@
 import styles from "../../../styles/AddPatientModal.module.css";
 import usePatientForm from "./usePatientForm.js";
 
+/**
+ * EditPatientModal: modal form for updating an existing patient's personal details
+ *  - Reuses usePatientForm for field state/validation, prefilled from `patient`
+ * @param {object} patient - the patient being edited; must include patientId
+ *   and the editable fields (firstName, lastName, gender, birthDate, mrn,
+ *   type, photoUrl) to prefill the form
+ * @param {Function} onClose - called to dismiss the modal without saving
+ * @param {Function} onEdit - called with (patientId, payload) on submit;
+ *   should reject/throw if the save fails so the error can be surfaced here
+ */
 function EditPatientModal({ patient, onClose, onEdit }) {
   const {
     REHAB_TYPES,
@@ -20,6 +30,8 @@ function EditPatientModal({ patient, onClose, onEdit }) {
     buildPayload,
   } = usePatientForm(patient); // prefill from the patient so can edit
 
+  // Validates fields, builds the payload and delegates the save to the
+  // parent through onEdit using this patient's id.
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;

@@ -1,13 +1,13 @@
 import GuideSection from "../../GuideSection";
 import Step from "../../Step";
 import stepStyles from "../../../../styles/Step.module.css";
-import fullScreenBefore from "../../../../assets/screenshots/fullscreen-before.png";
-import fullScreenAfter from "../../../../assets/screenshots/fullscreen-after.png";
-import arrowIcn from "../../../../assets/right-arrow.png";
-import endSessionModal from "../../../../assets/screenshots/end-session-modal.png";
-import exerciseReportExcel from "../../../../assets/screenshots/exercise-report-excel.png";
-import pinIcon from "../../../../assets/screenshots/pin-icon.png";
-import pinnedOverGame from "../../../../assets/screenshots/pinned-over-game.png";
+import fullScreenBefore from "../../../../public/screenshots/fullscreen-before.png";
+import fullScreenAfter from "../../../../public/screenshots/fullscreen-after.png";
+import arrowIcn from "../../../../public/right-arrow.png";
+import endSessionModal from "../../../../public/screenshots/end-session-modal.png";
+import exerciseReportExcel from "../../../../public/screenshots/exercise-report-excel.png";
+import pinIcon from "../../../../public/screenshots/pin-icon.png";
+import pinnedOverGame from "../../../../public/screenshots/pinned-over-game.png";
 
 /**
  * IngameFeatures: user guide section covering extra controls available

@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "react-router";
 import styles from "../styles/Header.module.css";
-import logo from "../assets/logo.png";
-import userGuideIcn from "../assets/user-guide-icon.png";
+import logo from "../public/logo.png";
+import userGuideIcn from "../public/user-guide-icon.png";
 
 /**
  * Header: shared navigation bar at top of window and is rendered on every page

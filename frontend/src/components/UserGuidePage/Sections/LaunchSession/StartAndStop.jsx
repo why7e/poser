@@ -1,9 +1,9 @@
 import GuideSection from "../../GuideSection";
 import Step from "../../Step";
 import stepStyles from "../../../../styles/Step.module.css";
-import startSessionButton from "../../../../assets/screenshots/start-session-button.png";
-import sessionActiveState from "../../../../assets/screenshots/session-active-state.png";
-import endSessionButton from "../../../../assets/screenshots/end-session-button.png";
+import startSessionButton from "../../../../public/screenshots/start-session-button.png";
+import sessionActiveState from "../../../../public/screenshots/session-active-state.png";
+import endSessionButton from "../../../../public/screenshots/end-session-button.png";
 
 /**
  * StartAndStop: user guide section covering how to begin and end a live

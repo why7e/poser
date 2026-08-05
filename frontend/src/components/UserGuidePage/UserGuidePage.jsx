@@ -4,9 +4,9 @@ import Header from "../Header";
 import Sidebar from "./Sidebar";
 import { guideSection } from "../../data/guideSection.js";
 import styles from "../../styles/UserGuidePage.module.css";
-import leftArrowIcn from "../../assets/left-arrow.png";
-import rightArrowIcn from "../../assets/right-arrow.png";
-import backBtn from "../../assets/back-icon.png";
+import leftArrowIcn from "../../public/left-arrow.png";
+import rightArrowIcn from "../../public/right-arrow.png";
+import backBtn from "../../public/back-icon.png";
 
 /**
  * UserGuidePage: walkthrough guide for clinicians, made up of navigatable
@@ -52,6 +52,7 @@ function UserGuidePage() {
           </button>
         </div>
       </div>
+
       <div className={`${styles.main} ${!showSidebar ? styles.mainCentered : ""}`}>
         {showSidebar && (
           <Sidebar

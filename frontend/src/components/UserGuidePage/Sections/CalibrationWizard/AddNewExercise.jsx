@@ -1,15 +1,15 @@
 import GuideSection from "../../GuideSection";
 import Step from "../../Step";
 import stepStyles from "../../../../styles/Step.module.css";
-import patientCardDashboard from "../../../../assets/screenshots/dashboard-card-click.png";
-import patientRowDashboard from "../../../../assets/screenshots/dashboard-row-click.png";
-import addNewExerciseClick from "../../../../assets/screenshots/add-new-exercise-click.png";
-import exerciseNameField from "../../../../assets/screenshots/exercise-name-field.png";
-import keyBindingField from "../../../../assets/screenshots/key-binding-field.png";
-import detectionAreaSelect from "../../../../assets/screenshots/detection-area-select.png";
-import sensitivityThresholdsPreview from "../../../../assets/screenshots/sensitivity-thresholds.png";
-import poseOptions from "../../../../assets/screenshots/pose-options.png";
-import startCalibrationButton from "../../../../assets/screenshots/start-calibration-btn.png";
+import patientCardDashboard from "../../../../public/screenshots/dashboard-card-click.png";
+import patientRowDashboard from "../../../../public/screenshots/dashboard-row-click.png";
+import addNewExerciseClick from "../../../../public/screenshots/add-new-exercise-click.png";
+import exerciseNameField from "../../../../public/screenshots/exercise-name-field.png";
+import keyBindingField from "../../../../public/screenshots/key-binding-field.png";
+import detectionAreaSelect from "../../../../public/screenshots/detection-area-select.png";
+import sensitivityThresholdsPreview from "../../../../public/screenshots/sensitivity-thresholds.png";
+import poseOptions from "../../../../public/screenshots/pose-options.png";
+import startCalibrationButton from "../../../../public/screenshots/start-calibration-btn.png";
 
 /**
  * AddNewExercise: user guide section that walks clinicians through creating a

@@ -7,9 +7,9 @@ import styles from "../styles/LaunchSessionPage.module.css";
 import modalStyles from "../styles/Modal.module.css";
 import Header from "./Header.jsx";
 import VideoStream from "./VideoStream.jsx";
-import activeIcon from "../assets/active-icon.png";
-import inactiveIcon from "../assets/inactive-icon.png";
-import backIcon from "../assets/back-icon.png";
+import activeIcon from "../public/active-icon.png";
+import inactiveIcon from "../public/inactive-icon.png";
+import backIcon from "../public/back-icon.png";
 
 /**
  * LaunchSessionPage: main session control screen and lets the clincian

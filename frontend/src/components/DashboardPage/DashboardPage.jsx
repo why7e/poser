@@ -7,17 +7,23 @@ import EditPatientModal from "./PatientModals/EditPatientModal.jsx";
 import DeletePatientModal from "./PatientModals/DeletePatientModal.jsx";
 import MoreActionsMenu from "./MoreActionsMenu.jsx";
 import styles from "../../styles/DashboardPage.module.css";
+import listViewIcn from "../../public/list-view.png";
+import listViewSelectedIcn from "../../public/list-view-selected.png";
+import gridViewIcn from "../../public/grid-view.png";
+import gridViewSelectedIcn from "../../public/grid-view-selected.png";
+import backBtn from "../../public/back-icon.png";
+import searchIcn from "../../public/search-icon.png";
+import addPersonIcn from "../../public/add-person-icon.png";
+import defaultProfileIcn from "../../public/default-profile-icon.png";
 
-// icons
-import listViewIcn from "../../assets/list-view.png";
-import listViewSelectedIcn from "../../assets/list-view-selected.png";
-import gridViewIcn from "../../assets/grid-view.png";
-import gridViewSelectedIcn from "../../assets/grid-view-selected.png";
-import backBtn from "../../assets/back-icon.png";
-import searchIcn from "../../assets/search-icon.png";
-import addPersonIcn from "../../assets/add-person-icon.png";
-import defaultProfileIcn from "../../assets/default-profile-icon.png";
-
+/**
+ * Function extracts a user-facing error message from a failed fetch response,
+ * preferring the backend's `detail` field when present
+ * @param {Response} response - the failed fetch Response
+ * @param {string} fallbackMessage - message to use if the response body
+ *   has no usable `detail` (e.g. empty or non-JSON body)
+ * @returns {Promise<Error>} an Error ready to be thrown
+ */
 const responseError = async (response, fallbackMessage) => {
   try {
     const body = await response.json();
@@ -30,6 +36,12 @@ const responseError = async (response, fallbackMessage) => {
   return new Error(fallbackMessage);
 };
 
+/**
+ * DashboardPage: main patient list screen
+ *  - Supports grid/list views
+ *  - Search bar to searcg by patient's name or MRN
+ *  - and adding, editing, and deleting patients via more actions menu.
+ */
 function DashboardPage() {
   const navigate = useNavigate();
   const [patients, setPatients] = useState([]);
@@ -77,7 +89,11 @@ function DashboardPage() {
   }, []);
 
   // Handling Patients in Patient List 
-  // Add Patient 
+  /**
+   * Function creates a new patient on the backend and appends it to local state
+   * @param {object} newPatient - patient payload built by AddPatientModal
+   * @throws rethrows on failure so AddPatientModal can display the error
+   */
   const handleAddPatient = async (newPatient) => {
     try {
       const res = await fetch(`http://localhost:${BACKEND_PORT}/patients`, {
@@ -111,7 +127,13 @@ function DashboardPage() {
     }
   };
 
-  // Edit Patient
+  /**
+   * Function updates an existing patient on the backend and syncs the change into
+   * local state.
+   * @param {string} patientId - id of the patient being updated
+   * @param {object} updatedPatient - patient payload built by EditPatientModal
+   * @throws rethrows on failure so EditPatientModal can display the error
+   */
   const handleEditPatient = async (patientId, updatedPatient) => {
     try {
       const res = await fetch(
@@ -153,7 +175,11 @@ function DashboardPage() {
     }
   };
 
-  // Delete Patient
+  /**
+   * Deletes a patient on the backend and removes it from local state.
+   * @param {string} patientId - id of the patient to delete.
+   * @throws rethrows on failure so DeletePatientModal can display the error.
+   */
   const handleDeletePatient = async (patientId) => {
     try {
       const res = await fetch(`http://localhost:${BACKEND_PORT}/patients/${encodeURIComponent(patientId)}`, {
@@ -171,7 +197,7 @@ function DashboardPage() {
     }
   };
 
-  // Search functionality 
+  // Search functionality
   const filteredPatients = patients.filter((patient) => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return true;
@@ -182,7 +208,16 @@ function DashboardPage() {
     );
   });
 
-  // Helper functions 
+  // Helper function 
+  /**
+   * Formats a patient's name for compact display, abbreviating the first
+   * name to an initial if the full name would otherwise be too long
+   * (e.g. for grid card layout).
+   * @param {string} firstName - patient's first name.
+   * @param {string} lastName - patient's last name.
+   * @returns {string} the full name, or "F. Lastname" if the full name
+   *   exceeds 14 characters.
+   */
   const getDisplayName = (firstName, lastName) => {
     const fullName = `${firstName} ${lastName}`;
     return fullName.length > 14 ? `${firstName.charAt(0)}. ${lastName}` : fullName;

@@ -1,11 +1,11 @@
 import GuideSection from "../../GuideSection";
 import Step from "../../Step";
 import stepStyles from "../../../../styles/Step.module.css";
-import launchSessionPatientDetails from "../../../../assets/screenshots/launch-session-patient-details.png";
-import launchSessionDashboardMenu from "../../../../assets/screenshots/launch-session-dashboard-menu.png";
-import activeExercisesList from "../../../../assets/screenshots/active-exercises-list.png";
-import toggleExerciseMappings from "../../../../assets/screenshots/toggle-exercise-mappings.png";
-import cameraPreviewDetected from "../../../../assets/screenshots/camera-preview-detected.png";
+import launchSessionPatientDetails from "../../../../public/screenshots/launch-session-patient-details.png";
+import launchSessionDashboardMenu from "../../../../public/screenshots/launch-session-dashboard-menu.png";
+import activeExercisesList from "../../../../public/screenshots/active-exercises-list.png";
+import toggleExerciseMappings from "../../../../public/screenshots/toggle-exercise-mappings.png";
+import cameraPreviewDetected from "../../../../public/screenshots/camera-preview-detected.png";
 
 /**
  * GettingReadyForSession: user guide section covering pre-session setup:

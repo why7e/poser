@@ -1,9 +1,9 @@
 import GuideSection from "../../GuideSection";
 import Step from "../../Step";
 import stepStyles from "../../../../styles/Step.module.css";
-import startTargetPose from "../../../../assets/screenshots/start-target-pose.png";
-import captureTargetPose from "../../../../assets/screenshots/capture-target-pose.png";
-import targetPoseCompleted from "../../../../assets/screenshots/target-pose-completed.png";
+import startTargetPose from "../../../../public/screenshots/start-target-pose.png";
+import captureTargetPose from "../../../../public/screenshots/capture-target-pose.png";
+import targetPoseCompleted from "../../../../public/screenshots/target-pose-completed.png";
 
 /**
  * TargetPose: user guide section covering how to record the pose a patient

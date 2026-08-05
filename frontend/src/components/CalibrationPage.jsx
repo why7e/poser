@@ -6,12 +6,12 @@ import VideoStream from "./VideoStream.jsx";
 import { BACKEND_PORT } from "../constants.jsx";
 import usePatientName from "./shared/usePatientName.js";
 
-import captureNowIcon from "../assets/captureNowIcon.png";
-import timer3Icon from "../assets/3secsTimerIcon.png";
-import timer5Icon from "../assets/5secsTimerIcon.png";
-import timer10Icon from "../assets/10secsTimerIcon.png";
-import completedRecordingIcon from "../assets/completedRecordingIcon.png";
-import saveExercisesIcon from "../assets/saveExercisesIcon.png";
+import captureNowIcon from "../public/captureNowIcon.png";
+import timer3Icon from "../public/3secsTimerIcon.png";
+import timer5Icon from "../public/5secsTimerIcon.png";
+import timer10Icon from "../public/10secsTimerIcon.png";
+import completedRecordingIcon from "../public/completedRecordingIcon.png";
+import saveExercisesIcon from "../public/saveExercisesIcon.png";
 
 function CalibrationPage() {
   const navigate = useNavigate();

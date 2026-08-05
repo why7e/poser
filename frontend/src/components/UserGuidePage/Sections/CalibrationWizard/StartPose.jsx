@@ -1,9 +1,9 @@
 import GuideSection from "../../GuideSection";
 import Step from "../../Step";
 import stepStyles from "../../../../styles/Step.module.css";
-import webcamDetected from "../../../../assets/screenshots/webcam-detected.png";
-import captureStartPose from "../../../../assets/screenshots/capture-start-pose.png";
-import startPoseCompleted from "../../../../assets/screenshots/start-pose-completed.png";
+import webcamDetected from "../../../../public/screenshots/webcam-detected.png";
+import captureStartPose from "../../../../public/screenshots/capture-start-pose.png";
+import startPoseCompleted from "../../../../public/screenshots/start-pose-completed.png";
 
 /**
  * StartPose: user guide section covering how to record a patient's resting

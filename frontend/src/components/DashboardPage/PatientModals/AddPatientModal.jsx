@@ -1,6 +1,13 @@
 import styles from "../../../styles/AddPatientModal.module.css";
 import usePatientForm from "./usePatientForm.js";
 
+/**
+ * AddPatientModal: modal form for onboarding a new patient
+ *  - Shared field state, validation, and photo handling come from the usePatientForm hook
+ * @param {Function} onClose - called to dismiss the modal without saving
+ * @param {Function} onAdd - called with the built patient payload on submit;
+ *   should reject/throw if the save fails so the error can be surfaced here
+ */
 function AddPatientModal({ onClose, onAdd }) {
   const {
     REHAB_TYPES,
@@ -19,6 +26,8 @@ function AddPatientModal({ onClose, onAdd }) {
     buildPayload,
   } = usePatientForm();
 
+  // Function validates fields, builds the payload (resolves the photo to base64)
+  // and delegates the actual save to the parent via onAdd.
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
@@ -95,7 +104,7 @@ function AddPatientModal({ onClose, onAdd }) {
             </div>
           </div>
 
-          {/* name fields row */}
+          {/* first name and last name fields row */}
           <div className={styles.row}>
             <div className={styles.field}>
               <label 
@@ -187,7 +196,7 @@ function AddPatientModal({ onClose, onAdd }) {
             </div>
           </div>
 
-          {/* gender and rehabilitation type */}
+          {/* gender and rehabilitation type row */}
           <div className={styles.row}>
             <div className={styles.field}>
               <label

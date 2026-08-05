@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 import Header from "./Header.jsx";
 import { toPynputKey, formatKeyDisplay } from "../utils/pynputKey.js";
 import { BACKEND_PORT } from "../constants.jsx";
-import saveExercisesIcon from "../assets/saveExercisesIcon.png";
+import saveExercisesIcon from "../public/saveExercisesIcon.png";
 import styles from "../styles/SettingsPage.module.css";
 import modalStyles from "../styles/Modal.module.css";
 

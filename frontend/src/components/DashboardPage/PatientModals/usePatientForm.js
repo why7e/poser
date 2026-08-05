@@ -13,6 +13,11 @@ const NAME_REGEX = /^[A-Za-z\s'-]+$/;
 const MRN_REGEX = /^[A-Za-z0-9]+$/;
 const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 
+/**
+ * Function checks whether a string is a real calendar date in "YYYY-MM-DD" format
+ * @param {string} value - date string to validate.
+ * @returns {boolean} true if value is a valid ISO date.
+ */
 const isValidDate = (value) => {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) return false;
@@ -26,6 +31,11 @@ const isValidDate = (value) => {
   );
 };
 
+/**
+ * Function returns today's date as an ISO "YYYY-MM-DD" string, for comparing against
+ * a submitted date of birth.
+ * @returns {string} today's date in ISO format.
+ */
 const todayAsIsoDate = () => {
   const today = new Date();
   const year = today.getFullYear();
@@ -34,8 +44,15 @@ const todayAsIsoDate = () => {
   return `${year}-${month}-${day}`;
 };
 
-
-// shared field state, validation and photo handling for Add/Edit patient modals
+/**
+ * usePatientForm: shared field state, validation, and photo handling for
+ * the Add/Edit patient modals
+ * @param {object|null} initialPatient - existing patient to prefill the form
+ *   from (edit mode), or null to start blank (add mode). Should have:
+ *   { firstName, lastName, gender, birthDate, mrn, type, photoUrl }
+ * @returns {object} field values/setters, validation state and helpers, and
+ *   photo upload handlers, for use by the Add/Edit patient modal components
+ */
 function usePatientForm(initialPatient = null) {
   const [firstName, setFirstName] = useState(initialPatient?.firstName || "");
   const [lastName, setLastName] = useState(initialPatient?.lastName || "");
@@ -49,6 +66,10 @@ function usePatientForm(initialPatient = null) {
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState(null);
 
+  /**
+   * Function validates all form fields and updates `errors` accordingly.
+   * @returns {boolean} true if the form is valid (no errors)
+   */
   const validate = () => {
     const newErrors = {};
 
@@ -86,6 +107,11 @@ function usePatientForm(initialPatient = null) {
     return Object.keys(newErrors).length === 0;
   };
 
+  /**
+   * Function clears the validation error for a single field, when the user
+   * starts correcting it.
+   * @param {string} field - key of the field to clear (e.g. "firstName").
+   */
   const clearError = (field) => {
     if (errors[field]) {
       setErrors((prev) => {
@@ -105,7 +131,7 @@ function usePatientForm(initialPatient = null) {
       reader.readAsDataURL(file);
     });
 
-  // handling profile picture file selection and preview 
+  // Function that handles profile picture file selection and preview 
   const handlePhotoChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -131,14 +157,15 @@ function usePatientForm(initialPatient = null) {
     setPhotoPreview(URL.createObjectURL(file));
   };
 
+  // clears the currently selected/previewed photo, releasing its object URL
   const handleRemovePhoto = () => {
     if (photoPreview) URL.revokeObjectURL(photoPreview);
     setPhotoFile(null);
     setPhotoPreview(null);
   };
 
-  // builds the payload to send to the backend, resolving the photo to base64 (or keeping
-  // the existing photoUrl if nothing new was picked)
+  // Function that builds the payload to send to the backend, resolving the photo 
+  // to base64 (or keeps existing photoUrl if nothing new was picked)
   const buildPayload = async () => {
     const photoData = photoFile ? await fileToBase64(photoFile) : photoPreview;
     return {

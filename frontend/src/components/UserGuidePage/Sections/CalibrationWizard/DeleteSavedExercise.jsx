@@ -1,8 +1,8 @@
 import GuideSection from "../../GuideSection";
 import Step from "../../Step";
 import stepStyles from "../../../../styles/Step.module.css";
-import clickDeleteMapping from "../../../../assets/screenshots/click-delete-mapping.png";
-import deleteExerciseModal from "../../../../assets/screenshots/delete-exercise-modal.png";
+import clickDeleteMapping from "../../../../public/screenshots/click-delete-mapping.png";
+import deleteExerciseModal from "../../../../public/screenshots/delete-exercise-modal.png";
 
 /**
  * DeleteSavedExercise: user guide section explaining how to permanently

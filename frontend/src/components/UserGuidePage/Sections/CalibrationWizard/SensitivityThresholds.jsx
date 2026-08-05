@@ -1,10 +1,10 @@
 import GuideSection from "../../GuideSection";
 import Step from "../../Step";
 import stepStyles from "../../../../styles/Step.module.css";
-import jointAngleSlider from "../../../../assets/screenshots/joint-angle-slider.png";
-import matchRatioSlider from "../../../../assets/screenshots/match-ratio-slider.png";
-import holdDurationSlider from "../../../../assets/screenshots/hold-duration-slider.png";
-import saveEditsThresholds from "../../../../assets/screenshots/save-edits-thresholds.png";
+import jointAngleSlider from "../../../../public/screenshots/joint-angle-slider.png";
+import matchRatioSlider from "../../../../public/screenshots/match-ratio-slider.png";
+import holdDurationSlider from "../../../../public/screenshots/hold-duration-slider.png";
+import saveEditsThresholds from "../../../../public/screenshots/save-edits-thresholds.png";
 
 /**
  * SensitivityThresholds: user guide section explaining the three sliders

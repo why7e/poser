@@ -1,10 +1,10 @@
 import GuideSection from "../../GuideSection";
 import Step from "../../Step";
 import stepStyles from "../../../../styles/Step.module.css";
-import editMappingPatientDetails from "../../../../assets/screenshots/edit-mapping-patient-details.png";
-import editMappingLaunchSession from "../../../../assets/screenshots/edit-mapping-launch-session.png";
-import editExerciseMappingForm from "../../../../assets/screenshots/edit-exercise-mapping-form.png";
-import redoCalibrationSaveEdits from "../../../../assets/screenshots/redo-calibration-save-edits.png";
+import editMappingPatientDetails from "../../../../public/screenshots/edit-mapping-patient-details.png";
+import editMappingLaunchSession from "../../../../public/screenshots/edit-mapping-launch-session.png";
+import editExerciseMappingForm from "../../../../public/screenshots/edit-exercise-mapping-form.png";
+import redoCalibrationSaveEdits from "../../../../public/screenshots/redo-calibration-save-edits.png";
 
 /**
  * EditSavedExercise: user guide section covering how to open and update an
@@ -20,7 +20,7 @@ function EditSavedExercise({ onNavigate }) {
       title="Edit Saved Exercise Mapping"
       description="Adjust how precisely a patient must match the pose to trigger the key press in the Add/Edit Exercise Page."
       onNext={() => onNavigate("delete-saved-exercise")}
-      nextLabel="Getting Started For Rehab"
+      nextLabel="Delete Saved Exercise"
     >
       <Step
         number="01"

@@ -1,10 +1,10 @@
 import GuideSection from "../../GuideSection";
 import Step from "../../Step";
 import stepStyles from "../../../../styles/Step.module.css";
-import moreActionsOpenClick from "../../../../assets/screenshots/more-actions-open-click.png";
-import moreActionsOpenDelete from "../../../../assets/screenshots/more-actions-open-delete.png";
-import deleteConfirmModal from "../../../../assets/screenshots/delete-confirm-modal.png";
-import arrowIcn from "../../../../assets/right-arrow.png";
+import moreActionsOpenClick from "../../../../public/screenshots/more-actions-open-click.png";
+import moreActionsOpenDelete from "../../../../public/screenshots/more-actions-open-delete.png";
+import deleteConfirmModal from "../../../../public/screenshots/delete-confirm-modal.png";
+import arrowIcn from "../../../../public/right-arrow.png";
 
 /**
  * DeletePatientRecord: user guide section explaining how to permanently
