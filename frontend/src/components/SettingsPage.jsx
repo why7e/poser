@@ -6,6 +6,8 @@ import { BACKEND_PORT } from "../constants.jsx";
 import saveExercisesIcon from "../assets/saveExercisesIcon.png";
 import styles from "../styles/SettingsPage.module.css";
 import modalStyles from "../styles/Modal.module.css";
+import backIcon from "../assets/back-icon.png";
+import usePatientName from "./shared/usePatientName.js";
 
 const DETECTION_GROUP_META = [
   { id: "left_upper", label: "Upper Left Limb" },
@@ -54,6 +56,7 @@ function SettingsPage() {
   const poseFromUrl = searchParams.get("pose");
   // Page that opened edit (Launch, patient details, etc.). Default to session.
   const returnTo = location.state?.from || "/session";
+  const patientName = usePatientName();
 
   const [poseName, setPoseName] = useState("");
   const [exerciseName, setExerciseName] = useState("");
@@ -498,7 +501,13 @@ function SettingsPage() {
 
   return (
     <div className={styles.page}>
-      <Header variant="blue" />
+      <Header variant="blue">
+        {patientName && exerciseName && (
+          <h1 className={styles.contextTitle}>
+            {patientName} <span aria-hidden="true">|</span> {exerciseName}
+          </h1>
+        )}
+      </Header>
 
       <main className={styles.main}>
         {(loading || message) && (
@@ -736,6 +745,15 @@ function SettingsPage() {
           </div>
         </div>
       </main>
+
+      <button
+        type="button"
+        className={styles.backButton}
+        onClick={() => navigate(returnTo)}
+        aria-label="Back"
+      >
+        <img src={backIcon} alt="" />
+      </button>
 
       {showCalibrationModal && (
         <div

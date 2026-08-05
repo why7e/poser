@@ -2,6 +2,7 @@ import { useState } from 'react';
 // reuse same styling
 import styles from '../../../styles/AddPatientModal.module.css';
 import usePatientForm from './usePatientForm.js';
+import { PATIENT_NAME_MAX_LENGTH } from '../../../utils/patientName.js';
 
 function EditPatientModal({ patient, onClose, onEdit }) {
   const {
@@ -87,7 +88,8 @@ function EditPatientModal({ patient, onClose, onEdit }) {
               <label className={styles.fieldLabel} htmlFor="firstName">First Name</label>
               <input
                 className={`${styles.fieldInput} ${errors.firstName ? styles.inputError : ''}`}
-                id="firstName" type="text" value={firstName}
+                id="firstName" type="text" maxLength={PATIENT_NAME_MAX_LENGTH}
+                value={firstName}
                 onChange={(e) => { setFirstName(e.target.value); clearError('firstName'); }}
               />
               {errors.firstName && <span className={styles.errorText}>{errors.firstName}</span>}
@@ -96,7 +98,8 @@ function EditPatientModal({ patient, onClose, onEdit }) {
               <label className={styles.fieldLabel} htmlFor="lastName">Last Name</label>
               <input
                 className={`${styles.fieldInput} ${errors.lastName ? styles.inputError : ''}`}
-                id="lastName" type="text" value={lastName}
+                id="lastName" type="text" maxLength={PATIENT_NAME_MAX_LENGTH}
+                value={lastName}
                 onChange={(e) => { setLastName(e.target.value); clearError('lastName'); }}
               />
               {errors.lastName && <span className={styles.errorText}>{errors.lastName}</span>}
