@@ -8,14 +8,25 @@ import styles from "../styles/PatientExerciseDetailsPage.module.css";
 
 const apiUrl = (path) => `http://localhost:${BACKEND_PORT}${path}`;
 
-// Format backend values for clear clinician-facing display.
-function formatDate(date) {
+/**
+ * Function formats a backend "YYYY-MM-DD" date string as "DD/MM/YYYY" for
+ * clinician-facing display
+ * @param {string} date - ISO date string, or not provided
+ * @returns {string} formatted date, or "Not provided" if empty
+ */
+const formatDate = (date) => {
   if (!date) return "Not provided";
   const parts = date.split("-");
   return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : date;
 }
 
-function formatKey(key) {
+/**
+ * Function formats a raw key binding into a readable display label
+ * (e.g. "up" -> "UP ARROW")
+ * @param {string} key - raw key value stored on the exercise
+ * @returns {string} display-ready key label, or "NOT ASSIGNED" if empty
+ */
+const formatKey = (key) => {
   if (!key) return "NOT ASSIGNED";
 
   const aliases = {
@@ -33,12 +44,24 @@ function formatKey(key) {
     .toUpperCase();
 }
 
-function exerciseDisplayName(exercise) {
+/**
+ * Function creates a clinician-facing exercise name, stripping any internal
+ * start/target-pose suffix that may appear on legacy exercise records.
+ * @param {object} exercise - exercise record with `exercise_name` or `name`.
+ * @returns {string} display-ready exercise name.
+ */
+const exerciseDisplayName = (exercise) => {
   // Hide internal pose suffixes if legacy exercise data is encountered.
   const name = exercise.exercise_name || exercise.name || "Unnamed Exercise";
   return name.replace(/(?:[_\s-](?:start|target)[_\s-]?pose)$/i, "");
 }
 
+/**
+ * PatientExerciseDetailsPage: displays a read-only view of a patient's profile
+ * and their exercise mappings, with actions to add, edit, delete exercises, or
+ * launch a session for this patient
+ * Reads `:patientId` from the route
+ */
 function PatientExerciseDetailsPage() {
   const { patientId } = useParams();
   const navigate = useNavigate();
@@ -99,7 +122,13 @@ function PatientExerciseDetailsPage() {
     return () => controller.abort();
   }, [loadPatient, selectPatient]);
 
-
+  /**
+   * Function ensures the backend has this patient selected before navigating so
+   * the destination page (session/exercise pages) operates on the right
+   * patient's data
+   * @param {string} destination - route path to navigate to
+   * @param {object} [options] - react-router navigate options
+   */
   const navigateForPatient = async (destination, options) => {
     try {
       await selectPatient();

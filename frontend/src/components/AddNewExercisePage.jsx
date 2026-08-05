@@ -14,6 +14,13 @@ const DETECTION_GROUP_META = [
   { id: "right_lower", label: "Lower Right Limb" },
 ];
 
+/**
+ * AddNewExercisePage: form for configuring a brand new exercise mapping
+ * (name, key binding, detection area, sensitivity, pose options) before
+ * handing off to the CalibrationPage to actually record the poses
+ * Reads an optional `:patientId` route param; when present, the exercise
+ * is scoped to that patient rather than saved globally
+ */
 function AddNewExercisePage() {
   const navigate = useNavigate();
   const { patientId } = useParams();
@@ -48,6 +55,14 @@ function AddNewExercisePage() {
       })),
   }));
 
+  /**
+   * Function creates the exercise record on the backend (as a not-yet-enabled 
+   * draft to be filled in with poses during calibration)
+   * @param {boolean} overwrite - if true, replaces an existing exercise with
+   *   the same name instead of failing.
+   * @returns {Promise<object>} the created exercise record.
+   * @throws if the request fails.
+   */
   const createExercise = async (overwrite = false) => {
     const trimmedName = exerciseName.trim();
 
@@ -81,6 +96,8 @@ function AddNewExercisePage() {
     return data.exercise;
   };
 
+  // While detecting a key binding, listen for the next keydown and resolve
+  // it to a pynput-compatible key name.
   useEffect(() => {
     if (!detectingKey) return;
 
@@ -103,6 +120,7 @@ function AddNewExercisePage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [detectingKey]);
 
+  // Load the list of trackable joints/landmarks on mount
   useEffect(() => {
     async function fetchLandmarks() {
       try {
@@ -122,6 +140,12 @@ function AddNewExercisePage() {
     fetchLandmarks();
   }, []);
 
+
+  /**
+   * Function validates the form, checks whether an exercise with this name
+   * already exists (and overwrite if so), creates the exercise, and
+   * navigates to the calibration page to record pose(s).
+   */
   const startCalibration = async () => {
     const trimmedName = exerciseName.trim();
 
@@ -179,6 +203,8 @@ function AddNewExercisePage() {
     }
   };
 
+  // Function confirms overwriting an existing exercise of the same name and
+  // then proceeds to calibration
   const confirmOverwrite = async () => {
     try {
       setShowOverwriteModal(false);
@@ -198,11 +224,15 @@ function AddNewExercisePage() {
     }
   };
 
+  // Function cancels the overwrite prompt, prompting the user to pick a
+  // different name
   const cancelOverwrite = () => {
     setShowOverwriteModal(false);
     setMessage("Please enter a different exercise name.");
   };
 
+  // Function navigates to the calibration page, passing along the exercise 
+  // config needed to record its poses
   const navigateToCalibration = () => {
     const trimmedName = exerciseName.trim();
     const patientDetailsPath = patientId
@@ -220,7 +250,8 @@ function AddNewExercisePage() {
     });
   };
 
-  function toggleFullBody(checked) {
+  // Function selects full body (all joints, represented as null) or clears selection
+  const toggleFullBody = (checked) => {
     if (checked) {
       setSelectedLandmarks(null);
     } else {
@@ -228,18 +259,21 @@ function AddNewExercisePage() {
     }
   }
 
-  function isJointSelected(jointId) {
+  // Function returns whether a given joint id is currently selected
+  const isJointSelected = (jointId) => {
     if (selectedLandmarks === null) return true;
     return selectedLandmarks.includes(jointId);
   }
 
-  function getGroupSelectedCount(group) {
+  // Function returns how many joints within a detection group are selected
+  const getGroupSelectedCount = (group) => {
     if (selectedLandmarks === null) return group.joints.length;
     return group.joints.filter((joint) => selectedLandmarks.includes(joint.id))
       .length;
   }
 
-  function isGroupFullySelected(group) {
+  // Function returns whether every joint within a detection group is selected
+  const isGroupFullySelected = (group) => {
     if (selectedLandmarks === null) return true;
     return (
       group.joints.length > 0 &&
@@ -247,7 +281,8 @@ function AddNewExercisePage() {
     );
   }
 
-  function toggleJoint(jointId) {
+  // Function toggles a single joint's selection on or off
+  const toggleJoint = (jointId) => {
     setSelectedLandmarks((current) => {
       if (current === null) {
         return landmarks
@@ -261,7 +296,8 @@ function AddNewExercisePage() {
     });
   }
 
-  function toggleGroupSelectAll(group) {
+  // Function selects or deselects every joint within a detection group at once
+  const toggleGroupSelectAll = (group) => {
     const jointIds = group.joints.map((joint) => joint.id);
     setSelectedLandmarks((current) => {
       if (current === null) {
