@@ -14,14 +14,20 @@ const DETECTION_GROUP_META = [
   { id: "right_lower", label: "Lower Right Limb" },
 ];
 
-function exerciseImageUrl(imagePath) {
+/**
+ * Function builds the URL for a saved pose image, adding a cache-busting query
+ * param so the browser doesn't serve a stale image after recalibration.
+ * @param {string} imagePath - backend-relative image path, or falsy.
+ * @returns {string} full image URL, or "" if no path was given.
+ */
+const exerciseImageUrl = (imagePath) => {
   if (!imagePath) return "";
   const path = imagePath.startsWith("/") ? imagePath.slice(1) : imagePath;
   return `http://localhost:${BACKEND_PORT}/${path}?v=${Date.now()}`;
 }
 
-/** Compare joint selections. null = full body (all landmark IDs). */
-function jointsEqual(a, b, allLandmarkIds) {
+/** Function compares joint selections. null = full body (all landmark IDs). */
+const jointsEqual = (a, b, allLandmarkIds) => {
   const resolve = (joints) => {
     if (joints === null) {
       return [...allLandmarkIds].sort((x, y) => x - y);
@@ -36,7 +42,7 @@ function jointsEqual(a, b, allLandmarkIds) {
 }
 
 /** API expects null for full body, otherwise a list of IDs. */
-function landmarksPayload(selectedJoints, allLandmarkIds) {
+const landmarksPayload = (selectedJoints, allLandmarkIds) => {
   if (selectedJoints === null) return null;
   if (
     allLandmarkIds.length > 0 &&
@@ -47,6 +53,14 @@ function landmarksPayload(selectedJoints, allLandmarkIds) {
   return selectedJoints;
 }
 
+/**
+ * SettingsPage: edit form for an existing exercise's name, key binding,
+ * detection area, sensitivity thresholds, and pose options
+ *  - Changing the joint selection or pose options requires redoing calibration 
+ *    before the edit can be saved, since the recorded poses would no longer match
+ *  - Reads the target exercise from the `pose` query param, defaulting to the
+ *    most recently created exercise if it's absent or doesn't match
+ */
 function SettingsPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -95,7 +109,14 @@ function SettingsPage() {
       })),
   }));
 
-  async function loadExercise(exerciseHint) {
+  /**
+   * Function loads the exercise to edit: the one matching `exerciseHint` 
+   * (the `pose` query param)
+   *  - if it exists among saved exercises, otherwise the most recently created one
+   *  - populates all form state from the result
+   * @param {string|null} exerciseHint - exercise name to prefer, if valid.
+   */
+  const loadExercise = async (exerciseHint) => {
     setLoading(true);
     setMessage("");
 
@@ -145,8 +166,9 @@ function SettingsPage() {
     }
   }
 
+  // Load the list of trackable joints/landmarks on mount
   useEffect(() => {
-    async function fetchLandmarks() {
+    const fetchLandmarks = async () => {
       try {
         const response = await fetch(
           `http://localhost:${BACKEND_PORT}/landmarks`,
@@ -164,13 +186,14 @@ function SettingsPage() {
     fetchLandmarks();
   }, []);
 
+  // Re-load whenever the target exercise (via URL) or navigation changes
   useEffect(() => {
     queueMicrotask(() => {
       loadExercise(poseFromUrl);
     });
   }, [poseFromUrl, location.key]);
 
-  // Drop the one-shot flag so refresh/back doesn't keep reopening the modal.
+  // Drop the one-shot flag so refresh/back doesn't keep reopening the modal
   useEffect(() => {
     if (!location.state?.calibrationComplete) return;
     navigate(`${location.pathname}${location.search}`, {
@@ -179,6 +202,8 @@ function SettingsPage() {
     });
   }, [location.pathname, location.search, location.state, navigate]);
 
+  // While detecting a key binding, listen for the next keydown and resolve
+  // it to a pynput-compatible key name
   useEffect(() => {
     if (!detectingKey) return;
 
@@ -200,11 +225,17 @@ function SettingsPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [detectingKey]);
 
-  function handleStartPoseToggle(checked) {
+  // Updates whether a start pose should be included for this exercise
+  const handleStartPoseToggle = (checked) => {
     setHasStartPose(checked);
   }
 
-  async function handleSave() {
+  /**
+   * Function validates and saves non-pose edits (name, key, thresholds, joints)
+   * to the existing exercise. Blocked if the joint selection or pose options
+   * have changed, since those require redoing calibration instead.
+   */
+  const handleSave = async () => {
     if (!poseName) {
       setMessage("No exercise to save.");
       return;
@@ -309,7 +340,13 @@ function SettingsPage() {
     }
   }
 
-  async function handleRedoCalibration() {
+  /**
+   * Function starts a full recalibration: renames the exercise if needed,
+   * patches non-pose settings so they survive even if calibration is abandoned,
+   * seeds a fresh calibration draft, and navigates to CalibrationPage to
+   * re-record the poses
+   */
+  const handleRedoCalibration = async () => {
     if (!poseName) {
       setMessage("No exercise to calibrate.");
       return;
@@ -443,7 +480,8 @@ function SettingsPage() {
   const toleranceFill = `${(toleranceDeg / 45) * 100}%`;
   const ratioFill = `${((minMatchRatio - 0.5) / 0.5) * 100}%`;
 
-  function toggleFullBody(checked) {
+  // Selects full body (all joints, represented as null) or clears selection
+  const toggleFullBody = (checked) => {
     if (checked) {
       setSelectedJoints(null);
     } else {
@@ -451,18 +489,21 @@ function SettingsPage() {
     }
   }
 
-  function isJointSelected(jointId) {
+  // Returns whether a given joint id is currently selected
+  const isJointSelected = (jointId) => {
     if (selectedJoints === null) return true;
     return selectedJoints.includes(jointId);
   }
 
-  function getGroupSelectedCount(group) {
+  // Returns how many joints within a detection group are selected
+  const getGroupSelectedCount = (group) => {
     if (selectedJoints === null) return group.joints.length;
     return group.joints.filter((joint) => selectedJoints.includes(joint.id))
       .length;
   }
 
-  function isGroupFullySelected(group) {
+  // Returns whether every joint within a detection group is selected
+  const isGroupFullySelected = (group) => {
     if (selectedJoints === null) return true;
     return (
       group.joints.length > 0 &&
@@ -470,7 +511,8 @@ function SettingsPage() {
     );
   }
 
-  function toggleJoint(jointId) {
+  // Toggles a single joint's selection on or off
+  const toggleJoint = (jointId) => {
     setSelectedJoints((current) => {
       if (current === null) {
         return landmarks
@@ -484,7 +526,8 @@ function SettingsPage() {
     });
   }
 
-  function toggleGroupSelectAll(group) {
+  // Selects or deselects every joint within a detection group at once
+  const toggleGroupSelectAll = (group) => {
     const jointIds = group.joints.map((joint) => joint.id);
     setSelectedJoints((current) => {
       if (current === null) {

@@ -122,7 +122,7 @@ function AddNewExercisePage() {
 
   // Load the list of trackable joints/landmarks on mount
   useEffect(() => {
-    async function fetchLandmarks() {
+    const fetchLandmarks = async () => {
       try {
         const response = await fetch(
           `http://localhost:${BACKEND_PORT}/landmarks`,
