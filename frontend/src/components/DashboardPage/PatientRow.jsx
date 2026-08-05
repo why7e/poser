@@ -1,0 +1,72 @@
+import MoreActionsMenu from "./MoreActionsMenu.jsx";
+import styles from "../../styles/DashboardPage.module.css";
+import {
+  formatPatientFirstName,
+  formatPatientLastName,
+} from "../../utils/patientName.js";
+
+/**
+ * Displays a patient in the dashboard's list view.
+ *
+ * @param {Object} props
+ * @param {Object} props.patient
+ * @param {Object} props.actions
+ * @param {Function} props.onOpen
+ */
+function PatientRow({
+  patient,
+  actions,
+  onOpen,
+}) {
+  return (
+    <tr
+      className={styles.listRow}
+      onClick={onOpen}
+    >
+      <td
+        className={styles.listCell}
+        title={patient.firstName}
+      >
+        {formatPatientFirstName(
+          patient.firstName,
+          patient.lastName,
+        )}
+      </td>
+
+      <td
+        className={styles.listCell}
+        title={patient.lastName}
+      >
+        {formatPatientLastName(
+          patient.firstName,
+          patient.lastName,
+        )}
+      </td>
+
+      <td className={styles.listCell}>
+        {patient.birthDate}
+      </td>
+
+      <td className={styles.listCell}>
+        {patient.mrn}
+      </td>
+
+      <td className={styles.listCell}>
+        {patient.type}
+      </td>
+
+      <td className={styles.listCell}>
+        {patient.gender}
+      </td>
+
+      <td
+        className={styles.listCellActions}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <MoreActionsMenu {...actions} />
+      </td>
+    </tr>
+  );
+}
+
+export default PatientRow;

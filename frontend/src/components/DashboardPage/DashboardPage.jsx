@@ -2,16 +2,12 @@ import { BACKEND_PORT } from '../../constants.jsx';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import Header from '../Header.jsx';
+import PatientCard from './PatientCard.jsx';
+import PatientRow from './PatientRow.jsx';
 import AddPatientModal from './PatientModals/AddPatientModal.jsx';
 import EditPatientModal from './PatientModals/EditPatientModal.jsx';
 import DeletePatientModal from './PatientModals/DeletePatientModal.jsx';
-import MoreActionsMenu from './MoreActionsMenu.jsx';
 import styles from '../../styles/DashboardPage.module.css';
-import {
-  formatPatientFirstName,
-  formatPatientLastName,
-  formatPatientName,
-} from '../../utils/patientName.js';
 
 // icons
 import listViewIcn from '../../public/list-view.png';
@@ -21,7 +17,6 @@ import gridViewSelectedIcn from '../../public/grid-view-selected.png';
 import backBtn from '../../public/back-icon.png';
 import searchIcn from '../../public/search-icon.png';
 import addPersonIcn from '../../public/add-person-icon.png';
-import defaultProfileIcn from '../../public/default-profile-icon.png';
 
 /**
  * Function extracts a user-facing error message from a failed fetch response,
@@ -215,6 +210,26 @@ function DashboardPage() {
     );
   });
 
+
+  const openPatient = (patientId) => {
+    navigate(`/patient/${encodeURIComponent(patientId)}`);
+  };
+
+  const createPatientActions = (patient) => ({
+    onLaunchSession: () =>
+      navigate(`/session?patient=${encodeURIComponent(patient.patientId)}`),
+
+    onEdit: () => {
+      setSelectedPatient(patient);
+      setIsEditModalOpen(true);
+    },
+
+    onDelete: () => {
+      setSelectedPatient(patient);
+      setIsDeleteModalOpen(true);
+    },
+  });
+
   return (
     <div className={styles.dashboardPage}>
       <Header>
@@ -266,51 +281,12 @@ function DashboardPage() {
         {profileView === "grid" ? (
           <div className={styles.gridView}>
             {filteredPatients.map((patient) => (
-              <div
+              <PatientCard
                 key={patient.patientId}
-                className={styles.card}
-                // navigate to patient details page using patient id as it is unique
-                onClick={() => navigate(`/patient/${encodeURIComponent(patient.patientId)}`)}
-              >
-                {/* display patient's profile photo */}
-                {patient.photoUrl ? (
-                  <img
-                    src={patient.photoUrl}
-                    alt={`${patient.firstName} ${patient.lastName}`}
-                    className={styles.cardPhoto}
-                  />
-                ) : (
-                  <img
-                    src={defaultProfileIcn}
-                    alt="default profile icon"
-                    className={styles.cardPhotoPlaceholder}
-                  />
-                )}
-
-                {/* show patient's full name */}
-                <div className={styles.cardNameRow}>
-                  <p
-                    className={styles.cardName}
-                    title={`${patient.firstName} ${patient.lastName}`}
-                  >
-                    {formatPatientName(patient.firstName, patient.lastName)}
-                  </p>
-                  <MoreActionsMenu
-                    onLaunchSession={() => navigate(`/session?patient=${encodeURIComponent(patient.patientId)}`)}
-                    onEdit={() => {
-                      setSelectedPatient(patient);
-                      setIsEditModalOpen(true);
-                    }}
-                    onDelete={() => {
-                      setSelectedPatient(patient);
-                      setIsDeleteModalOpen(true);
-                    }}
-                  />
-                </div>
-
-                {/* show patient's rehabilitation type */}
-                <p className={styles.patientType}>{patient.type}</p>
-              </div>
+                patient={patient}
+                actions={createPatientActions(patient)}
+                onOpen={() => openPatient(patient.patientId)}
+              />
             ))}
 
             {/* Onboard new patient card to prompt clinician to add patient to dashboard */}
@@ -344,44 +320,12 @@ function DashboardPage() {
             </thead>
             <tbody>
               {filteredPatients.map((patient) => (
-                <tr
-                  className={styles.listRow}
+                <PatientRow
                   key={patient.patientId}
-                  onClick={() => navigate(`/patient/${encodeURIComponent(patient.patientId)}`)}
-                >
-                  <td className={styles.listCell} title={patient.firstName}>
-                    {formatPatientFirstName(
-                      patient.firstName,
-                      patient.lastName,
-                    )}
-                  </td>
-                  <td className={styles.listCell} title={patient.lastName}>
-                    {formatPatientLastName(
-                      patient.firstName,
-                      patient.lastName,
-                    )}
-                  </td>
-                  <td className={styles.listCell}>{patient.birthDate}</td>
-                  <td className={styles.listCell}>{patient.mrn}</td>
-                  <td className={styles.listCell}>{patient.type}</td>
-                  <td className={styles.listCell}>{patient.gender}</td>
-                  <td
-                    className={styles.listCellActions}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <MoreActionsMenu
-                      onLaunchSession={() => navigate(`/session?patient=${encodeURIComponent(patient.patientId)}`)}
-                      onEdit={() => {
-                        setSelectedPatient(patient);
-                        setIsEditModalOpen(true);
-                      }}
-                      onDelete={() => {
-                        setSelectedPatient(patient);
-                        setIsDeleteModalOpen(true);
-                      }}
-                    />
-                  </td>
-                </tr>
+                  patient={patient}
+                  actions={createPatientActions(patient)}
+                  onOpen={() => openPatient(patient.patientId)}
+                />
               ))}
 
               {/* Onboard new patient card to prompt clinician to add patient to dashboard */}
