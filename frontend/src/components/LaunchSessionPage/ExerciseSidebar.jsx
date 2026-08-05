@@ -1,5 +1,15 @@
 import styles from "../../styles/LaunchSessionPage.module.css";
 
+/**
+ * ExerciseSidebar: displays the list of exercises available during a session
+ *
+ * The sidebar is responsible for presenting exercise information, allowing
+ * exercises to be enabled or disabled before a session starts, opening the
+ * exercise editor, and starting or ending the current session
+ *
+ * @param {Object} props
+ * @returns {JSX.Element}
+ */
 function ExerciseSidebar({
   exercises,
   loading,
@@ -32,6 +42,7 @@ function ExerciseSidebar({
             </p>
           )}
 
+          {/* Guide the clinician to calibration if no exercises have been created */}
           {!loading &&
             !error &&
             exercises.length === 0 && (
@@ -46,9 +57,12 @@ function ExerciseSidebar({
             </p>
           )}
 
+          {/* Render each configured exercise and its current state */}
           {exercises.map((exercise) => (
+            
             <div
               key={exercise.name}
+              // Highlight the exercise currently recognised by pose matching
               className={`${styles.exercise}
               ${matchedExercise === exercise.name
               ? styles.exerciseActive
@@ -65,6 +79,7 @@ function ExerciseSidebar({
                 KEY: {exercise.keystroke ?? "—"}
               </p>
 
+              {/* Exercise mappings cannot be changed while a session is running */}
               <button
                 className={styles.editBtn}
                 disabled={started}
@@ -74,7 +89,8 @@ function ExerciseSidebar({
               >
                 Edit Exercise Mapping
               </button>
-
+              
+              {/* Exercise availability is fixed for the duration of a session */}
               <input
                 type="checkbox"
                 checked={exercise.enabled}
@@ -87,7 +103,8 @@ function ExerciseSidebar({
           ))}
         </div>
       </div>
-
+      
+      {/* Toggle between starting a new session and ending the current one */}
       <button
         className={
           started

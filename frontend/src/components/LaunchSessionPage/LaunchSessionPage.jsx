@@ -40,12 +40,14 @@ function LaunchSessionPage() {
   // release held keys and reset the pose sequencer on the backend.
   useEffect(() => {
     return () => {
-      fetch(`http://localhost:${BACKEND_PORT}/session/end`, {
-        method: "POST",
-        keepalive: true,
-      }).catch((err) => console.error("Failed to end session on exit:", err));
+      if (started) {
+        fetch(`http://localhost:${BACKEND_PORT}/session/end`, {
+          method: "POST",
+          keepalive: true,
+        }).catch((err) => console.error("Failed to end session on exit:", err));
+      }
     };
-  }, []);
+  }, [started]);
 
   // While a session is active, poll the backend every 500ms for the
   // currently matched exercise pose, so the sidebar can highlight it live.
@@ -232,12 +234,9 @@ function LaunchSessionPage() {
     }
   }
 
+  // Navigates back to previous page
   const handleBack = () => {
-    navigate(
-      patientId
-        ? `/patient/${encodeURIComponent(patientId)}`
-        : "/",
-    );
+    navigate(-1);
   };
 
   return (
@@ -280,6 +279,7 @@ function LaunchSessionPage() {
 
           {!isFullScreen && (
             <>
+              {/* exercise list rendering and interactions done in the sidebar */}
               <ExerciseSidebar
                 exercises={exercises}
                 loading={loadingExercises}
@@ -307,7 +307,8 @@ function LaunchSessionPage() {
           )}
         </div>
       </div>
-
+      
+      {/* Display a summary once the session has been completed */}
       <SessionSummaryModal
         open={showSummaryModal}
         summary={sessionSummary}
