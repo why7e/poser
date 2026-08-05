@@ -78,7 +78,7 @@ def run(config: AppConfig | None = None) -> None:
             if decision.tap is not None:
                 controller.tap(decision.tap.keystroke)
 
-            renderer.draw(frame, result)
+            frame = renderer.draw(frame, result, mirror=config.mirror)
             renderer.draw_fps(frame, fps)
             renderer.show_pose_name(frame, decision.best)
 

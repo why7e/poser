@@ -19,9 +19,21 @@ class SkeletonRenderer:
     def __init__(self, config: RenderConfig) -> None:
         self._config = config
 
-    def draw(self, frame: np.ndarray, result: PoseResult) -> np.ndarray:
-        """Annotate video ``frame`` in place with the skeleton/status and return."""
+    def draw(
+        self, frame: np.ndarray, result: PoseResult, *, mirror: bool = False
+    ) -> np.ndarray:
+        """
+        Annotate video ``frame`` with the skeleton/status and return it.
+
+        Landmarks are in unmirrored frame coordinates, so a mirrored preview has
+        to flip after the skeleton is drawn but before any text, which would
+        otherwise read backwards. Callers must use the returned frame: it is a
+        new array when ``mirror`` is set, and every later overlay (FPS, pose
+        name) belongs on that one.
+        """
         self._draw_skeleton(frame, result)
+        if mirror:
+            frame = cv2.flip(frame, 1)
         self._draw_status(frame, result)
         return frame
 
@@ -87,18 +99,14 @@ class SkeletonRenderer:
         if match is None:
             text = "No match"
             color = YELLOW
-        elif isinstance(match, MatchResult):
-            if match.exercise_name is not None and match.pose_type is not None:
-                pose_label = (
-                    "Start Pose" if match.pose_type == "start" else "Target Pose"
-                )
-                text = f"{match.exercise_name} - {pose_label}"
-            else:
-                # Compatibility fallback
-                text = match.name
+        elif match.exercise_name is not None and match.pose_type is not None:
+            pose_label = "Start Pose" if match.pose_type == "start" else "Target Pose"
+            text = f"{match.exercise_name} - {pose_label}"
             color = GREEN
         else:
-            return frame
+            # A result carrying no exercise metadata falls back to the pose name.
+            text = match.name
+            color = GREEN
 
         cv2.putText(
             frame, text, (12, 60),
