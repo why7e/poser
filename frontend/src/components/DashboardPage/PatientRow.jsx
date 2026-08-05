@@ -6,7 +6,8 @@ import {
 } from "../../utils/patientName.js";
 
 /**
- * Displays a patient in the dashboard's list view.
+ * PatientRow: displays a patient in the dashboard's list view.
+ *  - renders one patient as a table row
  *
  * @param {Object} props
  * @param {Object} props.patient

@@ -6,8 +6,9 @@ import {
 } from "../../utils/patientName.js";
 
 /**
- * Displays a patient in the dashboard's grid view.
- *
+ * PatientCard: displays a patient in the dashboard's grid view.
+ *  - renders one patient as a grid card
+ * 
  * @param {Object} props
  * @param {Object} props.patient
  * @param {Object} props.actions

@@ -40,9 +40,7 @@ const responseError = async (response, fallbackMessage) => {
 
 /**
  * DashboardPage: main patient list screen
- *  - Supports grid/list views
- *  - Search bar to searcg by patient's name or MRN
- *  - and adding, editing, and deleting patients via more actions menu.
+ *  - Fetches patients, manages state, search, navigation, and modals..
  */
 function DashboardPage() {
   const navigate = useNavigate();
