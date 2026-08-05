@@ -265,7 +265,7 @@ function PatientExerciseDetailsPage() {
                           aria-label={`Edit ${exerciseDisplayName(exercise)}`}
                           onClick={() =>
                             navigateForPatient(
-                              `/settings?pose=${encodeURIComponent(exercise.name)}`,
+                              `/editExercise?exercise=${encodeURIComponent(exercise.name)}`,
                               {
                                 state: {
                                   from: `/patient/${encodedPatientId}`,
