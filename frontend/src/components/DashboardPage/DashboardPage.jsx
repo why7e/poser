@@ -197,7 +197,7 @@ function DashboardPage() {
     }
   };
 
-  // Search functionality
+  // Allow user to search patient list by their name or medical record number (mrn)
   const filteredPatients = patients.filter((patient) => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return true;
@@ -208,11 +208,13 @@ function DashboardPage() {
     );
   });
 
-
+  // Navigates user to patient's settings page using their id 
   const openPatient = (patientId) => {
     navigate(`/patient/${encodeURIComponent(patientId)}`);
   };
 
+  // Navigates to specific modal or launch session that user clicked on in the 
+  // more actions menu of a specific patient
   const createPatientActions = (patient) => ({
     onLaunchSession: () =>
       navigate(`/session?patient=${encodeURIComponent(patient.patientId)}`),
