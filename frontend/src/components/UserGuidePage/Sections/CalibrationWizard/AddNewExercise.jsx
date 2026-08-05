@@ -11,6 +11,13 @@ import sensitivityThresholdsPreview from "../../../../assets/screenshots/sensiti
 import poseOptions from "../../../../assets/screenshots/pose-options.png";
 import startCalibrationButton from "../../../../assets/screenshots/start-calibration-btn.png";
 
+/**
+ * AddNewExercise: user guide section that walks clinicians through creating a
+ * new exercise mapping for a patient, from opening the patient card through
+ * to starting calibration.
+ * @param {Function} onNavigate - called with a section id to jump to the
+ *   next section in the guide ("start pose").
+ */
 function AddNewExercise({ onNavigate }) {
   return (
     <GuideSection

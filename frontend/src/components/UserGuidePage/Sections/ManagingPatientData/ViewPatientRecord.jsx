@@ -6,6 +6,12 @@ import patientCardClick from "../../../../assets/screenshots/patient-card-click.
 import patientDetailView from "../../../../assets/screenshots/patient-detail-view.png";
 import arrowIcn from "../../../../assets/right-arrow.png";
 
+/**
+ * ViewPatientRecord: user guide section covering how to view a patient's
+ * personal details and previously saved exercise mappings.
+ * @param {Function} onNavigate - called with a section id to jump to the
+ *   next section in the guide ("add new exercise").
+ */
 function ViewPatientRecord({ onNavigate }) {
   return (
     <GuideSection

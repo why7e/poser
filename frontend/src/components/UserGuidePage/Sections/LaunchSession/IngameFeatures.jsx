@@ -9,6 +9,13 @@ import exerciseReportExcel from "../../../../assets/screenshots/exercise-report-
 import pinIcon from "../../../../assets/screenshots/pin-icon.png";
 import pinnedOverGame from "../../../../assets/screenshots/pinned-over-game.png";
 
+/**
+ * IngameFeatures: user guide section covering extra controls available
+ * during an active session: full screen toggle, ending the session and
+ * downloading the report, and pinning the app window on top of a game.
+ * This is the final guide section, so no onNavigate param and no "Next" button 
+ * is shown.
+ */
 function IngameFeatures() {
   return (
     <GuideSection

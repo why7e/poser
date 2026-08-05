@@ -52,9 +52,6 @@ function UserGuidePage() {
           </button>
         </div>
       </div>
-      <div className={styles.secondaryContent}>
-        
-      </div>
       <div className={`${styles.main} ${!showSidebar ? styles.mainCentered : ""}`}>
         {showSidebar && (
           <Sidebar

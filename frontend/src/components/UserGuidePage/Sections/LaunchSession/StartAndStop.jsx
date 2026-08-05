@@ -5,7 +5,12 @@ import startSessionButton from "../../../../assets/screenshots/start-session-but
 import sessionActiveState from "../../../../assets/screenshots/session-active-state.png";
 import endSessionButton from "../../../../assets/screenshots/end-session-button.png";
 
-
+/**
+ * StartAndStop: user guide section covering how to begin and end a live
+ * rehabilitation session, and how to confirm the session started correctly.
+ * @param {Function} onNavigate - called with a section id to jump to the
+ *   next section in the guide ("in game features").
+ */
 function StartAndStop({ onNavigate }) {
   return (
     <GuideSection

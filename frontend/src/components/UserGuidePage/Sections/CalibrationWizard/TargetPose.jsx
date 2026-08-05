@@ -5,6 +5,12 @@ import startTargetPose from "../../../../assets/screenshots/start-target-pose.pn
 import captureTargetPose from "../../../../assets/screenshots/capture-target-pose.png";
 import targetPoseCompleted from "../../../../assets/screenshots/target-pose-completed.png";
 
+/**
+ * TargetPose: user guide section covering how to record the pose a patient
+ * reaches at the top of the movement, completing exercise calibration.
+ * @param {Function} onNavigate - called with a section id to jump to the
+ *   next section in the guide ("sensitivity thresholds").
+ */
 function TargetPose({ onNavigate }) {
   return (
     <GuideSection

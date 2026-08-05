@@ -8,6 +8,12 @@ import saveChangesButton from "../../../../assets/screenshots/save-changes-butto
 import arrowIcn from "../../../../assets/right-arrow.png";
 import savedCardUpdated from "../../../../assets/screenshots/saved-card-updated.png";
 
+/**
+ * EditPatientRecord: user guide section covering how to update an existing
+ * patient's personal details from the dashboard.
+ * @param {Function} onNavigate - called with a section id to jump to the
+ *   next section in the guide ("delete patient record").
+ */
 function EditPatientRecord({ onNavigate }) {
   return (
     <GuideSection

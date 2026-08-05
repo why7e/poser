@@ -6,6 +6,12 @@ import moreActionsOpenDelete from "../../../../assets/screenshots/more-actions-o
 import deleteConfirmModal from "../../../../assets/screenshots/delete-confirm-modal.png";
 import arrowIcn from "../../../../assets/right-arrow.png";
 
+/**
+ * DeletePatientRecord: user guide section explaining how to permanently
+ * remove a patient's profile and all associated saved data.
+ * @param {Function} onNavigate - called with a section id to jump to the
+ *   next section in the guide ("view patient record").
+ */
 function DeletePatientRecord({ onNavigate }) {
   return (
     <GuideSection

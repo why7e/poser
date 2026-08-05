@@ -6,6 +6,13 @@ import matchRatioSlider from "../../../../assets/screenshots/match-ratio-slider.
 import holdDurationSlider from "../../../../assets/screenshots/hold-duration-slider.png";
 import saveEditsThresholds from "../../../../assets/screenshots/save-edits-thresholds.png";
 
+/**
+ * SensitivityThresholds: user guide section explaining the three sliders
+ * (joint angle tolerance, match ratio, hold duration) that control how
+ * strictly a patient's movement must match a calibrated pose.
+ * @param {Function} onNavigate - called with a section id to jump to the
+ *   next section in the guide ("edit saved exercise").
+ */
 function SensitivityThresholds({ onNavigate }) {
   return (
     <GuideSection

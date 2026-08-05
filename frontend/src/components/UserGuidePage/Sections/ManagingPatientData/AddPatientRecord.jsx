@@ -8,6 +8,13 @@ import clickAddPatient from "../../../../assets/screenshots/click-add-patient.pn
 import arrowIcn from "../../../../assets/right-arrow.png";
 import savedCard from "../../../../assets/screenshots/saved-card.png";
 
+/**
+ * AddPatientRecord: user guide section covering how to onboard a new
+ * patient from the dashboard, including required fields and where the
+ * saved profile appears afterwards.
+ * @param {Function} onNavigate - called with a section id to jump to the
+ *   next section in the guide ("edit patient record").
+ */
 function AddPatientRecord({ onNavigate }) {
   return (
     <GuideSection

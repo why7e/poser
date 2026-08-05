@@ -5,6 +5,12 @@ import webcamDetected from "../../../../assets/screenshots/webcam-detected.png";
 import captureStartPose from "../../../../assets/screenshots/capture-start-pose.png";
 import startPoseCompleted from "../../../../assets/screenshots/start-pose-completed.png";
 
+/**
+ * StartPose: user guide section covering how to record a patient's resting
+ * position (the pose they return to between reps) during calibration.
+ * @param {Function} onNavigate - called with a section id to jump to the
+ *   next section in the guide ("target pose").
+ */
 function StartPose({ onNavigate }) {
   return (
     <GuideSection

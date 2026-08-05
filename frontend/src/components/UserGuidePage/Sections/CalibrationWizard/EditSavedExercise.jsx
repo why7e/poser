@@ -6,13 +6,20 @@ import editMappingLaunchSession from "../../../../assets/screenshots/edit-mappin
 import editExerciseMappingForm from "../../../../assets/screenshots/edit-exercise-mapping-form.png";
 import redoCalibrationSaveEdits from "../../../../assets/screenshots/redo-calibration-save-edits.png";
 
+/**
+ * EditSavedExercise: user guide section covering how to open and update an
+ * existing exercise mapping, either from the patient's settings page or from
+ * the launch session page.
+ * @param {Function} onNavigate - called with a section id to jump to the
+ *   next section in the guide ("deleting saved exercise").
+ */
 function EditSavedExercise({ onNavigate }) {
   return (
     <GuideSection
       id="edit-saved-exercise"
       title="Edit Saved Exercise Mapping"
       description="Adjust how precisely a patient must match the pose to trigger the key press in the Add/Edit Exercise Page."
-      onNext={() => onNavigate("getting-started-rehab")}
+      onNext={() => onNavigate("delete-saved-exercise")}
       nextLabel="Getting Started For Rehab"
     >
       <Step

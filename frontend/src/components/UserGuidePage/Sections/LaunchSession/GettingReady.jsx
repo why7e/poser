@@ -7,6 +7,13 @@ import activeExercisesList from "../../../../assets/screenshots/active-exercises
 import toggleExerciseMappings from "../../../../assets/screenshots/toggle-exercise-mappings.png";
 import cameraPreviewDetected from "../../../../assets/screenshots/camera-preview-detected.png";
 
+/**
+ * GettingReadyForSession: user guide section covering pre-session setup:
+ * selecting active exercise mappings and verifying the webcam is tracking
+ * the patient before starting.
+ * @param {Function} onNavigate - called with a section id to jump to the
+ *   next guide section ("start and stop").
+ */
 function GettingReadyForSession({ onNavigate }) {
   return (
     <GuideSection

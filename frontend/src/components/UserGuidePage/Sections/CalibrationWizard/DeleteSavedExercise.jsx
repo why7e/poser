@@ -4,6 +4,12 @@ import stepStyles from "../../../../styles/Step.module.css";
 import clickDeleteMapping from "../../../../assets/screenshots/click-delete-mapping.png";
 import deleteExerciseModal from "../../../../assets/screenshots/delete-exercise-modal.png";
 
+/**
+ * DeleteSavedExercise: user guide section explaining how to permanently
+ * remove a patient's calibrated exercise mapping.
+ * @param {Function} onNavigate - called with a section id to jump to the
+ *   next section in the guide ("getting ready for launch session").
+ */
 function DeleteSavedExercise({ onNavigate }) {
   return (
     <GuideSection
