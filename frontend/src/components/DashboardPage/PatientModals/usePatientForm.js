@@ -11,7 +11,7 @@ const REHAB_TYPES = [
 ];
 
 const NAME_REGEX = /^[A-Za-z\s'-]+$/;
-const MRN_REGEX = /^[A-Za-z0-9]+$/;
+const MRN_REGEX = /^[A-Za-z0-9-]+$/;
 const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 
 const isValidDate = (value) => {
@@ -86,8 +86,8 @@ function usePatientForm(initialPatient = null) {
     if (!mrn.trim()) {
       newErrors.mrn = "MRN is required";
     } else if (!MRN_REGEX.test(mrn.trim())) {
-      // check that mrn is alphanumeric
-      newErrors.mrn = "MRN can only contain letters and numbers";
+      // check that mrn contains only letters, numbers, or dashes
+      newErrors.mrn = "MRN can only contain letters, numbers, and dashes";
     }
 
     if (!type) newErrors.type = "Rehabilitation type is required";
