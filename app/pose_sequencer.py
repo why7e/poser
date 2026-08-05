@@ -49,9 +49,10 @@ class PoseSequencer:
 
     def __init__(self, config: SequencerConfig | None = None) -> None:
         self._config = config or SequencerConfig()
-        # Target pose name -> time it was last armed. Presence in the
-        # map means "armed and waiting for the target pose to be matched".
-        self._armed: dict[str, float] = {}
+        # Target pose name -> (armed_at, timeout_seconds). timeout_seconds is
+        # None when arms never expire. Presence in the map means "armed and
+        # waiting for the target pose to be matched".
+        self._armed: dict[str, tuple[float, float | None]] = {}
         # Pose name -> when the current continuous match streak began.
         # Used so the target must stay matched for hold_duration_seconds.
         self._dwell_started: dict[str, float] = {}
@@ -60,7 +61,10 @@ class PoseSequencer:
     def armed(self) -> tuple[str, ...]:
         """Names of currently armed target poses, oldest-armed first."""
         return tuple(
-            name for name, _ in sorted(self._armed.items(), key=lambda kv: kv[1])
+            name
+            for name, (armed_at, _) in sorted(
+                self._armed.items(), key=lambda kv: kv[1][0]
+            )
         )
 
     def reset(self) -> None:
@@ -98,12 +102,11 @@ class PoseSequencer:
                 del self._armed[name]
                 self._dwell_started.pop(name, None)
 
-        # 3. Expire arms older than the timeout (None = never expire).
-        timeout = self._config.arm_timeout_seconds
-        if timeout is not None:
-            for name in [
-                n for n, t in self._armed.items() if now - t >= timeout
-            ]:
+        # 3. Expire arms past their window (None = never expire). The window
+        #    is base arm_timeout plus the target's hold_duration so a long
+        #    hold requirement does not eat into time to reach the target.
+        for name, (armed_at, timeout) in list(self._armed.items()):
+            if timeout is not None and now - armed_at >= timeout:
                 del self._armed[name]
                 self._dwell_started.pop(name, None)
 
@@ -124,9 +127,14 @@ class PoseSequencer:
 
         # 5. Arm: every matched pose arms any target linked to it that is not
         #    itself currently matched. Re-arming refreshes the timestamp.
+        base_timeout = self._config.arm_timeout_seconds
         for r in ranked:
             if r.start_pose in matched_names and r.name not in matched_names:
-                self._armed[r.name] = now
+                if base_timeout is None:
+                    timeout: float | None = None
+                else:
+                    timeout = base_timeout + r.hold_duration_seconds
+                self._armed[r.name] = (now, timeout)
 
         # 6. Hold: the best matched *standalone* pose drives the held key once
         #    it has been held long enough. Sequence targets are skipped rather
