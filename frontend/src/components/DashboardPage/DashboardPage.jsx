@@ -1,20 +1,27 @@
-import { BACKEND_PORT } from "../../constants.jsx";
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router";
-import Header from "../Header.jsx";
-import AddPatientModal from "./PatientModals/AddPatientModal.jsx";
-import EditPatientModal from "./PatientModals/EditPatientModal.jsx";
-import DeletePatientModal from "./PatientModals/DeletePatientModal.jsx";
-import MoreActionsMenu from "./MoreActionsMenu.jsx";
-import styles from "../../styles/DashboardPage.module.css";
-import listViewIcn from "../../public/list-view.png";
-import listViewSelectedIcn from "../../public/list-view-selected.png";
-import gridViewIcn from "../../public/grid-view.png";
-import gridViewSelectedIcn from "../../public/grid-view-selected.png";
-import backBtn from "../../public/back-icon.png";
-import searchIcn from "../../public/search-icon.png";
-import addPersonIcn from "../../public/add-person-icon.png";
-import defaultProfileIcn from "../../public/default-profile-icon.png";
+import { BACKEND_PORT } from '../../constants.jsx';
+import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router';
+import Header from '../Header.jsx';
+import AddPatientModal from './PatientModals/AddPatientModal.jsx';
+import EditPatientModal from './PatientModals/EditPatientModal.jsx';
+import DeletePatientModal from './PatientModals/DeletePatientModal.jsx';
+import MoreActionsMenu from './MoreActionsMenu.jsx';
+import styles from '../../styles/DashboardPage.module.css';
+import {
+  formatPatientFirstName,
+  formatPatientLastName,
+  formatPatientName,
+} from '../../utils/patientName.js';
+
+// icons
+import listViewIcn from '../../public/list-view.png';
+import listViewSelectedIcn from '../../public/list-view-selected.png';
+import gridViewIcn from '../../public/grid-view.png';
+import gridViewSelectedIcn from '../../public/grid-view-selected.png';
+import backBtn from '../../public/back-icon.png';
+import searchIcn from '../../public/search-icon.png';
+import addPersonIcn from '../../public/add-person-icon.png';
+import defaultProfileIcn from '../../public/default-profile-icon.png';
 
 /**
  * Function extracts a user-facing error message from a failed fetch response,
@@ -208,21 +215,6 @@ function DashboardPage() {
     );
   });
 
-  // Helper function 
-  /**
-   * Formats a patient's name for compact display, abbreviating the first
-   * name to an initial if the full name would otherwise be too long
-   * (e.g. for grid card layout).
-   * @param {string} firstName - patient's first name.
-   * @param {string} lastName - patient's last name.
-   * @returns {string} the full name, or "F. Lastname" if the full name
-   *   exceeds 14 characters.
-   */
-  const getDisplayName = (firstName, lastName) => {
-    const fullName = `${firstName} ${lastName}`;
-    return fullName.length > 14 ? `${firstName.charAt(0)}. ${lastName}` : fullName;
-  };
-
   return (
     <div className={styles.dashboardPage}>
       <Header>
@@ -297,8 +289,11 @@ function DashboardPage() {
 
                 {/* show patient's full name */}
                 <div className={styles.cardNameRow}>
-                  <p className={styles.cardName}>
-                    {getDisplayName(patient.firstName, patient.lastName)}
+                  <p
+                    className={styles.cardName}
+                    title={`${patient.firstName} ${patient.lastName}`}
+                  >
+                    {formatPatientName(patient.firstName, patient.lastName)}
                   </p>
                   <MoreActionsMenu
                     onLaunchSession={() => navigate(`/session?patient=${encodeURIComponent(patient.patientId)}`)}
@@ -354,8 +349,18 @@ function DashboardPage() {
                   key={patient.patientId}
                   onClick={() => navigate(`/patient/${encodeURIComponent(patient.patientId)}`)}
                 >
-                  <td className={styles.listCell}>{patient.firstName}</td>
-                  <td className={styles.listCell}>{patient.lastName}</td>
+                  <td className={styles.listCell} title={patient.firstName}>
+                    {formatPatientFirstName(
+                      patient.firstName,
+                      patient.lastName,
+                    )}
+                  </td>
+                  <td className={styles.listCell} title={patient.lastName}>
+                    {formatPatientLastName(
+                      patient.firstName,
+                      patient.lastName,
+                    )}
+                  </td>
                   <td className={styles.listCell}>{patient.birthDate}</td>
                   <td className={styles.listCell}>{patient.mrn}</td>
                   <td className={styles.listCell}>{patient.type}</td>

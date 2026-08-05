@@ -1,5 +1,6 @@
 import styles from "../../../styles/AddPatientModal.module.css";
 import usePatientForm from "./usePatientForm.js";
+import { PATIENT_NAME_MAX_LENGTH } from "../../../utils/patientName.js";
 
 /**
  * AddPatientModal: modal form for onboarding a new patient
@@ -117,6 +118,7 @@ function AddPatientModal({ onClose, onAdd }) {
                 className={`${styles.fieldInput} ${errors.firstName ? styles.inputError : ""}`}
                 id="firstName"
                 type="text"
+                maxLength={PATIENT_NAME_MAX_LENGTH}
                 value={firstName}
                 onChange={(e) => {
                   setFirstName(e.target.value);
@@ -138,6 +140,7 @@ function AddPatientModal({ onClose, onAdd }) {
                 className={`${styles.fieldInput} ${errors.lastName ? styles.inputError : ""}`}
                 id="lastName"
                 type="text"
+                maxLength={PATIENT_NAME_MAX_LENGTH}
                 value={lastName}
                 onChange={(e) => {
                   setLastName(e.target.value);

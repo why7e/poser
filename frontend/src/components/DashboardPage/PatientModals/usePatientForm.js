@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { PATIENT_NAME_MAX_LENGTH } from "../../../utils/patientName.js";
 
+// constants
 const REHAB_TYPES = [
   "Sports",
   "Cardiac",
@@ -8,7 +10,6 @@ const REHAB_TYPES = [
   "Orthopedic",
   "Neurological",
 ];
-
 const NAME_REGEX = /^[A-Za-z\s'-]+$/;
 const MRN_REGEX = /^[A-Za-z0-9]+$/;
 const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
@@ -73,15 +74,24 @@ function usePatientForm(initialPatient = null) {
   const validate = () => {
     const newErrors = {};
 
-    if (!firstName.trim()) {
+    const trimmedFirstName = firstName.trim();
+    const trimmedLastName = lastName.trim();
+
+    if (!trimmedFirstName) {
       newErrors.firstName = "First name is required";
-    } else if (!NAME_REGEX.test(firstName.trim())) {
+    } else if (trimmedFirstName.length > PATIENT_NAME_MAX_LENGTH) {
+      newErrors.firstName =
+        `First name must be ${PATIENT_NAME_MAX_LENGTH} characters or fewer`;
+    } else if (!NAME_REGEX.test(trimmedFirstName)) {
       newErrors.firstName = "First name can only contain letters";
     }
 
-    if (!lastName.trim()) {
+    if (!trimmedLastName) {
       newErrors.lastName = "Last name is required";
-    } else if (!NAME_REGEX.test(lastName.trim())) {
+    } else if (trimmedLastName.length > PATIENT_NAME_MAX_LENGTH) {
+      newErrors.lastName =
+        `Last name must be ${PATIENT_NAME_MAX_LENGTH} characters or fewer`;
+    } else if (!NAME_REGEX.test(trimmedLastName)) {
       newErrors.lastName = "Last name can only contain letters";
     }
 

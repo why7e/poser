@@ -18,6 +18,7 @@ from .landmarks import PoseLandmark, PoseResult
 PATIENT_LIBRARY_VERSION = 2
 _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 PATIENT_ID_LENGTH = 10
+PATIENT_NAME_MAX_LENGTH = 50
 _PATIENT_ID_ALPHABET = string.ascii_letters + string.digits
 
 
@@ -80,6 +81,16 @@ def _normalise_optional_text(value: object, field_name: str) -> str | None:
     return value.strip() or None
 
 
+def _normalise_patient_name(value: object, field_name: str) -> str:
+    """Return a required patient name no longer than the supported limit."""
+    name = _normalise_required_text(value, field_name)
+    if len(name) > PATIENT_NAME_MAX_LENGTH:
+        raise ValueError(
+            f"{field_name} must be {PATIENT_NAME_MAX_LENGTH} characters or fewer."
+        )
+    return name
+
+
 def _normalise_date_of_birth(value: object) -> str:
     """Validate the required ISO YYYY-MM-DD date of birth."""
     value = _normalise_required_text(value, "Date of birth")
@@ -132,8 +143,8 @@ class Patient:
         """Normalise and validate the patient and nested exercises."""
         self.patient_id = _normalise_required_text(self.patient_id, "Patient ID")
         self.mrn = _normalise_required_text(self.mrn, "Medical record number")
-        self.first_name = _normalise_required_text(self.first_name, "First name")
-        self.last_name = _normalise_required_text(self.last_name, "Last name")
+        self.first_name = _normalise_patient_name(self.first_name, "First name")
+        self.last_name = _normalise_patient_name(self.last_name, "Last name")
         self.gender = _normalise_required_text(self.gender, "Gender")
         self.date_of_birth = _normalise_date_of_birth(self.date_of_birth)
         self.rehabilitation_type = _normalise_required_text(

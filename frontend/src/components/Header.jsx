@@ -25,8 +25,12 @@ function Header({ variant = "default", children }) {
   return (
     <div className={`${styles.header} ${variantClass}`}>
       {/* Logo + app name links to welcome page */}
-      <Link to="/" className={styles.headerLeft}>
-        <img className={styles.headerImg} src={logo} alt="logo" />
+      <Link
+        to="/"
+        className={styles.headerLeft}
+        aria-label="Human Controller home"
+      >
+        <img className={styles.headerImg} src={logo} alt="" />
         <p className={styles.logoName}>Human Controller</p>
       </Link>
 

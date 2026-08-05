@@ -12,6 +12,7 @@ import timer5Icon from "../public/5secsTimerIcon.png";
 import timer10Icon from "../public/10secsTimerIcon.png";
 import completedRecordingIcon from "../public/completedRecordingIcon.png";
 import saveExercisesIcon from "../public/saveExercisesIcon.png";
+import backIcon from "../public/back-icon.png";
 
 /**
  * CalibrationPage: records a patient's start and/or target pose for an
@@ -143,6 +144,26 @@ function CalibrationPage() {
       }, 0);
     };
   }, [discardDraft]);
+
+  // Function returns back to page clincian was originally from
+  const handleBack = async () => {
+    await discardDraft();
+
+    if (location.state?.returnToSettings) {
+      navigate(location.state.returnToSettings, {
+        replace: true,
+        state: { from: location.state?.from || "/session" },
+      });
+      return;
+    }
+
+    navigate(
+      patientId
+        ? `/patient/${encodeURIComponent(patientId)}/exercises/new`
+        : "/addExercise",
+      { replace: true },
+    );
+  };
 
   /**
    * Function run a visual countdown, updating `countdown` state each second
@@ -520,6 +541,18 @@ function CalibrationPage() {
           </>
         )}
       </div>
+
+      {!videoFullScreen && (
+        <button
+          type="button"
+          className={styles.backButton}
+          onClick={handleBack}
+          aria-label="Back"
+          disabled={recording}
+        >
+          <img src={backIcon} alt="" />
+        </button>
+      )}
     </>
   );
 }
