@@ -169,6 +169,34 @@ def test_create_exercise_overwrites_when_flag_set():
 
 # endregion
 
+# region Patient.add_exercise tests
+
+# check that add_exercise deep copies and scopes pose names to the patient
+def test_add_exercise_scopes_pose_names():
+    patient = _make_patient()
+    exercise = Exercise(name="armUp", selected_landmarks=CONNECTED_PAIR)
+    exercise.start_pose = ExercisePose(
+        pose_name="generic_startPose",
+        landmarks={CONNECTED_PAIR[0]: Landmark(x=0.1, y=0.2, z=0.0, visibility=1.0, presence=1.0)},
+    )
+    exercise.target_pose = ExercisePose(
+        pose_name="generic_targetPose",
+        landmarks={CONNECTED_PAIR[0]: Landmark(x=0.1, y=0.2, z=0.0, visibility=1.0, presence=1.0)},
+    )
+    patient.add_exercise(exercise)
+    assert patient.exercises["armUp"].start_pose.pose_name == "batman_armUp_startPose"
+    assert patient.exercises["armUp"].target_pose.pose_name == "batman_armUp_targetPose"
+
+# check that add_exercise raises on duplicate name without overwrite
+def test_add_exercise_raises_on_duplicate_without_overwrite():
+    patient = _make_patient()
+    patient.create_exercise("armUp", selected_landmarks=CONNECTED_PAIR)
+    exercise = Exercise(name="armUp", selected_landmarks=CONNECTED_PAIR)
+    with pytest.raises(ValueError, match="already exists"):
+        patient.add_exercise(exercise)
+
+# endregion
+
 # region Patient.rename_exercise tests
 
 # check that rename_exercise updates the key and the exercise name
@@ -283,6 +311,18 @@ def test_remove_start_pose_clears_pose():
 
 # endregion
 
+# region Patient.set_selected_landmarks tests
+
+# check that set_selected_landmarks delegates to the exercise
+def test_patient_set_selected_landmarks_delegates():
+    patient = _make_patient()
+    patient.create_exercise("armUp", selected_landmarks=CONNECTED_PAIR)
+    second_pair = DEFAULT_MATCH_CONNECTIONS[1]
+    patient.set_selected_landmarks("armUp", second_pair)
+    assert patient.exercises["armUp"].selected_landmarks == second_pair
+
+# endregion
+
 # region Patient.from_dict and to_dict tests
 
 # check that a round trip through to_dict and from_dict returns an equal patient
@@ -333,6 +373,13 @@ def test_from_dict_raises_on_duplicate_exercise_name():
     data["exercises"].append(data["exercises"][0])
 
     with pytest.raises(ValueError, match="Duplicate exercise name"):
+        Patient.from_dict(data)
+
+# check that from_dict raises when an exercise record is not a dict
+def test_from_dict_raises_when_exercise_record_not_a_dict():
+    data = _make_patient().to_dict()
+    data["exercises"] = ["not a dict"]
+    with pytest.raises(ValueError, match="JSON object"):
         Patient.from_dict(data)
 
 # endregion
@@ -497,6 +544,28 @@ def test_library_restore_replaces_patients():
     assert "batman" in library
     assert "superman" not in library
 
+# check that PatientLibrary exercise delegators work correctly
+def test_library_exercise_delegators():
+    library = _make_library()
+    library.add_patient(_make_patient())
+    exercise = Exercise(name="jump", selected_landmarks=CONNECTED_PAIR)
+    library.add_exercise("batman", exercise)
+    assert library.get_exercise("batman", "jump").name == "jump"
+    assert library.remove_exercise("batman", "jump") is True
+
+
+# check that PatientLibrary.save writes patients to the database
+def test_library_save_writes_to_database(tmp_path):
+    from app.database import load_patients
+    library = _make_library()
+    patient = _make_patient()
+    patient.create_exercise("armUp", selected_landmarks=CONNECTED_PAIR)
+    patient.record_pose("armUp", "target", _make_pose_result())
+    library.add_patient(patient)
+    db = tmp_path / "patients.db"
+    library.save(db)
+    assert load_patients(db)[0].patient_id == "batman"
+
 # endregion
 
 # region PatientLibrary._validate_unique_mrns tests
@@ -576,5 +645,20 @@ def test_library_load_replace_false_raises_on_duplicate_id(tmp_path):
 
     with pytest.raises(ValueError, match="already exists"):
         library.load(db, replace=False)
+
+# check that load with replace=True replaces existing patients
+def test_library_load_replace_true_replaces(tmp_path):
+    from app.database import save_patients
+    p2 = _make_patient(patient_id="superman", mrn="MRN-0002",
+                       first_name="Clark", last_name="Kent")
+    p2.create_exercise("armUp", selected_landmarks=CONNECTED_PAIR)
+    p2.record_pose("armUp", "target", _make_pose_result())
+    db = tmp_path / "patients.db"
+    save_patients(db, [p2])
+    library = _make_library()
+    library.add_patient(_make_patient())
+    library.load(db, replace=True)
+    assert "superman" in library
+    assert "batman" not in library
 
 # endregion
