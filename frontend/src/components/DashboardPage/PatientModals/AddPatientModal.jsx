@@ -1,5 +1,6 @@
-import styles from "../../../styles/AddPatientModal.module.css";
-import usePatientForm from "./usePatientForm.js";
+import styles from '../../../styles/AddPatientModal.module.css';
+import usePatientForm from './usePatientForm.js';
+import { PATIENT_NAME_MAX_LENGTH } from '../../../utils/patientName.js';
 
 function AddPatientModal({ onClose, onAdd }) {
   const {
@@ -128,6 +129,7 @@ function AddPatientModal({ onClose, onAdd }) {
                 data-testid="onboardNewPatientFirstNameInput"
                 id="firstName"
                 type="text"
+                maxLength={PATIENT_NAME_MAX_LENGTH}
                 value={firstName}
                 onChange={(e) => {
                   setFirstName(e.target.value);
@@ -152,6 +154,7 @@ function AddPatientModal({ onClose, onAdd }) {
                 data-testid="onboardNewPatientLastNameInput"
                 id="lastName"
                 type="text"
+                maxLength={PATIENT_NAME_MAX_LENGTH}
                 value={lastName}
                 onChange={(e) => {
                   setLastName(e.target.value);

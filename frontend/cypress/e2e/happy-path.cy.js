@@ -89,7 +89,7 @@ describe("Create -> Edit patient details (list/grid view)", () => {
       .should("exist")
       .and("be.visible")
       .within(() => {
-        cy.get('[data-testid="patientNameGrid-123456"]').should("be.visible").and("contain.text", "V. HuangNew");
+        cy.get('[data-testid="patientNameGrid-123456"]').should("be.visible").and("contain.text", "V. Huan...");
         cy.get('[data-testid="patientTypeGrid-123456"]').should("be.visible").and("contain.text", "Pediatric");
       });
   });
@@ -109,8 +109,8 @@ describe("Create -> Edit patient details (list/grid view)", () => {
       .should("exist")
       .and("be.visible")
       .within(() => {
-        cy.get('[data-testid="patientFirstNameList-123456"]').should("be.visible").and("contain.text", "VanessaNew");
-        cy.get('[data-testid="patientLastNameList-123456"]').should("be.visible").and("contain.text", "HuangNew");
+        cy.get('[data-testid="patientFirstNameList-123456"]').should("be.visible").and("contain.text", "V.");
+        cy.get('[data-testid="patientLastNameList-123456"]').should("be.visible").and("contain.text", "Huan...");
         cy.get('[data-testid="patientBirthdateList-123456"]').should("be.visible").and("contain.text", "2004-10-21");
         cy.get('[data-testid="patientMRNList-123456"]').should("be.visible").and("contain.text", "123456");
         cy.get('[data-testid="patientTypeList-123456"]').should("be.visible").and("contain.text", "Pediatric");

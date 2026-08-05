@@ -1,12 +1,17 @@
-import { BACKEND_PORT } from "../../constants.jsx";
-import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
-import Header from "../Header.jsx";
-import AddPatientModal from "./PatientModals/AddPatientModal.jsx";
-import EditPatientModal from "./PatientModals/EditPatientModal.jsx";
-import DeletePatientModal from "./PatientModals/DeletePatientModal.jsx";
-import MoreActionsMenu from "./MoreActionsMenu.jsx";
-import styles from "../../styles/DashboardPage.module.css";
+import { BACKEND_PORT } from '../../constants.jsx';
+import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router';
+import Header from '../Header.jsx';
+import AddPatientModal from './PatientModals/AddPatientModal.jsx';
+import EditPatientModal from './PatientModals/EditPatientModal.jsx';
+import DeletePatientModal from './PatientModals/DeletePatientModal.jsx';
+import MoreActionsMenu from './MoreActionsMenu.jsx';
+import styles from '../../styles/DashboardPage.module.css';
+import {
+  formatPatientFirstName,
+  formatPatientLastName,
+  formatPatientName,
+} from '../../utils/patientName.js';
 
 // icons
 import listViewIcn from "../../assets/list-view.png";
@@ -181,18 +186,9 @@ function DashboardPage() {
     const fullName = `${patient.firstName} ${patient.lastName}`.toLowerCase();
     return (
       fullName.includes(query) ||
-      patient.mrn?.toLowerCase().includes(query) ||
-      patient.type?.toLowerCase().includes(query)
+      patient.mrn?.toLowerCase().includes(query)
     );
   });
-
-  // Helper functions
-  const getDisplayName = (firstName, lastName) => {
-    const fullName = `${firstName} ${lastName}`;
-    return fullName.length > 14
-      ? `${firstName.charAt(0)}. ${lastName}`
-      : fullName;
-  };
 
   return (
     <div className={styles.dashboardPage}>
@@ -273,8 +269,9 @@ function DashboardPage() {
                   <p
                     data-testid={`patientNameGrid-${patient.mrn}`}
                     className={styles.cardName}
+                    title={`${patient.firstName} ${patient.lastName}`}
                   >
-                    {getDisplayName(patient.firstName, patient.lastName)}
+                    {formatPatientName(patient.firstName, patient.lastName)}
                   </p>
                   <MoreActionsMenu
                     onLaunchSession={() =>
@@ -347,8 +344,18 @@ function DashboardPage() {
                     )
                   }
                 >
-                  <td data-testid={`patientFirstNameList-${patient.mrn}`} className={styles.listCell}>{patient.firstName}</td>
-                  <td data-testid={`patientLastNameList-${patient.mrn}`} className={styles.listCell}>{patient.lastName}</td>
+                  <td data-testid={`patientFirstNameList-${patient.mrn}`} className={styles.listCell} title={patient.firstName}>
+                    {formatPatientFirstName(
+                      patient.firstName,
+                      patient.lastName,
+                    )}
+                  </td>
+                  <td data-testid={`patientLastNameList-${patient.mrn}`} className={styles.listCell} title={patient.lastName}>
+                    {formatPatientLastName(
+                      patient.firstName,
+                      patient.lastName,
+                    )}
+                  </td>
                   <td data-testid={`patientBirthdateList-${patient.mrn}`} className={styles.listCell}>{patient.birthDate}</td>
                   <td data-testid={`patientMRNList-${patient.mrn}`} className={styles.listCell}>{patient.mrn}</td>
                   <td data-testid={`patientTypeList-${patient.mrn}`} className={styles.listCell}>{patient.type}</td>
@@ -397,7 +404,6 @@ function DashboardPage() {
           alt="back to welcome page"
           onClick={() => navigate("/")}
         />
-        {/* add info icon */}
       </div>
 
       {/* Add Patient Modal */}

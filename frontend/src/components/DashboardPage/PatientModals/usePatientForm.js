@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PATIENT_NAME_MAX_LENGTH } from '../../../utils/patientName.js';
 
 const REHAB_TYPES = [
   'Sports',
@@ -52,15 +53,24 @@ function usePatientForm(initialPatient = null) {
   const validate = () => {
     const newErrors = {};
 
-    if (!firstName.trim()) {
+    const trimmedFirstName = firstName.trim();
+    const trimmedLastName = lastName.trim();
+
+    if (!trimmedFirstName) {
       newErrors.firstName = "First name is required";
-    } else if (!NAME_REGEX.test(firstName.trim())) {
+    } else if (trimmedFirstName.length > PATIENT_NAME_MAX_LENGTH) {
+      newErrors.firstName =
+        `First name must be ${PATIENT_NAME_MAX_LENGTH} characters or fewer`;
+    } else if (!NAME_REGEX.test(trimmedFirstName)) {
       newErrors.firstName = "First name can only contain letters";
     }
 
-    if (!lastName.trim()) {
+    if (!trimmedLastName) {
       newErrors.lastName = "Last name is required";
-    } else if (!NAME_REGEX.test(lastName.trim())) {
+    } else if (trimmedLastName.length > PATIENT_NAME_MAX_LENGTH) {
+      newErrors.lastName =
+        `Last name must be ${PATIENT_NAME_MAX_LENGTH} characters or fewer`;
+    } else if (!NAME_REGEX.test(trimmedLastName)) {
       newErrors.lastName = "Last name can only contain letters";
     }
 
@@ -106,31 +116,30 @@ function usePatientForm(initialPatient = null) {
     });
 
   // handling profile picture file selection and preview 
-  // handling profile picture file selection and preview 
-const handlePhotoChange = (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
+  const handlePhotoChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
 
-  if (!file.type.startsWith('image/')) {
-    setErrors((prev) => ({ ...prev, photo: 'Please select an image file' }));
-    return;
-  }
+    if (!file.type.startsWith('image/')) {
+      setErrors((prev) => ({ ...prev, photo: 'Please select an image file' }));
+      return;
+    }
 
-  // checks that the photo file is not greater than 5MB
-  if (file.size > MAX_PHOTO_SIZE_BYTES) {
-    setErrors((prev) => ({
-      ...prev,
-      photo: `Image must be smaller than ${MAX_PHOTO_SIZE_BYTES / (1024 * 1024)}MB`,
-    }));
-    return;
-  }
+    // checks that the photo file is not greater than 5MB
+    if (file.size > MAX_PHOTO_SIZE_BYTES) {
+      setErrors((prev) => ({
+        ...prev,
+        photo: `Image must be smaller than ${MAX_PHOTO_SIZE_BYTES / (1024 * 1024)}MB`,
+      }));
+      return;
+    }
 
-  clearError('photo');
-  setPhotoFile(file);
+    clearError('photo');
+    setPhotoFile(file);
 
-  if (photoPreview) URL.revokeObjectURL(photoPreview);
-  setPhotoPreview(URL.createObjectURL(file));
-};
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoPreview(URL.createObjectURL(file));
+  };
 
   const handleRemovePhoto = () => {
     if (photoPreview) URL.revokeObjectURL(photoPreview);
