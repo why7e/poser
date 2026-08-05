@@ -1,15 +1,16 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { BACKEND_PORT } from "../constants.jsx";
-import usePatientName from "./shared/usePatientName.js";
+import { BACKEND_PORT } from "../../constants.jsx";
+import usePatientName from "../shared/usePatientName.js";
 
-import styles from "../styles/LaunchSessionPage.module.css";
-import modalStyles from "../styles/Modal.module.css";
-import Header from "./Header.jsx";
-import VideoStream from "./VideoStream.jsx";
-import activeIcon from "../public/active-icon.png";
-import inactiveIcon from "../public/inactive-icon.png";
-import backIcon from "../public/back-icon.png";
+import styles from "../../styles/LaunchSessionPage.module.css";
+import Header from "../Header.jsx";
+import VideoStream from "../VideoStream.jsx";
+import ExerciseSidebar from "./ExerciseSidebar.jsx";
+import SessionSummaryModal from "./SessionSummaryModal.jsx";
+import activeIcon from "../../public/active-icon.png";
+import inactiveIcon from "../../public/inactive-icon.png";
+import backIcon from "../../public/back-icon.png";
 
 /**
  * LaunchSessionPage: main session control screen and lets the clincian
@@ -231,6 +232,14 @@ function LaunchSessionPage() {
     }
   }
 
+  const handleBack = () => {
+    navigate(
+      patientId
+        ? `/patient/${encodeURIComponent(patientId)}`
+        : "/",
+    );
+  };
+
   return (
     <div className={styles.sessionPage}>
       {!isFullScreen && (
@@ -247,8 +256,11 @@ function LaunchSessionPage() {
             {started ? "Session In Progress" : "Session Preview"}
           </h1>
         )}
+
         <div
-          className={isFullScreen ? styles.contentFullScreen : styles.content}
+          className={
+            isFullScreen ? styles.contentFullScreen : styles.content
+          }
         >
           <VideoStream
             title="Camera Preview"
@@ -265,94 +277,29 @@ function LaunchSessionPage() {
               </div>
             }
           />
+
           {!isFullScreen && (
             <>
-              <div className={styles.sideBar}>
-                <div className={styles.exerciseList}>
-                  <h2 className={styles.sideBarHeading}>Active Exercises</h2>
-
-                  <div className={styles.exerciseCards}>
-                    {loadingExercises && (
-                      <p className={styles.emptyState}>Loading exercises…</p>
-                    )}
-                    {!loadingExercises && exerciseError && (
-                      <p className={styles.emptyState}>{exerciseError}</p>
-                    )}
-                    {/* If no exercises calibrated direct user to calibration page */}
-                    {!loadingExercises &&
-                      !exerciseError &&
-                      exercises.length === 0 && (
-                      <p className={styles.emptyState}>
-                        No saved exercises yet. Click &thinsp;
-                        <span
-                          className={styles.emptyStateLink}
-                          onClick={() => navigate("/calibration")}
-                        >
-                          here
-                        </span>
-                        &thinsp; to go to calibration page.
-                      </p>
-                    )}
-
-                    {/* Otherwise show the "exercise" mappings in sidebar */}
-                    {exercises.map((exercise) => (
-                      <div
-                        key={exercise.name}
-                        className={`${styles.exercise} ${
-                          matchedExercise === exercise.name
-                            ? styles.exerciseActive
-                            : ""
-                        } ${started && !exercise.enabled ? styles.exerciseInactive : ""}`}
-                      >
-                        <h3>{exercise.name}</h3>
-                        <p>KEY: {exercise.keystroke ?? "—"}</p>
-
-                        <button
-                          type="button"
-                          className={styles.editBtn}
-                          onClick={() =>
-                            navigate(
-                              `/settings?pose=${encodeURIComponent(exercise.name)}`,
-                              { state: { from: "/session" } },
-                            )
-                          }
-                          disabled={started}
-                        >
-                          Edit Exercise Mapping
-                        </button>
-
-                        <input
-                          className={
-                            started && !exercise.enabled
-                              ? styles.checkboxInactive
-                              : ""
-                          }
-                          type="checkbox"
-                          checked={exercise.enabled}
-                          onChange={() => toggleExercise(exercise.name)}
-                          disabled={started}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <button
-                  className={started ? styles.endBtn : styles.startBtn}
-                  onClick={handleSessionToggle}
-                >
-                  {started ? "End Session" : "Start Session"}
-                </button>
-              </div>
-              <button
-                className={styles.backBtn}
-                onClick={() =>
+              <ExerciseSidebar
+                exercises={exercises}
+                loading={loadingExercises}
+                error={exerciseError}
+                started={started}
+                matchedExercise={matchedExercise}
+                onToggleExercise={toggleExercise}
+                onEditExercise={(exerciseName) =>
                   navigate(
-                    patientId
-                      ? `/patient/${encodeURIComponent(patientId)}`
-                      : "/",
+                    `/settings?pose=${encodeURIComponent(exerciseName)}`,
+                    { state: { from: "/session" } },
                   )
                 }
+                onCalibration={() => navigate("/calibration")}
+                onSessionToggle={handleSessionToggle}
+              />
+
+              <button
+                className={styles.backBtn}
+                onClick={handleBack}
               >
                 <img src={backIcon} alt="go back" />
               </button>
@@ -360,69 +307,14 @@ function LaunchSessionPage() {
           )}
         </div>
       </div>
-      {showSummaryModal && (
-        <div
-          className={modalStyles.modalOverlay}
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              setShowSummaryModal(false);
-            }
-          }}
-        >
-          <div className={modalStyles.modal}>
-            <h2 id="sessionSummaryTitle" className={modalStyles.modalTitle}>
-              Congratulations!
-            </h2>
 
-            <p className={modalStyles.modalDescription}>
-              You&apos;ve completed a session.
-            </p>
-
-            <div className={modalStyles.summaryStatistics}>
-              <span>Total repetitions</span>
-              <strong>{sessionSummary?.total_hits ?? 0}</strong>
-            </div>
-
-            {sessionSummary?.target_hits &&
-              Object.keys(sessionSummary.target_hits).length > 0 && (
-              <div className={modalStyles.exerciseSummary}>
-                <h3>Exercise Summary</h3>
-
-                {Object.entries(sessionSummary.target_hits).map(
-                  ([exerciseName, repetitions]) => (
-                    <div
-                      key={exerciseName}
-                      className={modalStyles.exerciseSummaryRow}
-                    >
-                      <span>{exerciseName}</span>
-                      <strong>{repetitions}</strong>
-                    </div>
-                  ),
-                )}
-              </div>
-            )}
-
-            <div className={modalStyles.modalActions}>
-              <button
-                type="button"
-                className={modalStyles.cancelButton}
-                onClick={() => setShowSummaryModal(false)}
-              >
-                Close
-              </button>
-
-              <button
-                type="button"
-                className={modalStyles.downloadReportButton}
-                onClick={downloadSessionReport}
-                disabled={isDownloading}
-              >
-                {isDownloading ? "Preparing Report..." : "Download Report"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <SessionSummaryModal
+        open={showSummaryModal}
+        summary={sessionSummary}
+        isDownloading={isDownloading}
+        onClose={() => setShowSummaryModal(false)}
+        onDownload={downloadSessionReport}
+      />
     </div>
   );
 }
