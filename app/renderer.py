@@ -99,18 +99,14 @@ class SkeletonRenderer:
         if match is None:
             text = "No match"
             color = YELLOW
-        elif isinstance(match, MatchResult):
-            if match.exercise_name is not None and match.pose_type is not None:
-                pose_label = (
-                    "Start Pose" if match.pose_type == "start" else "Target Pose"
-                )
-                text = f"{match.exercise_name} - {pose_label}"
-            else:
-                # Compatibility fallback
-                text = match.name
+        elif match.exercise_name is not None and match.pose_type is not None:
+            pose_label = "Start Pose" if match.pose_type == "start" else "Target Pose"
+            text = f"{match.exercise_name} - {pose_label}"
             color = GREEN
         else:
-            return frame
+            # A result carrying no exercise metadata falls back to the pose name.
+            text = match.name
+            color = GREEN
 
         cv2.putText(
             frame, text, (12, 60),

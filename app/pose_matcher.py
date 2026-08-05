@@ -346,8 +346,8 @@ class PoseMatcher:
             and result.world_landmarks
         ):
             if self._config.normalise_yaw:
-                # ponytail: realigned per exercise per frame. Hoist to one call
-                # per frame if exercise counts ever show up in the FPS.
+                # Realigned per exercise per frame; hoist to one call per frame
+                # if exercise counts ever grow enough to show up in the FPS.
                 saved_aligned = _yaw_aligned(saved_pose.world_landmarks)
                 live_aligned = _yaw_aligned(result.world_landmarks)
                 # Align both or neither. A canonicalised live pose compared
