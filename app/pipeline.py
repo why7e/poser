@@ -9,8 +9,8 @@ consumer can overlay without coordinate mismatch.
 Frames are handed to the model unmirrored. MediaPipe reads anatomical left and
 right from appearance, so flipping the frame first swaps every LEFT_/RIGHT_
 label and silently invalidates poses calibrated the other way round. Consumers
-that want a mirrored preview flip the finished frame at display time, which
-takes the drawn overlay with it.
+that want a mirrored preview pass ``mirror=True`` to ``SkeletonRenderer.draw``,
+which flips between the skeleton and the text.
 """
 
 from __future__ import annotations

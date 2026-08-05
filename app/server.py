@@ -773,7 +773,7 @@ def _capture_loop() -> None:
         frame_times.append(now - last_time)
         last_time = now
         fps = len(frame_times) / sum(frame_times) if frame_times else 0.0
-        renderer.draw(frame, result)
+        frame = renderer.draw(frame, result, mirror=config.mirror)
         renderer.draw_fps(frame, fps)
 
         if session_active and matcher is not None:
@@ -829,10 +829,6 @@ def _capture_loop() -> None:
         else:
             previous_held_name = None
             latest_valid_exercise = None
-
-        # Mirrored only for the viewer; the model already saw the true frame.
-        if config.mirror:
-            frame = cv2.flip(frame, 1)
 
         success, buffer = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
         if success:

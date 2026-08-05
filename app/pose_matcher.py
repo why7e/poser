@@ -97,7 +97,7 @@ def _torso_scale(points: Points) -> float:
     return math.dist(hips, shoulders)
 
 
-def _yaw_aligned(points: Points) -> Points:
+def _yaw_aligned(points: Points) -> Points | None:
     """
     Rotate about the vertical axis until the hip line squares up to the camera.
 
@@ -106,17 +106,20 @@ def _yaw_aligned(points: Points) -> Points:
     reports every bone rotated by that difference. Rotating about the hips
     removes the heading and leaves trunk lean, and any twist of the shoulders
     against the hips, untouched.
+
+    Returns None when there is no readable hip line to rotate against, e.g. a
+    pose saved from an arm-only landmark selection, or a patient lying down.
     """
     left = _point(points, int(PoseLandmark.LEFT_HIP))
     right = _point(points, int(PoseLandmark.RIGHT_HIP))
     if left is None or right is None:
-        return points
+        return None
 
     dx = right.x - left.x
     dz = right.z - left.z
     separation = math.hypot(dx, dz)
     if separation < _MIN_HIP_SEPARATION:
-        return points
+        return None
 
     cos_yaw, sin_yaw = dx / separation, dz / separation
     return {
@@ -291,10 +294,12 @@ class PoseMatcher:
         )
         within_tolerance = sum(1 for e in errors if e <= tolerance)
 
-        # Scored against every bone the exercise defines, not just the ones that
-        # happened to be visible: hiding a limb must not make its own exercise
-        # easier to complete.
-        available_connections = len(connections)
+        # Scored against the bones the saved pose actually carries, so dropping
+        # a limb the therapist calibrated with counts as a failure rather than
+        # shrinking the denominator. Bones never visible on either side (legs
+        # below a laptop webcam, say) were never part of the exercise and are
+        # left out of the score entirely.
+        available_connections = len(saved_dirs)
         score = within_tolerance / available_connections
 
         # A pose using only a few selected bones should not be forced to meet
@@ -340,14 +345,17 @@ class PoseMatcher:
             and saved_pose.world_landmarks
             and result.world_landmarks
         ):
-            if not self._config.normalise_yaw:
-                return saved_pose.world_landmarks, result.world_landmarks
-            # ponytail: realigned per exercise per frame. Hoist to one call per
-            # frame if exercise counts ever grow enough to show in the FPS.
-            return (
-                _yaw_aligned(saved_pose.world_landmarks),
-                _yaw_aligned(result.world_landmarks),
-            )
+            if self._config.normalise_yaw:
+                # ponytail: realigned per exercise per frame. Hoist to one call
+                # per frame if exercise counts ever show up in the FPS.
+                saved_aligned = _yaw_aligned(saved_pose.world_landmarks)
+                live_aligned = _yaw_aligned(result.world_landmarks)
+                # Align both or neither. A canonicalised live pose compared
+                # against a saved one still in camera space is off by the
+                # patient's whole heading.
+                if saved_aligned is not None and live_aligned is not None:
+                    return saved_aligned, live_aligned
+            return saved_pose.world_landmarks, result.world_landmarks
         return saved_pose.landmarks, result.landmarks
 
     def _connections_for_exercise(
