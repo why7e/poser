@@ -19,7 +19,7 @@ from .landmarks import Landmark, WorldLandmark
 from .exercise import Exercise, ExercisePose
 from .patients import Patient
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 class DatabaseSchemaError(ValueError):
@@ -73,6 +73,10 @@ CREATE TABLE exercises (
         CHECK (tolerance_deg BETWEEN 0.0 AND 90.0),
     min_match_ratio REAL NOT NULL
         CHECK (min_match_ratio BETWEEN 0.0 AND 1.0),
+    -- Seconds the target pose must stay matched before the keystroke fires.
+    -- 0 means fire as soon as the pose matches.
+    hold_duration_seconds REAL NOT NULL DEFAULT 0.0
+        CHECK (hold_duration_seconds BETWEEN 0.0 AND 10.0),
     enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)),
     UNIQUE (patient_id, position),
     UNIQUE (patient_id, name)
@@ -205,6 +209,18 @@ def initialise_database(path: str | Path) -> Path:
                 with connection:
                     connection.executescript(SCHEMA_SQL)
                     connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+            elif version == 1 and SCHEMA_VERSION == 2:
+                # Existing databases from before hold duration existed.
+                # Fill existing rows with 0 (instant match, previous behaviour).
+                with connection:
+                    connection.execute(
+                        """
+                        ALTER TABLE exercises
+                        ADD COLUMN hold_duration_seconds REAL NOT NULL DEFAULT 0.0
+                            CHECK (hold_duration_seconds BETWEEN 0.0 AND 10.0)
+                        """
+                    )
+                    connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
             elif version != SCHEMA_VERSION:
                 if version == 0:
                     raise DatabaseSchemaError(
@@ -289,8 +305,8 @@ def _insert_patients(
                 """
                 INSERT INTO exercises (
                     patient_id, position, name, keystroke,
-                    tolerance_deg, min_match_ratio, enabled
-                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    tolerance_deg, min_match_ratio, hold_duration_seconds, enabled
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     patient.patient_id,
@@ -299,6 +315,7 @@ def _insert_patients(
                     exercise.keystroke,
                     exercise.tolerance_deg,
                     exercise.min_match_ratio,
+                    exercise.hold_duration_seconds,
                     int(exercise.enabled),
                 ),
             )
@@ -458,6 +475,7 @@ def _read_exercise(
         keystroke = row["keystroke"],
         tolerance_deg = row["tolerance_deg"],
         min_match_ratio = row["min_match_ratio"],
+        hold_duration_seconds = row["hold_duration_seconds"],
         enabled = bool(row["enabled"]),
         start_pose = poses.get("start"),
         target_pose = poses.get("target"),

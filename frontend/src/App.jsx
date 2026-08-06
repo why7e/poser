@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import { Routes, Route, useNavigate } from "react-router";
+import {
+  Routes,
+  Route,
+  Navigate,
+  useSearchParams,
+} from "react-router";
 import WelcomePage from './components/WelcomePage';
 import AddNewExercisePage from './components/AddNewExercisePage';
 import CalibrationPage from './components/CalibrationPage';
 import LaunchSessionPage from "./components/LaunchSessionPage";
-import SettingsPage from "./components/SettingsPage";
+import EditExercisePage from "./components/EditExercisePage";
 import DashboardPage from "./components/DashboardPage/DashboardPage.jsx";
 import PatientExerciseDetailsPage from "./components/PatientExerciseDetailsPage.jsx";
 import UserGuidePage from "./components/UserGuidePage/UserGuidePage.jsx";
@@ -116,6 +121,17 @@ function WindowOnTopButton() {
   );
 }
 
+// Old /settings?pose=Name links -> /editExercise?exercise=Name
+function LegacySettingsRedirect() {
+  const [searchParams] = useSearchParams();
+  const exerciseName =
+    searchParams.get("exercise") || searchParams.get("pose");
+  const target = exerciseName
+    ? `/editExercise?exercise=${encodeURIComponent(exerciseName)}`
+    : "/editExercise";
+  return <Navigate to={target} replace />;
+}
+
 function App() {
   return (
     <>
@@ -123,7 +139,8 @@ function App() {
         <Route path="/" element={<WelcomePage />} />
         <Route path="/addExercise" element={<AddNewExercisePage />} />
         <Route path="/calibration" element={<CalibrationPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/editExercise" element={<EditExercisePage />} />
+        <Route path="/settings" element={<LegacySettingsRedirect />} />
         <Route path="/session" element={<LaunchSessionPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/patient/:patientId" element={<PatientExerciseDetailsPage />} />

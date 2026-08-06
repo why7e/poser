@@ -186,6 +186,7 @@ class Patient:
         keystroke: str | None = None,
         tolerance_deg: float = 20.0,
         min_match_ratio: float = 0.8,
+        hold_duration_seconds: float = 0.0,
         selected_landmarks: Iterable[int | PoseLandmark] | None = None,
         enabled: bool = True,
         overwrite: bool = False,
@@ -200,6 +201,7 @@ class Patient:
             keystroke=keystroke,
             tolerance_deg=tolerance_deg,
             min_match_ratio=min_match_ratio,
+            hold_duration_seconds=hold_duration_seconds,
             selected_landmarks=(
                 tuple(selected_landmarks)
                 if selected_landmarks is not None
@@ -313,6 +315,7 @@ class Patient:
         update_keystroke: bool = False,
         tolerance_deg: float | None = None,
         min_match_ratio: float | None = None,
+        hold_duration_seconds: float | None = None,
         enabled: bool | None = None,
     ) -> Exercise:
         exercise = self.get_exercise(name)
@@ -321,6 +324,7 @@ class Patient:
             update_keystroke=update_keystroke,
             tolerance_deg=tolerance_deg,
             min_match_ratio=min_match_ratio,
+            hold_duration_seconds=hold_duration_seconds,
             enabled=enabled,
         )
         return exercise

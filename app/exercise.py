@@ -82,16 +82,19 @@ def _normalise_selected_landmarks(
 
 
 def _validate_overrides(
-    tolerance_deg: float | None, min_match_ratio: float | None
+    tolerance_deg: float | None,
+    min_match_ratio: float | None,
+    hold_duration_seconds: float | None = None,
 ) -> None:
     """
     Reject out-of-range matching overrides; ``None`` (use the default) is fine.
 
     ``tolerance_deg`` is an angle between unit bone vectors, so beyond 90 degrees
     a bone points further away than toward the target. ``min_match_ratio`` is a
-    fraction of bones, so it lives in [0, 1].
+    fraction of bones, so it lives in [0, 1]. ``hold_duration_seconds`` is how
+    long the target pose must stay matched before it counts (0 = instant).
     """
-    # Persisted JSON may be edited manually, so reject non-finite numbers too.
+    # Persisted data may be edited manually, so reject non-finite numbers too.
     if tolerance_deg is not None and (
         not math.isfinite(tolerance_deg) or not 0.0 <= tolerance_deg <= 90.0
     ):
@@ -103,6 +106,14 @@ def _validate_overrides(
     ):
         raise ValueError(
             f"min_match_ratio must be between 0 and 1, received {min_match_ratio!r}."
+        )
+    if hold_duration_seconds is not None and (
+        not math.isfinite(hold_duration_seconds)
+        or not 0.0 <= hold_duration_seconds <= 10.0
+    ):
+        raise ValueError(
+            "hold_duration_seconds must be between 0 and 10, "
+            f"received {hold_duration_seconds!r}."
         )
 
 
@@ -284,6 +295,9 @@ class Exercise:
     keystroke: str | None = None
     tolerance_deg: float = _MATCHER_DEFAULTS.tolerance_deg
     min_match_ratio: float = _MATCHER_DEFAULTS.min_match_ratio
+    # Seconds the target pose must stay matched before the exercise counts.
+    # 0 means the pose counts as soon as it matches (current behaviour).
+    hold_duration_seconds: float = 0.0
     enabled: bool = True
 
     selected_landmarks: tuple[int, ...] | None = None
@@ -305,7 +319,14 @@ class Exercise:
         self.min_match_ratio = _as_float(
             self.min_match_ratio, "Minimum match ratio"
         )
-        _validate_overrides(self.tolerance_deg, self.min_match_ratio)
+        self.hold_duration_seconds = _as_float(
+            self.hold_duration_seconds, "Hold duration"
+        )
+        _validate_overrides(
+            self.tolerance_deg,
+            self.min_match_ratio,
+            self.hold_duration_seconds,
+        )
         self.selected_landmarks = _normalise_selected_landmarks(
             self.selected_landmarks
         )
@@ -356,6 +377,7 @@ class Exercise:
         update_keystroke: bool = False,
         tolerance_deg: float | None = None,
         min_match_ratio: float | None = None,
+        hold_duration_seconds: float | None = None,
         enabled: bool | None = None,
     ) -> None:
         """Update matching settings without changing calibrated poses."""
@@ -369,7 +391,12 @@ class Exercise:
             if min_match_ratio is not None
             else None
         )
-        _validate_overrides(tolerance, ratio)
+        hold_duration = (
+            _as_float(hold_duration_seconds, "Hold duration")
+            if hold_duration_seconds is not None
+            else None
+        )
+        _validate_overrides(tolerance, ratio, hold_duration)
         if update_keystroke and keystroke is not None and not isinstance(
             keystroke, str
         ):
@@ -381,6 +408,8 @@ class Exercise:
             self.tolerance_deg = tolerance
         if ratio is not None:
             self.min_match_ratio = ratio
+        if hold_duration is not None:
+            self.hold_duration_seconds = hold_duration
         if update_keystroke:
             self.keystroke = keystroke.strip() if keystroke else None
         if enabled is not None:
@@ -409,6 +438,7 @@ class Exercise:
             "keystroke": self.keystroke,
             "tolerance_deg": self.tolerance_deg,
             "min_match_ratio": self.min_match_ratio,
+            "hold_duration_seconds": self.hold_duration_seconds,
             "enabled": self.enabled,
             "selected_landmarks": (
                 list(self.selected_landmarks)
@@ -435,8 +465,12 @@ class Exercise:
         min_match_ratio = _as_float(
             data["min_match_ratio"], "Minimum match ratio"
         )
+        # Older saved data may not include hold duration; default to instant.
+        hold_duration_seconds = _as_float(
+            data.get("hold_duration_seconds", 0.0), "Hold duration"
+        )
 
-        _validate_overrides(tolerance_deg, min_match_ratio)
+        _validate_overrides(tolerance_deg, min_match_ratio, hold_duration_seconds)
 
         selected_data = data.get("selected_landmarks")
         selected_landmarks = (
@@ -463,6 +497,7 @@ class Exercise:
             keystroke=keystroke,
             tolerance_deg=tolerance_deg,
             min_match_ratio=min_match_ratio,
+            hold_duration_seconds=hold_duration_seconds,
             enabled=enabled,
             selected_landmarks=selected_landmarks,
             start_pose=(

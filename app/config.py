@@ -111,7 +111,8 @@ class SequencerConfig:
     """
 
     # Seconds an armed sequence stays armed after its start pose was last
-    # matched; None = never expires.
+    # matched; None = never expires. Each target's hold_duration_seconds is
+    # added on top so time to reach the pose and time to hold it both fit.
     arm_timeout_seconds: float | None = 10.0
 
 

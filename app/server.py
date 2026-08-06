@@ -101,6 +101,8 @@ class ExerciseCreate(BaseModel):
     keystroke: str | None = None
     tolerance_deg: float | None = None
     min_match_ratio: float | None = None
+    # How long the target pose must be held before the keystroke fires (0–10s).
+    hold_duration_seconds: float | None = None
     selected_landmarks: list[int] | None = None
     enabled: bool = True
     overwrite: bool = False
@@ -111,6 +113,7 @@ class ExerciseUpdate(BaseModel):
     keystroke: str | None = None
     tolerance_deg: float | None = None
     min_match_ratio: float | None = None
+    hold_duration_seconds: float | None = None
     selected_landmarks: list[int] | None = None
     enabled: bool | None = None
 
@@ -156,6 +159,7 @@ def _exercise_settings(exercise: Exercise) -> dict[str, Any]:
         "keystroke": exercise.keystroke,
         "tolerance_deg": exercise.tolerance_deg,
         "min_match_ratio": exercise.min_match_ratio,
+        "hold_duration_seconds": exercise.hold_duration_seconds,
         "enabled": exercise.enabled,
         "selected_landmarks": (
             list(exercise.selected_landmarks)
@@ -454,6 +458,12 @@ def _create_exercise_for_patient(patient: Patient, data: ExerciseCreate) -> Exer
         if data.min_match_ratio is not None
         else config.matcher.min_match_ratio
     )
+    # Default to 0 so existing create calls keep instant-match behaviour.
+    hold_duration = (
+        data.hold_duration_seconds
+        if data.hold_duration_seconds is not None
+        else 0.0
+    )
 
     try:
         exercise = Exercise(
@@ -461,6 +471,7 @@ def _create_exercise_for_patient(patient: Patient, data: ExerciseCreate) -> Exer
             keystroke=data.keystroke,
             tolerance_deg=tolerance,
             min_match_ratio=ratio,
+            hold_duration_seconds=hold_duration,
             selected_landmarks=data.selected_landmarks,
             enabled=data.enabled,
         )
@@ -507,6 +518,7 @@ def _update_exercise_for_patient(
             update_keystroke="keystroke" in fields,
             tolerance_deg=body.tolerance_deg,
             min_match_ratio=body.min_match_ratio,
+            hold_duration_seconds=body.hold_duration_seconds,
             enabled=body.enabled,
         )
         if "selected_landmarks" in fields:

@@ -4,7 +4,11 @@ import styles from "../styles/AddNewExercisePage.module.css";
 import modalStyles from "../styles/Modal.module.css";
 import Header from "./Header.jsx";
 import { toPynputKey, formatKeyDisplay } from "../utils/pynputKey.js";
-import { BACKEND_PORT } from "../constants.jsx";
+import {
+  BACKEND_PORT,
+  MIN_MATCH_RATIO,
+  TOLERANCE_DEG,
+} from "../constants.jsx";
 import usePatientName from "./shared/usePatientName.js";
 import backIcon from "../assets/back-icon.png";
 
@@ -32,8 +36,9 @@ function AddNewExercisePage() {
   const [message, setMessage] = useState("");
   const [showOverwriteModal, setShowOverwriteModal] = useState(false);
   const [checkingExerciseName, setCheckingExerciseName] = useState(false);
-  const [toleranceDeg, setToleranceDeg] = useState(20);
-  const [minMatchRatio, setMinMatchRatio] = useState(0.85);
+  const [toleranceDeg, setToleranceDeg] = useState(TOLERANCE_DEG);
+  const [minMatchRatio, setMinMatchRatio] = useState(MIN_MATCH_RATIO);
+  const [holdDurationSeconds, setHoldDurationSeconds] = useState(0);
   const [recordStartPose, setRecordStartPose] = useState(true);
   const [landmarks, setLandmarks] = useState([]);
   // null = all joints selected (same as edit page)
@@ -41,6 +46,7 @@ function AddNewExercisePage() {
 
   const toleranceFill = `${(toleranceDeg / 45) * 100}%`;
   const ratioFill = `${((minMatchRatio - 0.5) / 0.5) * 100}%`;
+  const holdDurationFill = `${(holdDurationSeconds / 10) * 100}%`;
 
   const detectionGroups = DETECTION_GROUP_META.map((group) => ({
     ...group,
@@ -67,6 +73,7 @@ function AddNewExercisePage() {
           keystroke: detectedKey,
           tolerance_deg: toleranceDeg,
           min_match_ratio: minMatchRatio,
+          hold_duration_seconds: holdDurationSeconds,
           selected_landmarks: selectedLandmarks,
           enabled: false,
           overwrite,
@@ -326,7 +333,7 @@ function AddNewExercisePage() {
               />
             </div>
 
-            <div className={`${styles.box} ${styles.detectionBox}`}>
+            <div className={styles.box}>
               <div className={styles.detectionTitleRow}>
                 <h2 className={styles.boxTitle}>Detection Area</h2>
                 <label className={styles.fullBodyOption}>
@@ -415,58 +422,75 @@ function AddNewExercisePage() {
               </button>
             </div>
 
-            <div className={`${styles.box} ${styles.sensitivityBox}`}>
+            <div className={styles.box}>
               <h2 className={styles.boxTitle}>Sensitivity Thresholds</h2>
 
               <div className={styles.sensitivitySliders}>
-                <div className={styles.sliderBlock}>
-                  <div className={styles.sliderGroup}>
-                    <p className={styles.sliderLabel}>
-                      Joint Angle Tolerance Ranges
-                    </p>
-                    <input
-                      data-testid="jointAngleToleranceSlider"
-                      className={styles.slider}
-                      type="range"
-                      min="0"
-                      max="45"
-                      value={toleranceDeg}
-                      onChange={(e) => setToleranceDeg(Number(e.target.value))}
-                      style={{ "--fill": toleranceFill }}
-                    />
-                    <div className={styles.sliderTicks}>
-                      <span>±0°</span>
-                      <span>±{toleranceDeg}°</span>
-                      <span>±45°</span>
-                    </div>
+                <div className={styles.sliderGroup}>
+                  <p className={styles.sliderLabel}>
+                    Joint Angle Tolerance Ranges
+                  </p>
+                  <input
+                    data-testid="jointAngleToleranceSlider"
+                    className={styles.slider}
+                    type="range"
+                    min="0"
+                    max="45"
+                    value={toleranceDeg}
+                    onChange={(e) => setToleranceDeg(Number(e.target.value))}
+                    style={{ "--fill": toleranceFill }}
+                  />
+                  <div className={styles.sliderTicks}>
+                    <span>±0°</span>
+                    <span>±{toleranceDeg}°</span>
+                    <span>±45°</span>
                   </div>
                 </div>
 
-                <div className={styles.sliderBlock}>
-                  <div className={styles.sliderGroup}>
-                    <p className={styles.sliderLabel}>Match Ratio</p>
-                    <input
-                      data-testid="minMatchRatioSlider"
-                      className={styles.slider}
-                      type="range"
-                      min="0.5"
-                      max="1"
-                      step="0.01"
-                      value={minMatchRatio}
-                      onChange={(e) => setMinMatchRatio(Number(e.target.value))}
-                      style={{ "--fill": ratioFill }}
-                    />
-                    <div className={styles.sliderTicks}>
-                      <span>50%</span>
-                      <span>{Math.round(minMatchRatio * 100)}%</span>
-                      <span>100%</span>
-                    </div>
+                <div className={styles.sliderGroup}>
+                  <p className={styles.sliderLabel}>Match Ratio</p>
+                  <input
+                    data-testid="minMatchRatioSlider"
+                    className={styles.slider}
+                    type="range"
+                    min="0.5"
+                    max="1"
+                    step="0.01"
+                    value={minMatchRatio}
+                    onChange={(e) => setMinMatchRatio(Number(e.target.value))}
+                    style={{ "--fill": ratioFill }}
+                  />
+                  <div className={styles.sliderTicks}>
+                    <span>50%</span>
+                    <span>{Math.round(minMatchRatio * 100)}%</span>
+                    <span>100%</span>
+                  </div>
+                </div>
+
+                <div className={styles.sliderGroup}>
+                  <p className={styles.sliderLabel}>Hold Duration</p>
+                  <input
+                    className={styles.slider}
+                    type="range"
+                    min="0"
+                    max="10"
+                    step="0.5"
+                    value={holdDurationSeconds}
+                    onChange={(e) =>
+                      setHoldDurationSeconds(Number(e.target.value))
+                    }
+                    style={{ "--fill": holdDurationFill }}
+                  />
+                  <div className={styles.sliderTicks}>
+                    <span>0s</span>
+                    <span>{holdDurationSeconds}s</span>
+                    <span>10s</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className={`${styles.box} ${styles.poseOptionsBox}`}>
+            <div className={styles.box}>
               <h2 className={styles.boxTitle}>Pose Options</h2>
               <p className={styles.description}>
                 Every exercise requires a target pose. Optionally, you can
