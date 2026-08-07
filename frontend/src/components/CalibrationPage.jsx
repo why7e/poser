@@ -297,10 +297,12 @@ function CalibrationPage() {
 
       setMessage("Exercise poses saved successfully.");
       exerciseSavedRef.current = true;
-      const returnToSettings = location.state?.returnToSettings;
+      // Undo calibration -> edit exercise (also accept old returnToSettings).
+      const returnToEditExercise =
+        location.state?.returnToEditExercise || location.state?.returnToSettings;
       const returnFrom = location.state?.from;
-      if (returnToSettings) {
-        navigate(returnToSettings, {
+      if (returnToEditExercise) {
+        navigate(returnToEditExercise, {
           state: {
             from: returnFrom || "/session",
             calibrationComplete: true,

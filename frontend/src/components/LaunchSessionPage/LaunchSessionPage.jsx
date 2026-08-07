@@ -289,7 +289,7 @@ function LaunchSessionPage() {
                 onToggleExercise={toggleExercise}
                 onEditExercise={(exerciseName) =>
                   navigate(
-                    `/settings?pose=${encodeURIComponent(exerciseName)}`,
+                    `/editExercise?exercise=${encodeURIComponent(exerciseName)}`,
                     { state: { from: "/session" } },
                   )
                 }

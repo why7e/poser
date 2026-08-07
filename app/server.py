@@ -101,6 +101,8 @@ class ExerciseCreate(BaseModel):
     keystroke: str | None = None
     tolerance_deg: float | None = None
     min_match_ratio: float | None = None
+    # How long the target pose must be held before the keystroke fires (0–10s).
+    hold_duration_seconds: float | None = None
     selected_landmarks: list[int] | None = None
     enabled: bool = True
     overwrite: bool = False
@@ -111,6 +113,7 @@ class ExerciseUpdate(BaseModel):
     keystroke: str | None = None
     tolerance_deg: float | None = None
     min_match_ratio: float | None = None
+    hold_duration_seconds: float | None = None
     selected_landmarks: list[int] | None = None
     enabled: bool | None = None
 
@@ -151,22 +154,12 @@ def _model_data(model: BaseModel, *, exclude_unset: bool = False) -> dict[str, A
 
 def _exercise_settings(exercise: Exercise) -> dict[str, Any]:
     """Fields the settings page needs (no skeleton landmarks)."""
-    defaults = config.matcher
-    tolerance = (
-        exercise.tolerance_deg
-        if exercise.tolerance_deg is not None
-        else defaults.tolerance_deg
-    )
-    ratio = (
-        exercise.min_match_ratio
-        if exercise.min_match_ratio is not None
-        else defaults.min_match_ratio
-    )
     return {
         "name": exercise.name,
         "keystroke": exercise.keystroke,
-        "tolerance_deg": tolerance,
-        "min_match_ratio": ratio,
+        "tolerance_deg": exercise.tolerance_deg,
+        "min_match_ratio": exercise.min_match_ratio,
+        "hold_duration_seconds": exercise.hold_duration_seconds,
         "enabled": exercise.enabled,
         "selected_landmarks": (
             list(exercise.selected_landmarks)
@@ -465,6 +458,12 @@ def _create_exercise_for_patient(patient: Patient, data: ExerciseCreate) -> Exer
         if data.min_match_ratio is not None
         else config.matcher.min_match_ratio
     )
+    # Default to 0 so existing create calls keep instant-match behaviour.
+    hold_duration = (
+        data.hold_duration_seconds
+        if data.hold_duration_seconds is not None
+        else 0.0
+    )
 
     try:
         exercise = Exercise(
@@ -472,6 +471,7 @@ def _create_exercise_for_patient(patient: Patient, data: ExerciseCreate) -> Exer
             keystroke=data.keystroke,
             tolerance_deg=tolerance,
             min_match_ratio=ratio,
+            hold_duration_seconds=hold_duration,
             selected_landmarks=data.selected_landmarks,
             enabled=data.enabled,
         )
@@ -518,6 +518,7 @@ def _update_exercise_for_patient(
             update_keystroke="keystroke" in fields,
             tolerance_deg=body.tolerance_deg,
             min_match_ratio=body.min_match_ratio,
+            hold_duration_seconds=body.hold_duration_seconds,
             enabled=body.enabled,
         )
         if "selected_landmarks" in fields:
@@ -773,7 +774,7 @@ def _capture_loop() -> None:
         frame_times.append(now - last_time)
         last_time = now
         fps = len(frame_times) / sum(frame_times) if frame_times else 0.0
-        renderer.draw(frame, result)
+        frame = renderer.draw(frame, result, mirror=config.mirror)
         renderer.draw_fps(frame, fps)
 
         if session_active and matcher is not None:
@@ -781,7 +782,6 @@ def _capture_loop() -> None:
             decision = sequencer.update(ranked)
             controller.update(decision.hold)
 
-            held_name = None
             # A complete start->target pose exercise sequence is detected
             if decision.tap is not None:
                 controller.tap(decision.tap.keystroke)
@@ -791,47 +791,41 @@ def _capture_loop() -> None:
                 latest_valid_exercise = decision.tap.exercise_name
                 latest_valid_exercise_time = now
             # A pose is currently being held
+            # A standalone exercise needs only its target pose
+            elif decision.hold is not None and decision.hold.pose_type == "target":
+                # Count the rep once, on the frame the pose first becomes held
+                if decision.hold.name != previous_held_name:
+                    with session_stats_lock:
+                        session_stats.record(decision.hold)
+                previous_held_name = decision.hold.name
+                last_held_time = now
+
+                latest_valid_exercise = decision.hold.exercise_name
+                latest_valid_exercise_time = now
+            # Holding a start pose is not itself a match
             elif decision.hold is not None:
-                held_name = decision.hold.name
-                # If the exercise is a standalone exercise only require the target pose
-                if decision.hold.pose_type == "target":
-                    # Only record the pose when the pose first becomes held
-                    # to avoid duplicate counts on every camera frame
-                    if held_name != previous_held_name:
-                        with session_stats_lock:
-                            session_stats.record(decision.hold)
-                    previous_held_name = held_name
-                    last_held_time = now
-                    
-                    latest_valid_exercise = decision.hold.exercise_name
-                    latest_valid_exercise_time = now
-                # Holding start pose should not trigger a match
-                elif decision.hold.pose_type == "start":
-                    latest_valid_exercise = None
-                    latest_valid_exercise_time = 0.0
+                latest_valid_exercise = None
+                latest_valid_exercise_time = 0.0
             else:
-                # Avoid repeated record counts of a held target pose
-                # by determining whether the user has actually let go of a pose
+                # The pose has to stay released for a moment before the next
+                # hold counts again. Matcher hysteresis smooths the angular
+                # threshold but not landmarks dipping under min_visibility,
+                # which can still drop a hold for a frame mid-rep.
                 if (
                     previous_held_name is not None
                     and now - last_held_time >= _HOLD_RELEASE_SECONDS
                 ):
                     previous_held_name = None
-                # Remove the highlight when no valid target pose is currently being detected
-                # after the configured highlight duration
                 if (
                     latest_valid_exercise is not None
                     and now - latest_valid_exercise_time >= _MATCH_HIGHLIGHT_SECONDS
                 ):
                     latest_valid_exercise = None
-            # Store the current held pose so the next transition from unmatched to match can be detected
             renderer.show_pose_name(frame, decision.best)
-        elif matcher is not None:
-            # Show matching feedback in the preview without arming sequences
-            # or sending keyboard input before the session starts.
-            matcher.match(result)
+        else:
             previous_held_name = None
             latest_valid_exercise = None
+
         success, buffer = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
         if success:
             with frame_lock:
@@ -1126,6 +1120,8 @@ async def start_session(data: SessionStart | None = None) -> dict[str, Any]:
     # Clear any arming state left over from a previous session so the first rep
     # of this session always starts from the start pose.
     sequencer.reset()
+    if matcher is not None:
+        matcher.reset()
     controller.release_all()
 
     previous_held_name = None
@@ -1152,6 +1148,8 @@ async def end_session() -> dict[str, Any]:
     session_active = False
     controller.release_all()
     sequencer.reset()
+    if matcher is not None:
+        matcher.reset()
     with session_stats_lock:
         session_stats.end()
         stats = session_stats.to_dict()

@@ -95,7 +95,9 @@ class WorldLandmark:
     """
     A keypoint in real-world metric space (metres), origin at the hip centre.
 
-    Independent of camera angle and distance, used for pose matching in 3D
+    Independent of camera distance, but *not* of camera angle: the axes stay
+    aligned to the camera, so turning on the spot rotates every coordinate.
+    ``PoseMatcher`` cancels that heading itself before comparing bones.
     """
 
     x: float
