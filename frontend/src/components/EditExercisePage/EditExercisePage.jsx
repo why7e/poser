@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import Header from "./Header.jsx";
-import { toPynputKey, formatKeyDisplay } from "../utils/pynputKey.js";
+import Header from "../Header.jsx";
+import { toPynputKey, formatKeyDisplay } from "../../utils/pynputKey.js";
 import {
   BACKEND_PORT,
   MIN_MATCH_RATIO,
   TOLERANCE_DEG,
-} from "../constants.jsx";
+} from "../../constants.jsx";
 import saveExercisesIcon from "../public/saveExercisesIcon.png";
 import backIcon from "../public/back-icon.png";
-import usePatientName from "./shared/usePatientName.js";
+import usePatientName from "../Hooks/usePatientName.js";
 import styles from "../styles/EditExercisePage.module.css";
 import modalStyles from "../styles/Modal.module.css";
 
