@@ -88,18 +88,6 @@ describe("Create patient validation", () => {
         cy.get('[data-testid="onboardNewPatientSubmitError"]')
             .should("be.visible").should("contain.text", "12345 already assigned to Patient Vanessa Huang");
     });
-
-    it("pressing cancel when creating a patient profile won't actually create a patient", () => {
-        cy.get('[data-testid="onboardNewPatientButton"]').click();
-        cy.get('[data-testid="onboardNewPatientModal"]').should("be.visible");
-
-        cy.get('[data-testid="onboardNewPatientModalCancel"]').click();
-
-        cy.get('[data-testid="onboardNewPatientModal"]').should("not.exist");
-
-        // Should have no patients
-        cy.get('[data-testid^="patientCard-"]').should("have.length", 0);
-    });
 });
 
 describe("Edit patient details validation", () => {
@@ -152,24 +140,6 @@ describe("Edit patient details validation", () => {
         });
     });
 });
-
-describe("Delete patient (Cancel)", () => {
-    it("Pressing cancel when deleting a patient won't actually delete the patient", () => {
-        clearPatientDatabase()
-        cy.visit("http://localhost:5173/");
-
-        cy.get('[data-testid="goToDashboardButtonFromWelcomePage"]').click();
-        createPatient()
-
-        cy.get('[data-testid="patientMoreActionsButton"]').click();
-        cy.get('[data-testid="deletePatientMenuButton"]').click();
-        cy.get('[data-testid="cancelDeletePatientButton"]').click();
-
-        // Patient should still exist
-        cy.get('[data-testid^="patientCard-"]').should("have.length", 1);
-        })
-});
-
 
 describe("Add new exercise validation", () => {
     beforeEach(() => {

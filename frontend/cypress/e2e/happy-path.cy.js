@@ -124,7 +124,7 @@ describe("Delete patient (list/grid view)", () => {
   })
 });
 
-describe("Create -> Edit patient details (list/grid view)", () => {
+describe("Edit patient details (list/grid view)", () => {
   beforeEach(() => {
     clearPatientDatabase()
     cy.visit("http://localhost:5173/");
@@ -348,7 +348,7 @@ describe("Patient Details Page -> Add new exercise", () => {
   });
 });
 
-describe("Patient Details Page -> Edit existing exercise", () => {
+describe("Edit existing exercise", () => {
 
   beforeEach(() => {
     clearPatientDatabase()
@@ -523,7 +523,7 @@ describe("Patient Details Page -> Edit existing exercise", () => {
   });
 });
 
-describe("Patient Details Page -> Delete existing exercise", () => {
+describe("Delete existing exercise", () => {
   beforeEach(() => {
     clearPatientDatabase()
     cy.visit("http://localhost:5173/");
