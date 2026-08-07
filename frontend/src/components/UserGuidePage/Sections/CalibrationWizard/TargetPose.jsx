@@ -35,7 +35,10 @@ function TargetPose({ onNavigate }) {
       <Step
         number="02"
         title="Click on 'Capture Now' or a timer option to capture the target pose"
-        description="Same as Start Pose, make sure patient is in the frame of the live webcam preview and timer options (3, 5, 10 secs) are also available."
+        description={
+          `Same as Start Pose, make sure patient is in the frame of the live 
+          webcam preview and timer options (3, 5, 10 secs) are also available.`
+        }
       >
         <img
           className={stepStyles.imgWide}
@@ -47,7 +50,10 @@ function TargetPose({ onNavigate }) {
       <Step
         number="03"
         title="Click 'Save Exercise' to save mapping or 'Redo Target Pose' to recapture"
-        description="Saving the exercise will confirm the calibration and take you back to the Patient's settings page where you can manage the exercise mappings."
+        description={
+          `Saving the exercise will confirm the calibration and take you back to 
+          the Patient's settings page where you can manage the exercise mappings.`
+        }
       >
         <img
           className={stepStyles.imgWide}

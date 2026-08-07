@@ -21,36 +21,68 @@ function IngameFeatures() {
     <GuideSection
       id="in-game-features"
       title="Useful In-game Features"
-      description="A few extra controls that make it easier to run and monitor a live session."
+      description={
+        `A few extra controls that make it easier to run and monitor a live session.`
+      }
     >
       <Step
         number="01"
         title="Click on the Full Screen icon to maximise the app's screen"
-        description="The session's live webcam view can be maximised and minimised by clicking on the screen sizing icon."
+        description={
+          `The session's live webcam view can be maximised and minimised by clicking 
+          on the screen sizing icon.`
+        }
       >
-        <img className={stepStyles.imgThird} src={fullScreenBefore} alt="Session in progress with camera preview at default size" />
+        <img
+          className={stepStyles.imgThird}
+          src={fullScreenBefore}
+          alt="Session in progress with camera preview at default size"
+        />
         <img className={stepStyles.imgArrowLargeGap} src={arrowIcn} alt="" />
-        <img className={stepStyles.imgHalf} src={fullScreenAfter} alt="Camera preview maximised to full screen" />
+        <img
+          className={stepStyles.imgHalf}
+          src={fullScreenAfter}
+          alt="Camera preview maximised to full screen"
+        />
       </Step>
 
       <Step
         number="02"
         title="Click on 'End Session' to see the Exercise Logging Report"
-        description="An Excel spreadsheet can be downloaded that gives a session summary and the repetition details of the active exercises."
+        description={
+          `An Excel spreadsheet can be downloaded that gives a session summary 
+          and the repetition details of the active exercises.`
+        }
       >
-        <img className={stepStyles.imgThird} src={endSessionModal} alt="Session complete modal showing total repetitions and exercise summary" />
+        <img
+          className={stepStyles.imgThird}
+          src={endSessionModal}
+          alt="Session complete modal showing total repetitions and exercise summary"
+        />
         <img className={stepStyles.imgArrow} src={arrowIcn} alt="" />
-        <img className={stepStyles.imgTwoThird} src={exerciseReportExcel} alt="Downloaded Excel report with session summary and repetition details" />
+        <img
+          className={stepStyles.imgTwoThird}
+          src={exerciseReportExcel}
+          alt="Downloaded Excel report with session summary and repetition details"
+        />
       </Step>
 
       <Step
         number="03"
         title="Click on Pin to make the app's window stay on top"
-        description="This keeps the camera preview visible above other windows, so the clinician can monitor the patient's movements and verify the system is reading them correctly while a game is running."
+        description={
+          `This keeps the camera preview visible above other windows, so the 
+          clinician can monitor the patient's movements and verify the system is 
+          reading them correctly while a game is running.`
+        }
       >
         <img className={stepStyles.imgFifth} src={pinIcon} alt="Pin icon" />
         <img className={stepStyles.imgArrowLargeGap} src={arrowIcn} alt="" />
-        <img className={stepStyles.imgTwoThird} src={pinnedOverGame} alt="Pinned camera preview overlaying a game window" />
+        <img
+          className={stepStyles.imgTwoThird}
+          src={pinnedOverGame}
+          alt="Pinned camera preview overlaying a game window"
+        />
       </Step>
     </GuideSection>
   );

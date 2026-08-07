@@ -23,14 +23,19 @@ function AddNewExercise({ onNavigate }) {
     <GuideSection
       id="add-new-exercise"
       title="Add New Exercise"
-      description="Create a new movement-to-key mapping for a patient from the dashboard page"
+      description={
+        `Create a new movement-to-key mapping for a patient from the dashboard page`
+      }
       onNext={() => onNavigate("start-pose")}
       nextLabel="Capturing Start Pose"
     >
       <Step
         number="01"
         title="Click on the patient card in the Dashboard"
-        description="To navigate to the Patient's settings page where you manage the patient's exercise mappings"
+        description={
+          `To navigate to the Patient's settings page where you manage the 
+          patient's exercise mappings`
+        }
       >
         <img
           className={stepStyles.imgThird}
@@ -71,7 +76,9 @@ function AddNewExercise({ onNavigate }) {
       <Step
         number="04"
         title="Set the Key Binding by pressing a keyboard key"
-        description="This is the key this movement will trigger during the rehabilitation session."
+        description={
+          `This is the key this movement will trigger during the rehabilitation session.`
+        }
       >
         <img
           className={stepStyles.imgTwoThird}
@@ -83,7 +90,10 @@ function AddNewExercise({ onNavigate }) {
       <Step
         number="05"
         title="Select the Detection Area"
-        description="This is the joints/limbs the system should track during a session. It is set to full body by default."
+        description={`
+          This is the joints/limbs the system should track during a session. 
+          It is set to full body by default.`
+        }
       >
         <img
           className={stepStyles.imgTwoThird}

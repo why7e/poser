@@ -19,7 +19,9 @@ function EditPatientRecord({ onNavigate }) {
     <GuideSection
       id="edit-patient-record"
       title="Edit Patient Record"
-      description="Update an existing patient's personal details from the dashboard"
+      description={
+        `Update an existing patient's personal details from the dashboard`
+      }
       onNext={() => onNavigate("delete-patient-record")}
       nextLabel="Delete Patient Record"
     >
@@ -58,11 +60,22 @@ function EditPatientRecord({ onNavigate }) {
       <Step
         number="03"
         title="Click 'Save Changes' to save to the patient's profile"
-        description="Changes to the patient's details are automatically saved and reflected in the dashboard."
+        description={
+          `Changes to the patient's details are automatically saved and reflected 
+          in the dashboard.`
+        }
       >
-        <img className={stepStyles.imgThird} src={saveChangesButton} alt="Save Changes button" />
+        <img
+          className={stepStyles.imgThird}
+          src={saveChangesButton}
+          alt="Save Changes button"
+        />
         <img className={stepStyles.imgArrow} src={arrowIcn} alt="" />
-        <img className={stepStyles.imgTwoThird} src={savedCardUpdated} alt="Updated patient card in patient list" />
+        <img
+          className={stepStyles.imgTwoThird}
+          src={savedCardUpdated}
+          alt="Updated patient card in patient list"
+        />
       </Step>
     </GuideSection>
   );

@@ -39,7 +39,10 @@ function StartPose({ onNavigate }) {
       <Step
         number="02"
         title="Click on 'Capture Now' or a timer option to capture the start pose"
-        description="Three timer options (3, 5, 10 secs) are available if the clinician needs to step back and demonstrate themselves."
+        description={
+          `Three timer options (3, 5, 10 secs) are available if the clinician 
+          needs to step back and demonstrate themselves.`
+        }
       >
         <img
           className={stepStyles.imgWide}
@@ -51,7 +54,10 @@ function StartPose({ onNavigate }) {
       <Step
         number="03"
         title="Click 'Continue...' to confirm the start pose or 'Redo...' to recapture it"
-        description="Note: This will be the pose the patient returns to between reps, so it is worth getting right before moving on to capturing the target pose."
+        description={
+          `Note: This will be the pose the patient returns to between reps, so it 
+          is worth getting right before moving on to capturing the target pose.`
+        }
       >
         <img
           className={stepStyles.imgWide}

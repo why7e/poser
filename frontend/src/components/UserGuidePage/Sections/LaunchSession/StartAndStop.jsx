@@ -34,7 +34,10 @@ function StartAndStop({ onNavigate }) {
       <Step
         number="02"
         title="Confirm Session is Active"
-        description={"Check it now reads 'End Session' and any exercises you didn't select are greyed out (i.e. deactivated)."}
+        description={
+          `Check it now reads 'End Session' and any exercises you didn't select 
+          are greyed out (i.e. deactivated).`
+        }
       >
         <img
           className={stepStyles.imgFull}
@@ -46,7 +49,9 @@ function StartAndStop({ onNavigate }) {
       <Step
         number="03"
         title="Now you can begin the rehabilitation session"
-        description="See In-game features tab to enhance your experience during an active session."
+        description={
+          `See In-game features tab to enhance your experience during an active session.`
+        }
       />
 
       <Step

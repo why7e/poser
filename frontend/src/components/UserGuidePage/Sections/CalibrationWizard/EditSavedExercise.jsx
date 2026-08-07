@@ -18,14 +18,19 @@ function EditSavedExercise({ onNavigate }) {
     <GuideSection
       id="edit-saved-exercise"
       title="Edit Saved Exercise Mapping"
-      description="Adjust how precisely a patient must match the pose to trigger the key press in the Add/Edit Exercise Page."
+      description={
+        `Adjust how precisely a patient must match the pose to trigger the key 
+        press in the Add/Edit Exercise Page.`
+      }
       onNext={() => onNavigate("delete-saved-exercise")}
       nextLabel="Delete Saved Exercise"
     >
       <Step
         number="01"
         title="Click on 'Edit' to update the specific exercise mapping"
-        description="This is available in the Patient's Settings page OR in the Launch Session page."
+        description={
+          `This is available in the Patient's Settings page OR in the Launch Session page.`
+        }
       >
         <img
           className={stepStyles.imgHalf}
@@ -53,7 +58,10 @@ function EditSavedExercise({ onNavigate }) {
       <Step
         number="03"
         title="Click 'Redo Calibration' to start over or 'Save Edits' to update mapping"
-        description="Reset Calibration is available if want to start over and redo this particular exercise. Pressing Save Edits will take you back to your previous page."
+        description={
+          `Reset Calibration is available if want to start over and redo this particular 
+          exercise. Pressing Save Edits will take you back to your previous page.`
+        }
       >
         <img
           className={stepStyles.imgWide}

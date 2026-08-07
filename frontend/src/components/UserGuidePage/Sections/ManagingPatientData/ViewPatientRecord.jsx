@@ -17,7 +17,10 @@ function ViewPatientRecord({ onNavigate }) {
     <GuideSection
       id="view-full-record"
       title="View Full Patient Record"
-      description="Cross reference or audit patient's personal details and/or their previously saved exercise mappings"
+      description={
+        `Cross reference or audit patient's personal details and/or their 
+        previously saved exercise mappings`
+      }
       onNext={() => onNavigate("add-new-exercise")}
       nextLabel="Add New Exercise"
     >

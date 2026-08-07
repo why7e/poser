@@ -15,7 +15,10 @@ function DeleteSavedExercise({ onNavigate }) {
     <GuideSection
       id="delete-saved-exercise"
       title="Delete Saved Exercise"
-      description="Remove a patient's calibrated exercise mapping from the Patient's Settings Page."
+      description={
+        `Remove a patient's calibrated exercise mapping from the Patient's
+        Settings Page.`
+      }
       onNext={() => onNavigate("getting-ready")}
       nextLabel="Getting Ready For Launch Session"
     >
@@ -33,7 +36,10 @@ function DeleteSavedExercise({ onNavigate }) {
       <Step
         number="02"
         title="Select 'Delete Exercise' to delete the selected mapping"
-        description="This cannot be undone. The patient's calibrated exercise mapping will be removed from the records and cannot be recovered."
+        description={
+          `This cannot be undone. The patient's calibrated exercise mapping will 
+          be removed from the records and cannot be recovered.`
+        }
       >
         <img
           className={stepStyles.imgWide}

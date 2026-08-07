@@ -18,14 +18,20 @@ function SensitivityThresholds({ onNavigate }) {
     <GuideSection
       id="sensitivity-thresholds"
       title="Tweaking Sensitivity Thresholds"
-      description="Adjust how precisely a patient must match the pose to trigger the key press in the Add/Edit Exercise Page."
+      description={
+        `Adjust how precisely a patient must match the pose to trigger the key 
+        press in the Add/Edit Exercise Page.`
+      }
       onNext={() => onNavigate("edit-saved-exercise")}
       nextLabel="Edit Saved Exercise"
     >
       <Step
         number="01"
         title="Drag the Joint Angle Tolerance Slider"
-        description="To widen or narrow how closely the patient must match the target angle."
+        description={
+          `To widen or narrow how closely the patient must match the target angle. 
+          The default is 20 degrees leeway.`
+        }
       >
         <img
           className={stepStyles.imgTwoThird}
@@ -37,7 +43,15 @@ function SensitivityThresholds({ onNavigate }) {
       <Step
         number="02"
         title="Drag the Match Ratio Slider"
-        description="Controls how closely a patient's movement must match the calibrated pose before it counts as a successful repetition. A higher match ratio requires a more precise, exact match to the demonstrated movement, while a lower match ratio allows more variation (useful for patients with limited range of motion or difficulty holding a precise position). Note: If too few joints were selected, the match ratio should be adjusted accordingly (e.g. 0.85 min match ratio won't be reasonable for two bones)."
+        description={
+          `Controls how closely a patient's movement must match the calibrated 
+          pose before it counts as a successful repetition. A higher match ratio 
+          requires a more precise, exact match to the demonstrated movement, while 
+          a lower match ratio allows more variation (useful for patients with 
+          limited range of motion or difficulty holding a precise position). 
+          Note: If too few joints were selected, the match ratio should be adjusted 
+          accordingly (e.g. 85% match ratio won't be reasonable for two bones).`
+        }
       >
         <img
           className={stepStyles.imgTwoThird}
@@ -49,7 +63,10 @@ function SensitivityThresholds({ onNavigate }) {
       <Step
         number="03"
         title="Drag the Hold Duration Slider"
-        description="To set how long the pose must be held before the key registers."
+        description={
+          `To set how long the pose must be held before the key registers. 
+          The default is 0 seconds.`
+        }
       >
         <img
           className={stepStyles.imgTwoThird}
@@ -61,7 +78,11 @@ function SensitivityThresholds({ onNavigate }) {
       <Step
         number="04"
         title="Review thresholds and click on 'Save Edits' to apply changes."
-        description="Clinician should keep in mind the specific patient's ability when adjusting thresholds. Tightening tolerances too far can make the exercise difficult for patients with limited range of motion."
+        description={
+          `Clinician should keep in mind the specific patient's ability when 
+          adjusting thresholds. Tightening tolerances too far can make the exercise 
+          difficult for patients with limited range of motion.`
+        }
         warning
       >
         <img

@@ -27,7 +27,10 @@ function AddPatientRecord({ onNavigate }) {
       <Step
         number="01"
         title="Click on 'Onboard New Patient' on the Dashboard"
-        description="This can be found in both grid and table views. You can change views using the icons underneath the search bar."
+        description={
+          `This can be found in both grid and table views. You can change views 
+          using the icons underneath the search bar.`
+        }
       >
         <img
           className={stepStyles.imgFifth}
@@ -56,11 +59,23 @@ function AddPatientRecord({ onNavigate }) {
       <Step
         number="03"
         title="Click 'Add Patient' to save new profile"
-        description="The patient's profile will appear as a card on the dashboard. You can also use the search bar in the top right corner to help you find patients via their name or MRN."
+        description={
+          `The patient's profile will appear as a card on the dashboard. You can 
+          also use the search bar in the top right corner to help you find 
+          patients via their name or MRN.`
+        }
       >
-        <img className={stepStyles.imgThird} src={clickAddPatient} alt="Click add patient button" />
+        <img
+          className={stepStyles.imgThird}
+          src={clickAddPatient}
+          alt="Click add patient button"
+        />
         <img className={stepStyles.imgArrow} src={arrowIcn} alt="" />
-        <img className={stepStyles.imgTwoThird} src={savedCard} alt="New patient card added to the patient list" />
+        <img
+          className={stepStyles.imgTwoThird}
+          src={savedCard}
+          alt="New patient card added to the patient list"
+        />
       </Step>
     </GuideSection>
   );

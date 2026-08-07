@@ -17,7 +17,9 @@ function DeletePatientRecord({ onNavigate }) {
     <GuideSection
       id="delete-patient-record"
       title="Delete Patient Record"
-      description="Permanently remove a patient and their saved data in the dashboard"
+      description={
+        `Permanently remove a patient and their saved data in the dashboard`
+      }
       onNext={() => onNavigate("view-full-record")}
       nextLabel="View Full Record"
     >
@@ -45,7 +47,10 @@ function DeletePatientRecord({ onNavigate }) {
       <Step
         number="02"
         title="Select 'Confirm' to delete the selected patient"
-        description="This cannot be undone. The patient's personal details and exercise mappings will be removed from the records and cannot be recovered."
+        description={
+          `This cannot be undone. The patient's personal details and exercise 
+          mappings will be removed from the records and cannot be recovered.`
+        }
       >
         <img
           className={stepStyles.imgWide}
