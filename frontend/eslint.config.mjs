@@ -5,6 +5,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import globals from "globals";
 import { defineConfig } from "eslint/config";
 
+// Configuration for linting 
 export default defineConfig(
   { ignores: ["dist", "src/__test__", "**/*config.js", "**/*config.mjs"] },
   {
