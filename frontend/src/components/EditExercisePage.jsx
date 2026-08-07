@@ -15,6 +15,9 @@ import modalStyles from "../styles/Modal.module.css";
 
 const API_BASE = `http://localhost:${BACKEND_PORT}`;
 
+// Metadata for the four detection-area groups shown in the UI. Landmarks
+// (joints) loaded from the backend get bucketed into these groups by their
+// `group` field.
 const DETECTION_GROUP_META = [
   { id: "left_upper", label: "Upper Left Limb" },
   { id: "right_upper", label: "Upper Right Limb" },
@@ -22,15 +25,32 @@ const DETECTION_GROUP_META = [
   { id: "right_lower", label: "Lower Right Limb" },
 ];
 
-// Build image URL, with ?v= so the browser doesn't show a stale cache.
-function calibrationImageUrl(imagePath) {
+/**
+ * Builds a displayable image URL for a calibration pose image
+ * Appends a `?v=<timestamp>` cache-busting param so the browser always
+ * fetches the freshest image after recalibration
+ * @param {string} imagePath - backend-relative image path, or falsy
+ * @returns {string} full image URL, or "" if no path was given
+ */
+const calibrationImageUrl = (imagePath) => {
   if (!imagePath) return "";
+
+  // Backend paths may or may not have a leading slash; normalize it away
+  // before prefixing with API_BASE to avoid a double slash.
   const path = imagePath.startsWith("/") ? imagePath.slice(1) : imagePath;
   return `${API_BASE}/${path}?v=${Date.now()}`;
-}
+};
 
-// null means full body (all joints).
-function jointSelectionsMatch(a, b, allLandmarkIds) {
+/**
+ * Compares two joint selections for equality. `null` represents "full body"
+ * (i.e. every landmark id), so it's expanded before comparing
+ * @param {number[]|null} a
+ * @param {number[]|null} b
+ * @param {number[]} allLandmarkIds - full list of ids, used to expand `null`
+ * @returns {boolean} true if the two selections contain the same ids
+ */
+const jointSelectionsMatch = (a, b, allLandmarkIds) => {
+  // Normalise each side into a sorted array so we can compare positionally
   const asSortedList = (joints) => {
     if (joints === null) {
       return [...allLandmarkIds].sort((x, y) => x - y);
@@ -42,11 +62,20 @@ function jointSelectionsMatch(a, b, allLandmarkIds) {
   const right = asSortedList(b);
   if (left.length !== right.length) return false;
   return left.every((id, index) => id === right[index]);
-}
+};
 
-// API wants null for full body, otherwise the list of joint ids.
-function jointsForApi(selectedJoints, allLandmarkIds) {
+/**
+ * Converts the in-memory joint selection into the shape the API expects:
+ * `null` for "full body", otherwise the explicit list of joint ids.
+ * @param {number[]|null} selectedJoints
+ * @param {number[]} allLandmarkIds
+ * @returns {number[]|null}
+ */
+const jointsForApi = (selectedJoints, allLandmarkIds) => {
   if (selectedJoints === null) return null;
+
+  // Even if the user explicitly selected every joint (rather than toggling
+  // "Full Body"), normalize that to null so the backend treats it the same.
   if (
     allLandmarkIds.length > 0 &&
     jointSelectionsMatch(selectedJoints, null, allLandmarkIds)
@@ -54,9 +83,17 @@ function jointsForApi(selectedJoints, allLandmarkIds) {
     return null;
   }
   return selectedJoints;
-}
+};
 
-function EditExercisePage() {
+/**
+ * EditExercisePage: edit form for an existing exercise's name, key binding,
+ * detection area, sensitivity thresholds, and pose options.
+ *  - Changing the joint selection or pose options requires redoing calibration
+ *    before the edit can be saved, since the recorded poses would no longer match.
+ *  - Reads the target exercise from the `pose` query param, defaulting to the
+ *    most recently created exercise if it's absent or doesn't match.
+ */
+const EditExercisePage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -65,7 +102,7 @@ function EditExercisePage() {
   const returnPath = location.state?.from || "/session";
   const patientName = usePatientName();
 
-  // savedExerciseName = what's on the server, exerciseName = text field
+  // savedExerciseName = what's on the server, exerciseName = text field value.
   const [savedExerciseName, setSavedExerciseName] = useState("");
   const [exerciseName, setExerciseName] = useState("");
   const [keystroke, setKeystroke] = useState("");
@@ -76,7 +113,7 @@ function EditExercisePage() {
   const [includeStartPose, setIncludeStartPose] = useState(false);
   const [startPoseImageUrl, setStartPoseImageUrl] = useState("");
   const [targetPoseImageUrl, setTargetPoseImageUrl] = useState("");
-  // null = full body (same as add exercise page)
+  // null = full body (same convention as the Add Exercise page).
   const [selectedJoints, setSelectedJoints] = useState(null);
   const [savedSelectedJoints, setSavedSelectedJoints] = useState(null);
   const [landmarks, setLandmarks] = useState([]);
@@ -100,6 +137,7 @@ function EditExercisePage() {
   const hasRecordedStartPose = Boolean(startPoseImageUrl);
   const startPoseOptionChanged = includeStartPose !== hasRecordedStartPose;
 
+  // Group the landmarks list into the four detection-area cards
   const detectionGroups = DETECTION_GROUP_META.map((group) => ({
     ...group,
     joints: landmarks
@@ -110,13 +148,19 @@ function EditExercisePage() {
       })),
   }));
 
+  // Helps derive CSS custom-property values for the slider fill bars
   const toleranceFill = `${(toleranceDeg / 45) * 100}%`;
   const ratioFill = `${((minMatchRatio - 0.5) / 0.5) * 100}%`;
   const holdDurationFill = `${(holdDurationSeconds / 10) * 100}%`;
   const formDisabled = !savedExerciseName;
   const actionsDisabled = formDisabled || loading || saving;
 
-  function fillFormFromExercise(exercise) {
+  /**
+   * Populates all form state from a full exercise object returned by the API.
+   * Also syncs `savedSelectedJoints` so change-detection has a fresh baseline
+   * @param {object} exercise
+   */
+  const fillFormFromExercise = (exercise) => {
     const loadedJoints =
       exercise.selected_landmarks === undefined
         ? null
@@ -134,10 +178,11 @@ function EditExercisePage() {
     setTargetPoseImageUrl(calibrationImageUrl(exercise.target_pose?.image));
     setSelectedJoints(loadedJoints);
     setSavedSelectedJoints(loadedJoints);
-  }
+  };
 
+  // Load the list of trackable joints/landmarks once, on mount
   useEffect(() => {
-    async function loadLandmarks() {
+    const loadLandmarks = async () => {
       try {
         const response = await fetch(`${API_BASE}/landmarks`);
         if (!response.ok) {
@@ -148,16 +193,22 @@ function EditExercisePage() {
       } catch (error) {
         console.error("Failed to load landmarks:", error);
       }
-    }
+    };
 
     loadLandmarks();
   }, []);
 
+  // Re-load whenever the target exercise (via URL) or navigation changes
   useEffect(() => {
-    loadExercise(exerciseNameFromUrl);
+    // Deferred via queueMicrotask so this runs after the current render
+    // commits, avoiding state updates that race with navigation
+    queueMicrotask(() => {
+      loadExercise(exerciseNameFromUrl);
+    });
   }, [exerciseNameFromUrl, location.key]);
 
-  // Drop the one-shot flag so refresh/back doesn't reopen the modal.
+  // Drop the one-shot "calibration complete" flag from location state so
+  // a page refresh or back-navigation doesn't reopen the success modal
   useEffect(() => {
     if (!location.state?.calibrationComplete) return;
     navigate(`${location.pathname}${location.search}`, {
@@ -166,10 +217,13 @@ function EditExercisePage() {
     });
   }, [location.pathname, location.search, location.state, navigate]);
 
+  // While detecting a key binding, listen for the next keydown and resolve
+  // it to a pynput-compatible key name
   useEffect(() => {
     if (!detectingKey) return;
 
     const handleKeyDown = (event) => {
+      // Ignore keystrokes typed into text inputs (e.g. the name field).
       if (event.target.tagName === "INPUT") return;
 
       const pynputKey = toPynputKey(event);
@@ -187,7 +241,13 @@ function EditExercisePage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [detectingKey]);
 
-  async function loadExercise(preferredName) {
+  /**
+   * Loads the exercise to edit: the one matching `preferredName` (the `pose`
+   * query param) if it exists among saved exercises, otherwise the most
+   * recently created one. Populates all form state from the result
+   * @param {string|null} preferredName - exercise name to prefer, if valid
+   */
+  const loadExercise = async (preferredName) => {
     setLoading(true);
     setMessage("");
 
@@ -223,10 +283,16 @@ function EditExercisePage() {
     } finally {
       setLoading(false);
     }
-  }
+  };
 
-  // Returns an error string, or null if the form looks fine.
-  function getValidationError({ requireUnchangedCalibrationOptions }) {
+  /**
+   * Validates the current form state
+   * @param {{ requireUnchangedCalibrationOptions: boolean }} options - when
+   *   true, also blocks the save if joint selection or the start-pose option
+   *   changed since the last saved calibration (those require a redo first)
+   * @returns {string|null} an error message, or null if the form looks fine
+   */
+  const getValidationError = ({ requireUnchangedCalibrationOptions }) => {
     if (!savedExerciseName) {
       return "No exercise to save.";
     }
@@ -251,9 +317,14 @@ function EditExercisePage() {
     }
 
     return null;
-  }
+  };
 
-  function buildExercisePayload({ includeJoints = false } = {}) {
+  /**
+   * Builds the JSON body shared by the PATCH/POST exercise requests
+   * @param {{ includeJoints?: boolean }} options - whether to include the
+   *   (possibly large) selected_landmarks field
+   */
+  const buildExercisePayload = ({ includeJoints = false } = {}) => {
     const payload = {
       keystroke: keystroke || null,
       tolerance_deg: toleranceDeg,
@@ -266,9 +337,14 @@ function EditExercisePage() {
     }
 
     return payload;
-  }
+  };
 
-  async function exerciseNameAlreadyExists(name) {
+  /**
+   * Checks with the backend whether an exercise name is already taken
+   * @param {string} name
+   * @returns {Promise<boolean>}
+   */
+  const exerciseNameAlreadyExists = async (name) => {
     const response = await fetch(
       `${API_BASE}/exercises/exists?name=${encodeURIComponent(name)}`,
     );
@@ -281,9 +357,14 @@ function EditExercisePage() {
     }
 
     return Boolean(data.exists);
-  }
+  };
 
-  async function handleSaveEdits() {
+  /**
+   * Saves edits in place (no recalibration). Blocked if joint selection or
+   * the start-pose option changed, since the recorded poses would then be
+   * out of sync with the form
+   */
+  const handleSaveEdits = async () => {
     const validationError = getValidationError({
       requireUnchangedCalibrationOptions: true,
     });
@@ -297,6 +378,7 @@ function EditExercisePage() {
     setMessage("");
 
     try {
+      // Only check for name collisions if the name actually changed
       if (trimmedName !== savedExerciseName) {
         if (await exerciseNameAlreadyExists(trimmedName)) {
           setMessage("An exercise with this name already exists.");
@@ -329,9 +411,13 @@ function EditExercisePage() {
     } finally {
       setSaving(false);
     }
-  }
+  };
 
-  async function handleRedoCalibration() {
+  /**
+   * Renames/updates the exercise as needed, then kicks off a fresh
+   * calibration flow (start/target pose recapture) and navigates there.
+   */
+  const handleRedoCalibration = async () => {
     const validationError = getValidationError({
       requireUnchangedCalibrationOptions: false,
     });
@@ -423,32 +509,53 @@ function EditExercisePage() {
     } finally {
       setSaving(false);
     }
-  }
+  };
 
-  function setFullBodySelected(checked) {
+  /**
+   * Toggles the "Full Body" checkbox
+   * @param {boolean} checked
+   */
+  const setFullBodySelected = (checked) => {
     setSelectedJoints(checked ? null : []);
-  }
+  };
 
-  function isJointSelected(jointId) {
+  /**
+   * @param {number} jointId
+   * @returns {boolean} true if the joint is currently selected (or full
+   *   body is selected, which implies every joint)
+   */
+  const isJointSelected = (jointId) => {
     if (selectedJoints === null) return true;
     return selectedJoints.includes(jointId);
-  }
+  };
 
-  function countSelectedJointsInGroup(group) {
+  /**
+   * @param {object} group - a detection group with a `joints` array
+   * @returns {number} how many joints in this group are currently selected
+   */
+  const countSelectedJointsInGroup = (group) => {
     if (selectedJoints === null) return group.joints.length;
     return group.joints.filter((joint) => selectedJoints.includes(joint.id))
       .length;
-  }
+  };
 
-  function isWholeGroupSelected(group) {
+  /**
+   * @param {object} group - a detection group with a `joints` array
+   * @returns {boolean} true if every joint in the group is selected
+   */
+  const isWholeGroupSelected = (group) => {
     if (selectedJoints === null) return true;
     return (
       group.joints.length > 0 &&
       group.joints.every((joint) => selectedJoints.includes(joint.id))
     );
-  }
+  };
 
-  function toggleJoint(jointId) {
+  /**
+   * Toggles a single joint on/off
+   * @param {number} jointId
+   */
+  const toggleJoint = (jointId) => {
     setSelectedJoints((current) => {
       // Leaving full body: start with every joint except the one they clicked.
       if (current === null) {
@@ -461,12 +568,17 @@ function EditExercisePage() {
       }
       return [...current, jointId];
     });
-  }
+  };
 
-  function toggleWholeGroup(group) {
+  /**
+   * Toggles every joint within a detection group on/off together
+   * @param {object} group - a detection group with a `joints` array
+   */
+  const toggleWholeGroup = (group) => {
     const groupJointIds = group.joints.map((joint) => joint.id);
 
     setSelectedJoints((current) => {
+      // Leaving full body: select everything except this group
       if (current === null) {
         const allIds = landmarks.map((landmark) => landmark.id);
         return allIds.filter((id) => !groupJointIds.includes(id));
@@ -480,7 +592,7 @@ function EditExercisePage() {
       }
       return [...new Set([...current, ...groupJointIds])];
     });
-  }
+  };
 
   return (
     <div className={styles.page}>
@@ -493,6 +605,7 @@ function EditExercisePage() {
       </Header>
 
       <main className={styles.main}>
+        {/* Loading / error / info banner, dismissible once loading finishes */}
         {(loading || message) && (
           <div className={styles.messagePopup} role="status">
             <div className={styles.messageRow}>
@@ -531,6 +644,7 @@ function EditExercisePage() {
               <h2 className={styles.boxTitle}>Current Calibration</h2>
 
               <div className={styles.poseStack}>
+                {/* Start pose (optional) */}
                 <div className={styles.poseColumn}>
                   <div
                     className={`${styles.poseFrame} ${
@@ -555,6 +669,7 @@ function EditExercisePage() {
                   <p className={styles.poseLabel}>Start Pose</p>
                 </div>
 
+                {/* Target pose (required) */}
                 <div className={styles.poseColumn}>
                   <div
                     className={`${styles.poseFrame} ${
@@ -591,6 +706,7 @@ function EditExercisePage() {
                 />
                 <span>Include Start Pose (Optional)</span>
               </label>
+              {/* Target pose is always required, so this toggle is locked on */}
               <label
                 className={`${styles.poseOption} ${styles.poseOptionLocked}`}
               >
@@ -685,6 +801,7 @@ function EditExercisePage() {
               <h2 className={styles.boxTitle}>Sensitivity Thresholds</h2>
 
               <div className={styles.sensitivitySliders}>
+                {/* Joint angle tolerance: 0-45 degrees */}
                 <div className={styles.sliderGroup}>
                   <p className={styles.sliderLabel}>
                     Joint Angle Tolerance Ranges
@@ -708,6 +825,7 @@ function EditExercisePage() {
                   </div>
                 </div>
 
+                {/* Minimum match ratio: 50%-100% */}
                 <div className={styles.sliderGroup}>
                   <p className={styles.sliderLabel}>Match Ratio</p>
                   <input
@@ -730,6 +848,7 @@ function EditExercisePage() {
                   </div>
                 </div>
 
+                {/* Hold duration: 0-10 seconds */}
                 <div className={styles.sliderGroup}>
                   <p className={styles.sliderLabel}>Hold Duration</p>
                   <input
@@ -781,10 +900,12 @@ function EditExercisePage() {
         </div>
       </main>
 
+      {/* One-shot success modal shown right after finishing calibration */}
       {showCalibrationModal && (
         <div
           className={modalStyles.modalOverlay}
           onMouseDown={(event) => {
+            // Only close when the overlay itself (not the modal) is clicked
             if (event.target === event.currentTarget) {
               setShowCalibrationModal(false);
             }
@@ -820,6 +941,6 @@ function EditExercisePage() {
       )}
     </div>
   );
-}
+};
 
 export default EditExercisePage;
