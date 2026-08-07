@@ -6,7 +6,8 @@ import {
   addNewExercise,
   completeCalibration,
   verifyExerciseCard,
-  createExercise
+  createExercise,
+  setSliderValue,
 } from "../support/helpers";
 
 
@@ -134,6 +135,9 @@ describe("Patient Details Page -> Add new exercise", () => {
 
   describe("Patient details page", () => {
     it("Check all patient details are displayed correctly", () => {
+      // Context title in the patient details page should display the patient name
+      cy.get('[data-testid="patientDetailContextTitle"]').should("contain.text", "Vanessa Huang");
+
       cy.get('[data-testid="patientProfilePhoto"]')
         .should("be.visible")
         .and("have.attr", "alt", "Vanessa Huang's profile")
@@ -163,6 +167,9 @@ describe("Patient Details Page -> Add new exercise", () => {
   describe("Add new exercise", () => {
     beforeEach(() => {
       cy.get('[data-testid="addNewExerciseButton"]').click();
+
+      // Context title in add exercise page should contain patient name - Vanessa Huang
+      cy.get('[data-testid="addNewExerciseContextTitle"]').should("contain.text", "Vanessa Huang");
 
       cy.location("pathname")
         .should("match", /^\/patient\/[^/]+\/exercises\/new$/);
@@ -214,23 +221,47 @@ describe("Patient Details Page -> Add new exercise", () => {
       cy.get('[data-testid="detectionGroupCount-left_upper"]')
         .invoke("text")
         .should("match", /^(\d+)\/\1/);
+
+      // Check that all the individual joints within the selected all detection group are all checked
+      cy.get('[data-testid="detectionGroup-left_upper"]')
+          .find('[data-testid^="jointCheckbox-"]')
+          .each(($checkbox) => {
+            cy.wrap($checkbox).should("be.checked");
+          });
     });
 
     it("shows and updates sensitivity sliders", () => {
       // Verify the slider default values
       cy.get('[data-testid="jointAngleToleranceSlider"]')
-        .should("have.value", "20");
-
-      cy.get('[data-testid="minMatchRatioSlider"]')
-        .should("have.value", "0.85");
-
-      // Update slider value
-      cy.get('[data-testid="jointAngleToleranceSlider"]')
-        .invoke("val", 25)
-        .trigger("input")
-        .trigger("change")
         .should("have.value", "25");
+      cy.get('[data-testid="minMatchRatioSlider"]')
+        .should("have.value", "0.8");
+      cy.get('[data-testid="holdDurationSlider"]')
+        .should("have.value", "0");
+
+      // Update slider values
+      setSliderValue("jointAngleToleranceSlider", 30);
+      setSliderValue("minMatchRatioSlider", 0.9);
+      setSliderValue("holdDurationSlider", 2);
+
+      // Verify updated slider values
+      cy.get('[data-testid="jointAngleToleranceSlider"]')
+        .should("have.value", "30");
+      cy.get('[data-testid="minMatchRatioSlider"]')
+        .should("have.value", "0.9");
+      cy.get('[data-testid="holdDurationSlider"]')
+        .should("have.value", "2");
     });
+
+    it("allows select and unselect start pose option", () => {
+      addNewExercise("defaultPose", "k")
+      // Start pose is checked by default & can be unchecked
+      cy.get('[data-testid="addNewExerciseStartPoseCheckbox"]')
+        .should("be.checked")
+        .uncheck();
+    });
+
+    // Create and saves a default exercise (with start pose)
     it("creates and saves a new exercise", () => {
       addNewExercise("defaultPose", "k")
 
@@ -240,20 +271,23 @@ describe("Patient Details Page -> Add new exercise", () => {
 
       cy.get('[data-testid="captureNowButton"]').click();
       cy.get('[data-testid="captureCompletedText"]').should("contain.text", "Start Pose Recording Completed!");
-      cy.get('[data-testid="redoStartPoseButton"]').click();
+      cy.get('[data-testid="redoStartPoseButton"]').should("be.visible").click();
 
       cy.get('[data-testid="threeSecsTimerButton"]').click();
       cy.get('[data-testid="captureCompletedText"]', { timeout: 3000 }).should("contain.text", "Start Pose Recording Completed!");
-      cy.get('[data-testid="continueToTargetPoseButton"]').click();
+      // Save exercise button should not exist until all recordings are done
+      cy.get('[data-testid="saveExerciseButton"]').should("not.exist");
+      cy.get('[data-testid="continueToTargetPoseButton"]').should("be.visible").click();
 
       cy.get('[data-testid="fiveSecsTimerButton"]').click();
       cy.get('[data-testid="captureCompletedText"]', { timeout: 5000 }).should("contain.text", "Target Pose Recording Completed!");
-      cy.get('[data-testid="redoTargetPoseButton"]').click();
+      cy.get('[data-testid="redoTargetPoseButton"]').should("be.visible").click();
 
       cy.get('[data-testid="tenSecsTimerButton"]').click();
       cy.get('[data-testid="captureCompletedText"]', { timeout: 10000 }).should("contain.text", "Target Pose Recording Completed!");
-      cy.get('[data-testid="saveExerciseButton"]').click();
+      cy.get('[data-testid="saveExerciseButton"]').should("be.visible").click();
 
+      cy.location("pathname").should("match", /^\/patient\/[^/]+$/);
       verifyExerciseCard("defaultPose", "k")
     });
   });
@@ -269,9 +303,167 @@ describe("Patient Details Page -> Edit existing exercise", () => {
     createPatient();
     cy.get('[data-testid="patientCard-12345"]').click()
     createExercise();
-  })
-  // Continue this test once edit exercise refactoring is done
-  it("edit existing exercise", () => {
 
+    // Enter edit exercise page for the existing defaultPose
+    cy.get(`[data-testid="exerciseCard-defaultPose"]`)
+    cy.get(`[data-testid="editExerciseButton-defaultPose"]`).should("be.visible").click()
+    cy.location("pathname").should("include", "/editExercise");
+  })
+
+  // it("edit exercise page should contain the existing exercise details", () => {
+  //   cy.get('[data-testid="editNewExerciseContextTitle"]').should("contain.text", "Vanessa Huang | defaultPose");
+
+  //   cy.get('[data-testid="editExerciseNameInput"]').should("have.value", "defaultPose");
+  //   cy.get('[data-testid="editExerciseKeyBindingButton"]').should("contain.text", "k");
+
+  //   // Should contain a start pose image
+  //   cy.get('[data-testid="startPoseImage"]')
+  //     .should("exist")
+  //     .and("be.visible")
+  //     .and("have.attr", "src")
+  //     .and("not.be.empty");
+
+  //   // Should contain a target pose image
+  //   cy.get('[data-testid="targetPoseImage"]')
+  //     .should("exist")
+  //     .and("be.visible")
+  //     .and("have.attr", "src")
+  //     .and("not.be.empty");
+
+  //   // Start pose option should be checked
+  //   cy.get('[data-testid="editExerciseStartPoseCheckbox"]').should("be.checked");
+
+  //   // Verify the default sensitivity threshold values
+  //   cy.get('[data-testid="editJointAngleToleranceSlider"]')
+  //     .should("have.value", "25");
+
+  //   cy.get('[data-testid="editMinMatchRatioSlider"]')
+  //     .should("have.value", "0.8");
+
+  //   cy.get('[data-testid="editHoldDurationSlider"]')
+  //     .should("have.value", "0");
+  // });
+
+  // it("edit existing exercise name, key binding and sensitivity thresholds", () => {
+  //   // Update exercise name
+  //   cy.get('[data-testid="editExerciseNameInput"]').click().clear().type("defaultPoseEdited")
+  //   // The pose name in the context title should be updated in real time
+  //   cy.get('[data-testid="editNewExerciseContextTitle"]').should("contain.text", "defaultPoseEdited");
+
+  //   // Update key binding
+  //   cy.get('[data-testid="editExerciseKeyBindingButton"]').click();
+  //   cy.get("body").type("n");
+
+  //   setSliderValue("editJointAngleToleranceSlider", 40);
+  //   setSliderValue("editMinMatchRatioSlider", 0.9);
+  //   setSliderValue("editHoldDurationSlider", 2);
+
+  //   // Can save edits right away if only exercise name, key binding and sensitivity thresholds are edited
+  //   cy.get('[data-testid="saveEditsButton"]').click();
+
+  //   // User will be returned back to the patient detail page
+  //   cy.location("pathname").should("match", /^\/patient\/[^/]+$/);
+  //   // Verify edited exercise name and key binding in the exercise mapping list
+  //   verifyExerciseCard("defaultPoseEdited", "n")
+
+  //   // Verify that the sensitivity thresholds are actually updated by first re-entering the edit page
+  //   cy.get(`[data-testid="editExerciseButton-defaultPoseEdited"]`).should("be.visible").click()
+
+  //   // Verify the edited sensitivity threshold values
+  //   cy.get('[data-testid="editJointAngleToleranceSlider"]')
+  //     .should("have.value", "40");
+
+  //   cy.get('[data-testid="editMinMatchRatioSlider"]')
+  //     .should("have.value", "0.9");
+
+  //   cy.get('[data-testid="editHoldDurationSlider"]')
+  //     .should("have.value", "2");
+
+  //   // Verify that calibration images should still exist ie. placeholder should not exist
+  //   cy.get('[data-testid="startPoseImagePlaceholder"]').should("not.exist");
+  //   cy.get('[data-testid="targetPoseImagePlaceholder"]').should("not.exist");
+  // });
+
+  it("edit existing exercise- uncheck start pose option", () => {
+    cy.get('[data-testid="editExerciseStartPoseCheckbox"]')
+      .should("be.visible")
+      .and("be.checked");
+
+    // Uncheck start pose checkbox
+    cy.get('[data-testid="editExerciseStartPoseCheckbox"]')
+      .uncheck()
+      .should("not.be.checked");
+
+    // Redo calibration because start pose is now unchecked
+    cy.get('[data-testid="redoCalibrationButton"]').click();
+    cy.location("pathname").should("include", "/calibration");
+
+    cy.contains("Choose a timer to capture the target pose")
+      .should("be.visible");
+
+    cy.get('[data-testid="captureNowButton"]').click();
+    cy.get('[data-testid="captureCompletedText"]').should("contain.text", "Target Pose Recording Completed!");
+
+    cy.get('[data-testid="redoTargetPoseButton"]').should("be.visible")
+    // Save exercise button should exist since only one recording (target pose) is required
+    cy.get('[data-testid="saveExerciseButton"]').should("be.visible").click();
+
+    // Completed re-calibration modal should pop up
+    cy.get('[data-testid="recalibrationCompleteModal"]').should("be.visible")
+    cy.get('[data-testid="recalibrationCompleteModalCloseButton"]').should("be.visible").click();
+
+    // Back to the edit exercise page
+    cy.location("pathname").should("include", "/editExercise");
+
+    // Verify that start pose checkbox should not be checked
+    cy.get('[data-testid="editExerciseStartPoseCheckbox"]')
+      .should("not.be.checked");
+
+    // Start pose should be empty
+    cy.get('[data-testid="startPoseImagePlaceholder"]')
+      .should("be.visible")
+      .and("have.text", "Not recorded");
+
+    cy.get('[data-testid="startPoseImage"]').should("not.exist");
+
+    // Target pose should contain an image
+    cy.get('[data-testid="targetPoseImage"]')
+      .should("exist")
+      .and("be.visible")
+      .and("have.attr", "src")
+      .and("not.be.empty");
+  });
+
+  it("edit existing exercise- update detection area checkboxes", () => {
+    // Deselect full body checkbox
+    cy.get('[data-testid="editFullBodyCheckbox"]')
+      .should("be.checked")
+      .uncheck();
+
+    // Select left upper detection group
+    cy.get('[data-testid="editSelectAllGroup-left_upper"]').check()
+
+    // Redo calibration since now detection area is adjusted
+    cy.get('[data-testid="redoCalibrationButton"]').click();
+    cy.get('[data-testid="captureNowButton"]').click();
+    cy.get('[data-testid="continueToTargetPoseButton"]').should("be.visible").click();
+    cy.get('[data-testid="captureNowButton"]').click();
+    cy.get('[data-testid="saveExerciseButton"]').should("be.visible").click();
+    cy.get('[data-testid="recalibrationCompleteModalCloseButton"]').should("be.visible").click();
+
+    // Verify the checkbox status after re-calibration
+    cy.get('[data-testid="editFullBodyCheckbox"]')
+      .should("not.be.checked");
+
+    cy.get('[data-testid="editSelectAllGroup-left_upper"]')
+      .should("be.checked")
+
+    // Other detection groups should not be checked
+    cy.get('[data-testid="editSelectAllGroup-left_lower"]')
+      .should("not.be.checked");
+    cy.get('[data-testid="editSelectAllGroup-right_upper"]')
+      .should("not.be.checked");
+    cy.get('[data-testid="editSelectAllGroup-right_lower"]')
+      .should("not.be.checked");
   });
 });

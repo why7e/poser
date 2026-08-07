@@ -2,11 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import Header from "./Header.jsx";
 import { toPynputKey, formatKeyDisplay } from "../utils/pynputKey.js";
-import {
-  BACKEND_PORT,
-  MIN_MATCH_RATIO,
-  TOLERANCE_DEG,
-} from "../constants.jsx";
+import { BACKEND_PORT, MIN_MATCH_RATIO, TOLERANCE_DEG } from "../constants.jsx";
 import saveExercisesIcon from "../assets/saveExercisesIcon.png";
 import backIcon from "../assets/back-icon.png";
 import usePatientName from "./shared/usePatientName.js";
@@ -486,7 +482,10 @@ function EditExercisePage() {
     <div className={styles.page}>
       <Header variant="blue">
         {patientName && exerciseName && (
-          <h1 className={styles.contextTitle}>
+          <h1
+            data-testid="editNewExerciseContextTitle"
+            className={styles.contextTitle}
+          >
             {patientName} <span aria-hidden="true">|</span> {exerciseName}
           </h1>
         )}
@@ -519,6 +518,7 @@ function EditExercisePage() {
             <section className={styles.box}>
               <h2 className={styles.boxTitle}>Exercise Name</h2>
               <input
+                data-testid="editExerciseNameInput"
                 className={styles.fieldInput}
                 type="text"
                 value={exerciseName}
@@ -542,12 +542,16 @@ function EditExercisePage() {
                   >
                     {startPoseImageUrl ? (
                       <img
+                        data-testid="startPoseImage"
                         className={styles.poseImage}
                         src={startPoseImageUrl}
                         alt="Start pose"
                       />
                     ) : (
-                      <span className={styles.posePlaceholderText}>
+                      <span
+                        data-testid="startPoseImagePlaceholder"
+                        className={styles.posePlaceholderText}
+                      >
                         Not recorded
                       </span>
                     )}
@@ -563,12 +567,16 @@ function EditExercisePage() {
                   >
                     {targetPoseImageUrl ? (
                       <img
+                        data-testid="targetPoseImage"
                         className={styles.poseImage}
                         src={targetPoseImageUrl}
                         alt="Target pose"
                       />
                     ) : (
-                      <span className={styles.posePlaceholderText}>
+                      <span
+                        data-testid="targetPoseImagePlaceholder"
+                        className={styles.posePlaceholderText}
+                      >
                         No image saved
                       </span>
                     )}
@@ -582,6 +590,7 @@ function EditExercisePage() {
               <h2 className={styles.boxTitle}>Pose Options</h2>
               <label className={styles.poseOption}>
                 <input
+                  data-testid="editExerciseStartPoseCheckbox"
                   type="checkbox"
                   checked={includeStartPose}
                   onChange={(event) =>
@@ -614,6 +623,7 @@ function EditExercisePage() {
             <section className={styles.box}>
               <h2 className={styles.boxTitle}>Key Binding</h2>
               <button
+                data-testid="editExerciseKeyBindingButton"
                 type="button"
                 className={styles.fieldInput}
                 onClick={() => setDetectingKey(true)}
@@ -630,6 +640,7 @@ function EditExercisePage() {
                 <h2 className={styles.boxTitle}>Detection Area</h2>
                 <label className={styles.fullBodyOption}>
                   <input
+                    data-testid="editFullBodyCheckbox"
                     type="checkbox"
                     checked={selectedJoints === null}
                     onChange={(event) =>
@@ -656,6 +667,7 @@ function EditExercisePage() {
                       <div className={styles.limbOptions}>
                         <label className={styles.jointOption}>
                           <input
+                            data-testid={`editSelectAllGroup-${group.id}`}
                             type="checkbox"
                             checked={isWholeGroupSelected(group)}
                             onChange={() => toggleWholeGroup(group)}
@@ -690,6 +702,7 @@ function EditExercisePage() {
                     Joint Angle Tolerance Ranges
                   </p>
                   <input
+                    data-testid="editJointAngleToleranceSlider"
                     className={styles.slider}
                     type="range"
                     min="0"
@@ -711,6 +724,7 @@ function EditExercisePage() {
                 <div className={styles.sliderGroup}>
                   <p className={styles.sliderLabel}>Match Ratio</p>
                   <input
+                    data-testid="editMinMatchRatioSlider"
                     className={styles.slider}
                     type="range"
                     min="0.5"
@@ -733,6 +747,7 @@ function EditExercisePage() {
                 <div className={styles.sliderGroup}>
                   <p className={styles.sliderLabel}>Hold Duration</p>
                   <input
+                    data-testid="editHoldDurationSlider"
                     className={styles.slider}
                     type="range"
                     min="0"
@@ -756,6 +771,7 @@ function EditExercisePage() {
 
             <div className={styles.actionButtons}>
               <button
+                data-testid="redoCalibrationButton"
                 type="button"
                 className={styles.launchBtn}
                 onClick={handleRedoCalibration}
@@ -764,6 +780,7 @@ function EditExercisePage() {
                 ↺ Redo Calibration
               </button>
               <button
+                data-testid="saveEditsButton"
                 type="button"
                 className={styles.saveBtn}
                 onClick={handleSaveEdits}
@@ -783,6 +800,7 @@ function EditExercisePage() {
 
       {showCalibrationModal && (
         <div
+          data-testid="recalibrationCompleteModal"
           className={modalStyles.modalOverlay}
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
@@ -797,6 +815,7 @@ function EditExercisePage() {
             aria-labelledby="calibrationCompleteTitle"
           >
             <button
+              data-testid="recalibrationCompleteModalCloseButton"
               type="button"
               className={modalStyles.modalClose}
               onClick={() => setShowCalibrationModal(false)}

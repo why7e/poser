@@ -56,8 +56,6 @@ export const editPatientDetails = () => {
 export const addNewExercise = (
     name,
     key,
-    tolerance = 20,
-    matchRatio = 0.85,
 ) => {
     cy.get('[data-testid="addNewExerciseNameInput"]')
         .clear()
@@ -69,18 +67,6 @@ export const addNewExercise = (
     cy.get('[data-testid="keyBindingButton"]')
         .invoke("text")
         .should("match", new RegExp(key, "i"));
-
-    cy.get('[data-testid="jointAngleToleranceSlider"]')
-        .invoke("val", tolerance)
-        .trigger("input")
-        .trigger("change")
-        .should("have.value", String(tolerance));
-
-    cy.get('[data-testid="minMatchRatioSlider"]')
-        .invoke("val", matchRatio)
-        .trigger("input")
-        .trigger("change")
-        .should("have.value", String(matchRatio));
 };
 
 export const completeCalibration = () => {
@@ -141,3 +127,33 @@ export const createExercise = ({
 
     verifyExerciseCard(name, key);
 };
+
+export function setSliderValue(testId, value) {
+    cy.get(`[data-testid="${testId}"]`).then(($input) => {
+        const input = $input[0];
+
+        const valueSetter = Object.getOwnPropertyDescriptor(
+            HTMLInputElement.prototype,
+            "value"
+        ).set;
+
+        valueSetter.call(input, String(value));
+
+        input.dispatchEvent(
+            new Event("input", {
+                bubbles: true,
+            })
+        );
+
+        input.dispatchEvent(
+            new Event("change", {
+                bubbles: true,
+            })
+        );
+    });
+
+    cy.get(`[data-testid="${testId}"]`).should(
+        "have.value",
+        String(value)
+    );
+}

@@ -4,11 +4,7 @@ import styles from "../styles/AddNewExercisePage.module.css";
 import modalStyles from "../styles/Modal.module.css";
 import Header from "./Header.jsx";
 import { toPynputKey, formatKeyDisplay } from "../utils/pynputKey.js";
-import {
-  BACKEND_PORT,
-  MIN_MATCH_RATIO,
-  TOLERANCE_DEG,
-} from "../constants.jsx";
+import { BACKEND_PORT, MIN_MATCH_RATIO, TOLERANCE_DEG } from "../constants.jsx";
 import usePatientName from "./shared/usePatientName.js";
 import backIcon from "../assets/back-icon.png";
 
@@ -289,7 +285,14 @@ function AddNewExercisePage() {
   return (
     <div className={styles.page}>
       <Header variant="blue">
-        {patientName && <h1 className={styles.contextTitle}>{patientName}</h1>}
+        {patientName && (
+          <h1
+            data-testid="addNewExerciseContextTitle"
+            className={styles.contextTitle}
+          >
+            {patientName}
+          </h1>
+        )}
       </Header>
 
       <main className={styles.main}>
@@ -470,6 +473,7 @@ function AddNewExercisePage() {
                 <div className={styles.sliderGroup}>
                   <p className={styles.sliderLabel}>Hold Duration</p>
                   <input
+                    data-testid="holdDurationSlider"
                     className={styles.slider}
                     type="range"
                     min="0"
@@ -500,6 +504,7 @@ function AddNewExercisePage() {
               </p>
               <label className={styles.poseOption}>
                 <input
+                  data-testid="addNewExerciseStartPoseCheckbox"
                   type="checkbox"
                   checked={recordStartPose}
                   onChange={(e) => setRecordStartPose(e.target.checked)}

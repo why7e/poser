@@ -135,9 +135,7 @@ function PatientExerciseDetailsPage() {
       }));
       setExerciseToDelete(null);
     } catch (requestError) {
-      setDeleteError(
-        requestError.message || "Unable to delete this exercise.",
-      );
+      setDeleteError(requestError.message || "Unable to delete this exercise.");
     } finally {
       setDeletingExercise("");
     }
@@ -155,7 +153,11 @@ function PatientExerciseDetailsPage() {
     <div className={styles.page}>
       <Header variant="blue">
         <div className={styles.headerControls}>
-          <h1 className={styles.headerPatientName} title={fullName}>
+          <h1
+            data-testid="patientDetailContextTitle"
+            className={styles.headerPatientName}
+            title={fullName}
+          >
             {displayName}
           </h1>
           <button
@@ -300,6 +302,7 @@ function PatientExerciseDetailsPage() {
                       </p>
                       <div className={styles.cardActions}>
                         <button
+                          data-testid={`editExerciseButton-${exercise.name}`}
                           type="button"
                           className={styles.editButton}
                           aria-label={`Edit ${exerciseDisplayName(exercise)}`}
@@ -352,10 +355,7 @@ function PatientExerciseDetailsPage() {
         <div
           className={modalStyles.modalOverlay}
           onMouseDown={(event) => {
-            if (
-              event.target === event.currentTarget &&
-              !deletingExercise
-            ) {
+            if (event.target === event.currentTarget && !deletingExercise) {
               setExerciseToDelete(null);
             }
           }}
