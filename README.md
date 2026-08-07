@@ -197,22 +197,13 @@ python -m pytest --ignore=tests/legacy --cov=app --cov-report=term-missing
 ```
 
 ## Running Frontend Tests
-
-### Step 1: Initial set up
-
-From the project root directory, install Cypress as a development dependency:
-
-```bash
-npm install cypress --save-dev
-```
-
-### Step 2: Start the Backend
+### Step 1: Start the Backend
 Open a new terminal in the project root and run:
 ```bash
 python3 -m app
 ```
 
-### Step 3: Start the Frontend Development Server
+### Step 2: Start the Frontend Development Server
 
 Open another terminal and run:
 ```bash
@@ -224,21 +215,21 @@ The frontend will be available at:
 http://localhost:5173
 ```
 
-### Step 4: Launch Cypress
+### Step 3: Launch Cypress
 Open a third terminal and run:
 ```bash
 cd frontend
 npx cypress open
 ```
 
-### Step 5: Configure Cypress (First Run Only):
+### Step 4: Configure Cypress (First Run Only):
 If this is your first time launching Cypress
 1. Select **E2E Testing (End-to-End)** as testing type
 2. Click **Continue** to allow Cypress to generate the required configuration files.
 3. Choose your preferred browser (eg. Chrome)
 4. Click **Start E2E Testing** (or **Open E2E Testing**, depending on your Cypress version).
 
-### Step 6: Select a Test Suite
+### Step 5: Select a Test Suite
 Two end-to-end test suites are provided.
 
 #### `happy-path.cy.js`
