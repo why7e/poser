@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { BACKEND_PORT } from "../../constants.jsx";
-import { formatPatientName } from "../../utils/patientName.js";
+import { BACKEND_PORT } from "../constants.jsx";
+import { formatPatientName } from "../utils/patientName.js";
 
 /**
  * Function builds a backend API URL for the supplied endpoint.

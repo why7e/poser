@@ -9,7 +9,7 @@ import {
   MIN_MATCH_RATIO,
   TOLERANCE_DEG,
 } from "../constants.jsx";
-import usePatientName from "./shared/usePatientName.js";
+import usePatientName from "../hooks/usePatientName.js";
 import backIcon from "../public/back-icon.png";
 
 const DETECTION_GROUP_META = [

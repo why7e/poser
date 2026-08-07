@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { BACKEND_PORT } from "../../constants.jsx";
-import usePatientName from "../shared/usePatientName.js";
+import usePatientName from "../../hooks/usePatientName.js";
 
 import styles from "../../styles/LaunchSessionPage.module.css";
 import Header from "../Header.jsx";

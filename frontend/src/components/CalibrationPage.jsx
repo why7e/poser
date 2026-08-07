@@ -4,7 +4,7 @@ import styles from "../styles/CalibrationPage.module.css";
 import Header from "./Header.jsx";
 import VideoStream from "./VideoStream.jsx";
 import { BACKEND_PORT } from "../constants.jsx";
-import usePatientName from "./shared/usePatientName.js";
+import usePatientName from "../hooks/usePatientName.js";
 
 import captureNowIcon from "../public/captureNowIcon.png";
 import timer3Icon from "../public/3secsTimerIcon.png";
