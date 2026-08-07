@@ -1,4 +1,4 @@
-import { BACKEND_PORT } from "../../constants.jsx";
+import { BACKEND_PORT } from "../../../constants.jsx";
 
 // Shared by every page that talks to the backend (Add/Edit exercise,
 // landmarks lookup, session launch, etc.) so the base URL lives in one place.

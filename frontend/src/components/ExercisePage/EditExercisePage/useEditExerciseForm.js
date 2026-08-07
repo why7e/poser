@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { MIN_MATCH_RATIO, TOLERANCE_DEG } from "../../constants.jsx";
+import { MIN_MATCH_RATIO, TOLERANCE_DEG } from "../../../constants.jsx";
 import {
   fetchExercises,
   fetchExercise,
@@ -8,10 +8,10 @@ import {
   patchExercise,
   createExercise,
 } from "./exerciseApi.js";
-import { calibrationImageUrl } from "../../utils/media.js";
-import { jointSelectionsMatch, jointsForApi } from "../../utils/jointSelection.js";
-import { useLandmarks } from "../../hooks/useLandmarks.js";
-import { useKeyCapture } from "../../hooks/useKeyCapture.js";
+import { calibrationImageUrl } from "../../../utils/media.js";
+import { jointSelectionsMatch, jointsForApi } from "../../../utils/jointSelection.js";
+import { useLandmarks } from "../../../hooks/useLandmarks.js";
+import { useKeyCapture } from "../../../hooks/useKeyCapture.js";
 
 /**
  * All state and business logic for the Edit Exercise page: loading the

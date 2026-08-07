@@ -1,23 +1,20 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import styles from "../styles/AddNewExercisePage.module.css";
-import modalStyles from "../styles/Modal.module.css";
-import Header from "./Header.jsx";
-import { toPynputKey, formatKeyDisplay } from "../utils/pynputKey.js";
+import styles from "../../../styles/AddNewExercisePage.module.css";
+import modalStyles from "../../../styles/Modal.module.css";
+import Header from "../../Header.jsx";
+import DetectionAreaSection from "../DetectionArea.jsx";
+import SensitivitySliders from "../SensitivitySliders.jsx";
+import { formatKeyDisplay } from "../../../utils/pynputKey.js";
+import { BACKEND_PORT, MIN_MATCH_RATIO, TOLERANCE_DEG } from "../../../constants.jsx";
+import { useKeyCapture } from "../../../hooks/useKeyCapture.js";
+import { useLandmarks } from "../../../hooks/useLandmarks.js";
 import {
-  BACKEND_PORT,
-  MIN_MATCH_RATIO,
-  TOLERANCE_DEG,
-} from "../constants.jsx";
-import usePatientName from "../hooks/usePatientName.js";
-import backIcon from "../public/back-icon.png";
-
-const DETECTION_GROUP_META = [
-  { id: "left_upper", label: "Upper Left Limb" },
-  { id: "right_upper", label: "Upper Right Limb" },
-  { id: "left_lower", label: "Lower Left Limb" },
-  { id: "right_lower", label: "Lower Right Limb" },
-];
+  jointsForApi,
+  groupLandmarksByDetectionArea,
+} from "../../../utils/jointSelection.js";
+import usePatientName from "../../../hooks/usePatientName.js";
+import backIcon from "../../../public/back-icon.png";
 
 /**
  * AddNewExercisePage: form for configuring a brand new exercise mapping
@@ -38,32 +35,31 @@ function AddNewExercisePage() {
     : "/";
 
   const [exerciseName, setExerciseName] = useState("");
-  const [detectingKey, setDetectingKey] = useState(false);
   const [detectedKey, setDetectedKey] = useState("");
   const [message, setMessage] = useState("");
   const [showOverwriteModal, setShowOverwriteModal] = useState(false);
   const [checkingExerciseName, setCheckingExerciseName] = useState(false);
+
   const [toleranceDeg, setToleranceDeg] = useState(TOLERANCE_DEG);
   const [minMatchRatio, setMinMatchRatio] = useState(MIN_MATCH_RATIO);
   const [holdDurationSeconds, setHoldDurationSeconds] = useState(0);
+
   const [recordStartPose, setRecordStartPose] = useState(true);
-  const [landmarks, setLandmarks] = useState([]);
-  // null = all joints selected (same as edit page)
   const [selectedLandmarks, setSelectedLandmarks] = useState(null);
 
-  const toleranceFill = `${(toleranceDeg / 45) * 100}%`;
-  const ratioFill = `${((minMatchRatio - 0.5) / 0.5) * 100}%`;
-  const holdDurationFill = `${(holdDurationSeconds / 10) * 100}%`;
+  const landmarks = useLandmarks();
 
-  const detectionGroups = DETECTION_GROUP_META.map((group) => ({
-    ...group,
-    joints: landmarks
-      .filter((landmark) => landmark.group === group.id)
-      .map((landmark) => ({
-        id: landmark.id,
-        label: landmark.label,
-      })),
-  }));
+  const { detecting: detectingKey, startDetecting } = useKeyCapture({
+    onCapture: (key) => {
+      setDetectedKey(key);
+      setMessage("");
+    },
+    onUnsupported: (key) => {
+      setMessage(`Unsupported key: ${key}`);
+    },
+  });
+
+  const detectionGroups = groupLandmarksByDetectionArea(landmarks);
 
   /**
    * Function creates the exercise record on the backend (as a not-yet-enabled 
@@ -349,6 +345,7 @@ function AddNewExercisePage() {
           <div className={styles.leftColumn}>
             <div className={styles.box}>
               <h2 className={styles.boxTitle}>Exercise Name</h2>
+
               <input
                 className={styles.fieldInput}
                 type="text"
@@ -358,75 +355,35 @@ function AddNewExercisePage() {
               />
             </div>
 
-            <div className={styles.box}>
-              <div className={styles.detectionTitleRow}>
-                <h2 className={styles.boxTitle}>Detection Area</h2>
-                <label className={styles.fullBodyOption}>
-                  <input
-                    type="checkbox"
-                    checked={selectedLandmarks === null}
-                    onChange={(e) => toggleFullBody(e.target.checked)}
-                  />
-                  <span>Full Body</span>
-                </label>
-              </div>
-              <p className={styles.description}>
-                Select connected joints that should be used when matching this
-                exercise
-              </p>
-              <div className={styles.detectionGrid}>
-                {detectionGroups.map((group) => {
-                  const selectedCount = getGroupSelectedCount(group);
-
-                  return (
-                    <div key={group.id} className={styles.limbCard}>
-                      <div className={styles.limbHeader}>
-                        <span className={styles.limbTitle}>
-                          {selectedCount}/{group.joints.length} {group.label}
-                        </span>
-                      </div>
-
-                      <div className={styles.limbOptions}>
-                        <label className={styles.jointOption}>
-                          <input
-                            type="checkbox"
-                            checked={isGroupFullySelected(group)}
-                            onChange={() => toggleGroupSelectAll(group)}
-                          />
-                          <span>Select All</span>
-                        </label>
-                        {group.joints.map((joint) => (
-                          <label key={joint.id} className={styles.jointOption}>
-                            <input
-                              type="checkbox"
-                              checked={isJointSelected(joint.id)}
-                              onChange={() => toggleJoint(joint.id)}
-                            />
-                            <span>{joint.label}</span>
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            <DetectionAreaSection
+              groups={detectionGroups}
+              selectedJoints={selectedLandmarks}
+              disabled={detectingKey || checkingExerciseName}
+              onFullBodyChange={toggleFullBody}
+              isJointSelected={isJointSelected}
+              countSelectedJointsInGroup={getGroupSelectedCount}
+              isWholeGroupSelected={isGroupFullySelected}
+              onToggleJoint={toggleJoint}
+              onToggleGroup={toggleGroupSelectAll}
+            />
           </div>
 
           <div className={styles.rightColumn}>
             <div className={styles.box}>
               <h2 className={styles.boxTitle}>Key Binding</h2>
+
               <p className={styles.description}>
                 Select the keyboard key that will be automatically triggered
                 when the recorded pose is detected
               </p>
+
               <button
                 type="button"
                 className={styles.fieldInput}
                 onClick={() => {
                   setDetectedKey("");
-                  setDetectingKey(true);
                   setMessage("");
+                  startDetecting();
                 }}
                 disabled={detectingKey || checkingExerciseName}
               >
@@ -436,71 +393,15 @@ function AddNewExercisePage() {
               </button>
             </div>
 
-            <div className={styles.box}>
-              <h2 className={styles.boxTitle}>Sensitivity Thresholds</h2>
-
-              <div className={styles.sensitivitySliders}>
-                <div className={styles.sliderGroup}>
-                  <p className={styles.sliderLabel}>
-                    Joint Angle Tolerance Ranges
-                  </p>
-                  <input
-                    className={styles.slider}
-                    type="range"
-                    min="0"
-                    max="45"
-                    value={toleranceDeg}
-                    onChange={(e) => setToleranceDeg(Number(e.target.value))}
-                    style={{ "--fill": toleranceFill }}
-                  />
-                  <div className={styles.sliderTicks}>
-                    <span>±0°</span>
-                    <span>±{toleranceDeg}°</span>
-                    <span>±45°</span>
-                  </div>
-                </div>
-
-                <div className={styles.sliderGroup}>
-                  <p className={styles.sliderLabel}>Match Ratio</p>
-                  <input
-                    className={styles.slider}
-                    type="range"
-                    min="0.5"
-                    max="1"
-                    step="0.01"
-                    value={minMatchRatio}
-                    onChange={(e) => setMinMatchRatio(Number(e.target.value))}
-                    style={{ "--fill": ratioFill }}
-                  />
-                  <div className={styles.sliderTicks}>
-                    <span>50%</span>
-                    <span>{Math.round(minMatchRatio * 100)}%</span>
-                    <span>100%</span>
-                  </div>
-                </div>
-
-                <div className={styles.sliderGroup}>
-                  <p className={styles.sliderLabel}>Hold Duration</p>
-                  <input
-                    className={styles.slider}
-                    type="range"
-                    min="0"
-                    max="10"
-                    step="0.5"
-                    value={holdDurationSeconds}
-                    onChange={(e) =>
-                      setHoldDurationSeconds(Number(e.target.value))
-                    }
-                    style={{ "--fill": holdDurationFill }}
-                  />
-                  <div className={styles.sliderTicks}>
-                    <span>0s</span>
-                    <span>{holdDurationSeconds}s</span>
-                    <span>10s</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <SensitivitySliders
+              toleranceDeg={toleranceDeg}
+              onToleranceChange={setToleranceDeg}
+              minMatchRatio={minMatchRatio}
+              onMinMatchRatioChange={setMinMatchRatio}
+              holdDurationSeconds={holdDurationSeconds}
+              onHoldDurationChange={setHoldDurationSeconds}
+              disabled={detectingKey || checkingExerciseName}
+            />
 
             <div className={styles.box}>
               <h2 className={styles.boxTitle}>Pose Options</h2>

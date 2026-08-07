@@ -1,22 +1,22 @@
 
 import { useSearchParams } from "react-router";
-import Header from "../Header.jsx";
-import styles from "../../styles/EditExercisePage.module.css";
+import Header from "../../Header.jsx";
+import styles from "../../../styles/EditExercisePage.module.css";
 import { useEditExerciseForm } from "./useEditExerciseForm.js";
-import DetectionAreaSection from "./DetectionArea.jsx";
-import SensitivitySliders from "./SensitivitySliders.jsx";
+import DetectionAreaSection from "../DetectionArea.jsx";
+import SensitivitySliders from "../SensitivitySliders.jsx";
 import CalibrationCompleteModal from "./CalibrationCompleteModal.jsx";
-import saveExercisesIcon from "../../public/saveExercisesIcon.png";
-import backIcon from "../../public/back-icon.png";
+import saveExercisesIcon from "../../../public/saveExercisesIcon.png";
+import backIcon from "../../../public/back-icon.png";
 import {
   DETECTION_GROUP_META,
   jointSelectionsMatch,
   jointsForApi,
-} from "../../utils/jointSelection.js";
-import { calibrationImageUrl } from "../../utils/media.js";
-import { formatKeyDisplay } from "../../utils/pynputKey.js";
-import { groupLandmarksByDetectionArea } from "../../utils/jointSelection.js";
-import usePatientName from "../../hooks/usePatientName.js";
+} from "../../../utils/jointSelection.js";
+import { calibrationImageUrl } from "../../../utils/media.js";
+import { formatKeyDisplay } from "../../../utils/pynputKey.js";
+import { groupLandmarksByDetectionArea } from "../../../utils/jointSelection.js";
+import usePatientName from "../../../hooks/usePatientName.js";
 
 /**
  * EditExercisePage: edit form for an existing exercise's name, key binding,

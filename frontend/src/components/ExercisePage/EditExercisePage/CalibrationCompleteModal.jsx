@@ -1,4 +1,4 @@
-import modalStyles from "../../styles/Modal.module.css";
+import modalStyles from "../../../styles/Modal.module.css";
 
 /**
  * CalibrationCompleteModal: success modal shown right after finishing calibration

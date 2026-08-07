@@ -6,10 +6,10 @@ import {
   useSearchParams,
 } from "react-router";
 import WelcomePage from "./components/WelcomePage";
-import AddNewExercisePage from "./components/AddNewExercisePage";
+import AddNewExercisePage from "./components/ExercisePage/AddExercisePage/AddNewExercisePage.jsx";
 import CalibrationPage from "./components/CalibrationPage";
 import LaunchSessionPage from "./components/LaunchSessionPage/LaunchSessionPage.jsx";
-import EditExercisePage from "./components/EditExercisePage/EditExercisePage.jsx";
+import EditExercisePage from "./components/ExercisePage/EditExercisePage/EditExercisePage.jsx";
 import DashboardPage from "./components/DashboardPage/DashboardPage.jsx";
 import PatientExerciseDetailsPage from "./components/PatientExerciseDetailsPage.jsx";
 import UserGuidePage from "./components/UserGuidePage/UserGuidePage.jsx";
