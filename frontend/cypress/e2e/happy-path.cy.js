@@ -8,10 +8,68 @@ import {
   verifyExerciseCard,
   createExercise,
   setSliderValue,
+  fillInOnboardingForm,
 } from "../support/helpers";
 
 
-describe("Create -> Delete patient (list/grid view)", () => {
+describe("Create patient (list/grid view)", () => {
+  beforeEach(() => {
+    clearPatientDatabase()
+    // 1. Go to Dashboard from Welcome Page
+    cy.visit("http://localhost:5173/");
+    cy.location("pathname").should("eq", "/");
+    cy.get("body").should("contain.text", "Go to Dashboard");
+    cy.get('[data-testid="goToDashboardButtonFromWelcomePage"]').click();
+    cy.location("pathname").should("eq", "/dashboard");
+  })
+  it("patient is created successfully from grid view", () => {
+    createPatient();
+    //Add patient modal should not be opened at this stage
+    cy.get('[data-testid="onboardNewPatientModal"]').should("not.exist");
+
+    // Check if the newly created patient exists on the dashboard in grid view
+    // Patient card should exist with patient name and type of rehab visible
+    cy.get('[data-testid="patientCard-12345"]')
+      .within(() => {
+        cy.get('[data-testid="patientNameGrid-12345"]').should("be.visible").and("contain.text", "Vanessa Huang");
+        cy.get('[data-testid="patientTypeGrid-12345"]').should("be.visible").and("contain.text", "Sports");
+      })
+  });
+  it("patient is created successfully from list view", () => {
+    // Switch to list view
+    cy.get('[data-testid="patientViewSwitchToListButton"]').click();
+    cy.get('[data-testid="onboardNewPatientButtonListView"]').click();
+    fillInOnboardingForm();
+
+    //Add patient modal should not be opened at this stage
+    cy.get('[data-testid="onboardNewPatientModal"]').should("not.exist");
+
+    // Patient list should exist with patient name and type of rehab visible
+    cy.get('[data-testid="patientList-12345"]')
+      .within(() => {
+        cy.get('[data-testid="patientFirstNameList-12345"]').should("be.visible").and("contain.text", "Vanessa");
+        cy.get('[data-testid="patientLastNameList-12345"]').should("be.visible").and("contain.text", "Huang");
+        cy.get('[data-testid="patientBirthdateList-12345"]').should("be.visible").and("contain.text", "2004-10-20");
+        cy.get('[data-testid="patientMRNList-12345"]').should("be.visible").and("contain.text", "12345");
+        cy.get('[data-testid="patientTypeList-12345"]').should("be.visible").and("contain.text", "Sports");
+        cy.get('[data-testid="patientGenderList-12345"]').should("be.visible").and("contain.text", "F");
+      });
+  });
+  it("pressing cancel when creating a patient profile won't actually create a patient", () => {
+    cy.get('[data-testid="onboardNewPatientButtonGridView"]').click();
+
+    cy.get('[data-testid="onboardNewPatientModal"]').should("be.visible");
+
+    // Clicking cancel should close the modal
+    cy.get('[data-testid="onboardNewPatientModalCancel"]').click();
+    cy.get('[data-testid="onboardNewPatientModal"]').should("not.exist");
+
+    // Should have no patients
+    cy.get('[data-testid^="patientCard-"]').should("have.length", 0);
+  });
+});
+
+describe("Delete patient (list/grid view)", () => {
   beforeEach(() => {
     clearPatientDatabase()
     // 1. Go to Dashboard from Welcome Page
@@ -22,19 +80,11 @@ describe("Create -> Delete patient (list/grid view)", () => {
     cy.location("pathname").should("eq", "/dashboard");
 
     createPatient();
-    //Add patient modal should not be opened at this stage
-    cy.get('[data-testid="onboardNewPatientModal"]').should("not.exist");
   })
-  it("deletes a patient from grid view", () => {
-    // 3. Check if the newly created patient exists on the dashboard in grid view
-    // Patient card should exist with patient name and type of rehab visible
+  it("deletes a patient successfully from grid view", () => {
     cy.get('[data-testid="patientCard-12345"]')
-      .should("exist")
-      .and("be.visible")
       .within(() => {
-        cy.get('[data-testid="patientNameGrid-12345"]').should("be.visible").and("contain.text", "Vanessa Huang");
-        cy.get('[data-testid="patientTypeGrid-12345"]').should("be.visible").and("contain.text", "Sports");
-        // 4. Click on more actions -> Delete patient
+        // Click on more actions -> Delete patient
         cy.get('[data-testid="patientMoreActionsButton"]').click();
         cy.get('[data-testid="deletePatientMenuButton"]')
           .should("be.visible")
@@ -44,21 +94,12 @@ describe("Create -> Delete patient (list/grid view)", () => {
     cy.get('[data-testid="patientCard-12345"]').should("not.exist");
   });
 
-  it("deletes a patient from list view", () => {
+  it("deletes a patient successfully from list view", () => {
     cy.get('[data-testid="patientViewSwitchToListButton"]').click();
-    // 3. Check if the newly created patient exists on the dashboard in list view
-    // Patient list should exist with patient name and type of rehab visible
+
     cy.get('[data-testid="patientList-12345"]')
-      .should("exist")
-      .and("be.visible")
       .within(() => {
-        cy.get('[data-testid="patientFirstNameList-12345"]').should("be.visible").and("contain.text", "Vanessa");
-        cy.get('[data-testid="patientLastNameList-12345"]').should("be.visible").and("contain.text", "Huang");
-        cy.get('[data-testid="patientBirthdateList-12345"]').should("be.visible").and("contain.text", "2004-10-20");
-        cy.get('[data-testid="patientMRNList-12345"]').should("be.visible").and("contain.text", "12345");
-        cy.get('[data-testid="patientTypeList-12345"]').should("be.visible").and("contain.text", "Sports");
-        cy.get('[data-testid="patientGenderList-12345"]').should("be.visible").and("contain.text", "F");
-        // 4. Click on more actions -> Delete patient
+        // Click on more actions -> Delete patient
         cy.get('[data-testid="patientMoreActionsButton"]').click();
         cy.get('[data-testid="deletePatientMenuButton"]')
           .should("be.visible")
@@ -67,6 +108,20 @@ describe("Create -> Delete patient (list/grid view)", () => {
     deletePatient();
     cy.get('[data-testid="patientList-12345"]').should("not.exist");
   });
+
+  it("Pressing cancel when deleting a patient won't actually delete the patient", () => {
+
+    cy.get('[data-testid="patientCard-12345"]')
+      .within(() => {
+        cy.get('[data-testid="patientMoreActionsButton"]').click();
+        cy.get('[data-testid="deletePatientMenuButton"]').click();
+      });
+      cy.get('[data-testid="deletePatientModal"]').should("be.visible");
+      cy.get('[data-testid="cancelDeletePatientButton"]').click();
+    cy.get('[data-testid="deletePatientModal"]').should("not.exist");
+    // Patient should still exist
+    cy.get('[data-testid^="patientCard-"]').should("have.length", 1);
+  })
 });
 
 describe("Create -> Edit patient details (list/grid view)", () => {
@@ -224,10 +279,10 @@ describe("Patient Details Page -> Add new exercise", () => {
 
       // Check that all the individual joints within the selected all detection group are all checked
       cy.get('[data-testid="detectionGroup-left_upper"]')
-          .find('[data-testid^="jointCheckbox-"]')
-          .each(($checkbox) => {
-            cy.wrap($checkbox).should("be.checked");
-          });
+        .find('[data-testid^="jointCheckbox-"]')
+        .each(($checkbox) => {
+          cy.wrap($checkbox).should("be.checked");
+        });
     });
 
     it("shows and updates sensitivity sliders", () => {
@@ -310,79 +365,79 @@ describe("Patient Details Page -> Edit existing exercise", () => {
     cy.location("pathname").should("include", "/editExercise");
   })
 
-  // it("edit exercise page should contain the existing exercise details", () => {
-  //   cy.get('[data-testid="editNewExerciseContextTitle"]').should("contain.text", "Vanessa Huang | defaultPose");
+  it("edit exercise page should contain the existing exercise details", () => {
+    cy.get('[data-testid="editNewExerciseContextTitle"]').should("contain.text", "Vanessa Huang | defaultPose");
 
-  //   cy.get('[data-testid="editExerciseNameInput"]').should("have.value", "defaultPose");
-  //   cy.get('[data-testid="editExerciseKeyBindingButton"]').should("contain.text", "k");
+    cy.get('[data-testid="editExerciseNameInput"]').should("have.value", "defaultPose");
+    cy.get('[data-testid="editExerciseKeyBindingButton"]').should("contain.text", "k");
 
-  //   // Should contain a start pose image
-  //   cy.get('[data-testid="startPoseImage"]')
-  //     .should("exist")
-  //     .and("be.visible")
-  //     .and("have.attr", "src")
-  //     .and("not.be.empty");
+    // Should contain a start pose image
+    cy.get('[data-testid="startPoseImage"]')
+      .should("exist")
+      .and("be.visible")
+      .and("have.attr", "src")
+      .and("not.be.empty");
 
-  //   // Should contain a target pose image
-  //   cy.get('[data-testid="targetPoseImage"]')
-  //     .should("exist")
-  //     .and("be.visible")
-  //     .and("have.attr", "src")
-  //     .and("not.be.empty");
+    // Should contain a target pose image
+    cy.get('[data-testid="targetPoseImage"]')
+      .should("exist")
+      .and("be.visible")
+      .and("have.attr", "src")
+      .and("not.be.empty");
 
-  //   // Start pose option should be checked
-  //   cy.get('[data-testid="editExerciseStartPoseCheckbox"]').should("be.checked");
+    // Start pose option should be checked
+    cy.get('[data-testid="editExerciseStartPoseCheckbox"]').should("be.checked");
 
-  //   // Verify the default sensitivity threshold values
-  //   cy.get('[data-testid="editJointAngleToleranceSlider"]')
-  //     .should("have.value", "25");
+    // Verify the default sensitivity threshold values
+    cy.get('[data-testid="editJointAngleToleranceSlider"]')
+      .should("have.value", "25");
 
-  //   cy.get('[data-testid="editMinMatchRatioSlider"]')
-  //     .should("have.value", "0.8");
+    cy.get('[data-testid="editMinMatchRatioSlider"]')
+      .should("have.value", "0.8");
 
-  //   cy.get('[data-testid="editHoldDurationSlider"]')
-  //     .should("have.value", "0");
-  // });
+    cy.get('[data-testid="editHoldDurationSlider"]')
+      .should("have.value", "0");
+  });
 
-  // it("edit existing exercise name, key binding and sensitivity thresholds", () => {
-  //   // Update exercise name
-  //   cy.get('[data-testid="editExerciseNameInput"]').click().clear().type("defaultPoseEdited")
-  //   // The pose name in the context title should be updated in real time
-  //   cy.get('[data-testid="editNewExerciseContextTitle"]').should("contain.text", "defaultPoseEdited");
+  it("edit existing exercise name, key binding and sensitivity thresholds", () => {
+    // Update exercise name
+    cy.get('[data-testid="editExerciseNameInput"]').click().clear().type("defaultPoseEdited")
+    // The pose name in the context title should be updated in real time
+    cy.get('[data-testid="editNewExerciseContextTitle"]').should("contain.text", "defaultPoseEdited");
 
-  //   // Update key binding
-  //   cy.get('[data-testid="editExerciseKeyBindingButton"]').click();
-  //   cy.get("body").type("n");
+    // Update key binding
+    cy.get('[data-testid="editExerciseKeyBindingButton"]').click();
+    cy.get("body").type("n");
 
-  //   setSliderValue("editJointAngleToleranceSlider", 40);
-  //   setSliderValue("editMinMatchRatioSlider", 0.9);
-  //   setSliderValue("editHoldDurationSlider", 2);
+    setSliderValue("editJointAngleToleranceSlider", 40);
+    setSliderValue("editMinMatchRatioSlider", 0.9);
+    setSliderValue("editHoldDurationSlider", 2);
 
-  //   // Can save edits right away if only exercise name, key binding and sensitivity thresholds are edited
-  //   cy.get('[data-testid="saveEditsButton"]').click();
+    // Can save edits right away if only exercise name, key binding and sensitivity thresholds are edited
+    cy.get('[data-testid="saveEditsButton"]').click();
 
-  //   // User will be returned back to the patient detail page
-  //   cy.location("pathname").should("match", /^\/patient\/[^/]+$/);
-  //   // Verify edited exercise name and key binding in the exercise mapping list
-  //   verifyExerciseCard("defaultPoseEdited", "n")
+    // User will be returned back to the patient detail page
+    cy.location("pathname").should("match", /^\/patient\/[^/]+$/);
+    // Verify edited exercise name and key binding in the exercise mapping list
+    verifyExerciseCard("defaultPoseEdited", "n")
 
-  //   // Verify that the sensitivity thresholds are actually updated by first re-entering the edit page
-  //   cy.get(`[data-testid="editExerciseButton-defaultPoseEdited"]`).should("be.visible").click()
+    // Verify that the sensitivity thresholds are actually updated by first re-entering the edit page
+    cy.get(`[data-testid="editExerciseButton-defaultPoseEdited"]`).should("be.visible").click()
 
-  //   // Verify the edited sensitivity threshold values
-  //   cy.get('[data-testid="editJointAngleToleranceSlider"]')
-  //     .should("have.value", "40");
+    // Verify the edited sensitivity threshold values
+    cy.get('[data-testid="editJointAngleToleranceSlider"]')
+      .should("have.value", "40");
 
-  //   cy.get('[data-testid="editMinMatchRatioSlider"]')
-  //     .should("have.value", "0.9");
+    cy.get('[data-testid="editMinMatchRatioSlider"]')
+      .should("have.value", "0.9");
 
-  //   cy.get('[data-testid="editHoldDurationSlider"]')
-  //     .should("have.value", "2");
+    cy.get('[data-testid="editHoldDurationSlider"]')
+      .should("have.value", "2");
 
-  //   // Verify that calibration images should still exist ie. placeholder should not exist
-  //   cy.get('[data-testid="startPoseImagePlaceholder"]').should("not.exist");
-  //   cy.get('[data-testid="targetPoseImagePlaceholder"]').should("not.exist");
-  // });
+    // Verify that calibration images should still exist ie. placeholder should not exist
+    cy.get('[data-testid="startPoseImagePlaceholder"]').should("not.exist");
+    cy.get('[data-testid="targetPoseImagePlaceholder"]').should("not.exist");
+  });
 
   it("edit existing exercise- uncheck start pose option", () => {
     cy.get('[data-testid="editExerciseStartPoseCheckbox"]')
@@ -465,5 +520,40 @@ describe("Patient Details Page -> Edit existing exercise", () => {
       .should("not.be.checked");
     cy.get('[data-testid="editSelectAllGroup-right_lower"]')
       .should("not.be.checked");
+  });
+});
+
+describe("Patient Details Page -> Delete existing exercise", () => {
+  beforeEach(() => {
+    clearPatientDatabase()
+    cy.visit("http://localhost:5173/");
+    cy.get('[data-testid="goToDashboardButtonFromWelcomePage"]').click();
+
+    createPatient();
+    cy.get('[data-testid="patientCard-12345"]').click()
+    createExercise();
+
+    cy.get(`[data-testid="exerciseCard-defaultPose"]`)
+    cy.get(`[data-testid="deleteExerciseButton-defaultPose"]`).should("be.visible").click()
+
+
+    cy.get('[data-testid="deleteExerciseModal"]').should("be.visible");
+    cy.get('[data-testid="deleteExerciseModalText"]').should("contain.text", "defaultPose");
+  });
+
+  it("delete existing exercise (confirm button is pressed)", () => {
+    // Delete exercise
+    cy.get('[data-testid="deleteExerciseModalConfirmButton"]').click();
+
+    // Exercise should not exist in the exercise mapping list
+    cy.get(`[data-testid="exerciseCard-defaultPose"]`).should("not.exist")
+  });
+
+  it("delete existing exercise (cancel button is pressed)", () => {
+    // Cancel delete exercise
+    cy.get('[data-testid="deleteExerciseModalCancelButton"]').click();
+
+    // Exercise should not exist in the exercise mapping list
+    cy.get(`[data-testid="exerciseCard-defaultPose"]`).should("be.visible")
   });
 });

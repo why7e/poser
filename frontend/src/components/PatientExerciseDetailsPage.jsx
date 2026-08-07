@@ -320,6 +320,7 @@ function PatientExerciseDetailsPage() {
                           Edit
                         </button>
                         <button
+                          data-testid={`deleteExerciseButton-${exercise.name}`}
                           type="button"
                           className={styles.deleteButton}
                           disabled={deletingExercise === exercise.name}
@@ -353,6 +354,7 @@ function PatientExerciseDetailsPage() {
 
       {exerciseToDelete && (
         <div
+          data-testid="deleteExerciseModal"
           className={modalStyles.modalOverlay}
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !deletingExercise) {
@@ -369,7 +371,7 @@ function PatientExerciseDetailsPage() {
             <h2 id="deleteExerciseTitle" className={modalStyles.modalTitle}>
               Delete Exercise
             </h2>
-            <p className={modalStyles.modalDescription}>
+            <p data-testid="deleteExerciseModalText" className={modalStyles.modalDescription}>
               Are you sure you want to delete{" "}
               <strong>{exerciseDisplayName(exerciseToDelete)}</strong>?
             </p>
@@ -397,6 +399,7 @@ function PatientExerciseDetailsPage() {
 
             <div className={modalStyles.modalActions}>
               <button
+                data-testid="deleteExerciseModalCancelButton"
                 type="button"
                 className={modalStyles.cancelButton}
                 disabled={Boolean(deletingExercise)}
@@ -405,6 +408,7 @@ function PatientExerciseDetailsPage() {
                 Cancel
               </button>
               <button
+                data-testid="deleteExerciseModalConfirmButton"
                 type="button"
                 className={modalStyles.confirmButton}
                 disabled={Boolean(deletingExercise)}

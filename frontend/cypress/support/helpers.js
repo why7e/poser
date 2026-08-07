@@ -8,10 +8,8 @@ export const clearPatientDatabase = () => {
         });
     });
 }
-export const createPatient = () => {
-    // Onboard new patient
-    cy.get('[data-testid="onboardNewPatientButton"]').click();
 
+export const fillInOnboardingForm = () => {
     // Check if add new patient modal is displayed
     cy.get('[data-testid="onboardNewPatientModal"]').should("be.visible");
 
@@ -28,6 +26,13 @@ export const createPatient = () => {
     cy.contains("Remove").should("be.visible");
 
     cy.get('[data-testid="onboardNewPatientModalSubmit"]').click();
+}
+
+
+export const createPatient = () => {
+    // Onboard new patient
+    cy.get('[data-testid="onboardNewPatientButtonGridView"]').click();
+    fillInOnboardingForm();
 }
 
 export const deletePatient = () => {
@@ -113,15 +118,13 @@ export const verifyExerciseCard = (name, key) => {
 export const createExercise = ({
     name = "defaultPose",
     key = "k",
-    tolerance = 20,
-    matchRatio = 0.85,
 } = {}) => {
     cy.get('[data-testid="addNewExerciseButton"]').click();
 
     cy.location("pathname")
         .should("match", /^\/patient\/[^/]+\/exercises\/new$/);
 
-    addNewExercise(name, key, tolerance, matchRatio);
+    addNewExercise(name, key);
 
     completeCalibration();
 

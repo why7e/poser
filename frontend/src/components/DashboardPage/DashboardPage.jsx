@@ -311,7 +311,7 @@ function DashboardPage() {
                 alt="add a new patient"
               />
               <span
-                data-testid="onboardNewPatientButton"
+                data-testid="onboardNewPatientButtonGridView"
                 className={styles.addCardText}
               >
                 Onboard New Patient
@@ -385,6 +385,7 @@ function DashboardPage() {
 
               {/* Onboard new patient card to prompt clinician to add patient to dashboard */}
               <tr
+                data-testid="onboardNewPatientButtonListView"
                 className={styles.addRow}
                 onClick={() => setIsAddModalOpen(true)}
               >
