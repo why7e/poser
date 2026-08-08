@@ -327,7 +327,8 @@ function PatientExerciseDetailsPage() {
           <img src={backIcon} alt="" />
         </button>
       </main>
-
+      
+      {/* Confirmation pop up for deleting a patient's exercise mapping */}
       {exerciseToDelete && (
         <ConfirmDeleteModal
           title="Delete Exercise"

@@ -10,8 +10,8 @@ import { API_BASE } from "../components/ExercisePage/exerciseApi.js";
 export const calibrationImageUrl = (imagePath) => {
   if (!imagePath) return "";
 
-  // Backend paths may or may not have a leading slash; normalize it away
-  // before prefixing with API_BASE to avoid a double slash.
+  // Backend paths may or may not have a leading slash and
+  // normalise it before prefixing with API_BASE to avoid a double slash
   const path = imagePath.startsWith("/") ? imagePath.slice(1) : imagePath;
   return `${API_BASE}/${path}?v=${Date.now()}`;
 };

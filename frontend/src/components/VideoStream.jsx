@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { BACKEND_PORT } from "../constants.jsx";
 import styles from "../styles/VideoStream.module.css";
-
 import fullScreenIcon from "../public/full-screen-icon.png";
 import exitFullScreenIcon from "../public/exit-full-screen-icon.png";
 

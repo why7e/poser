@@ -29,6 +29,7 @@ function ConfirmDeleteModal({
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
 
+  // Function that handles submission of the delete form
   const handleDelete = async () => {
     setIsDeleting(true);
     setDeleteError(null);
@@ -66,7 +67,8 @@ function ConfirmDeleteModal({
         <p className={styles.modalDescription}>
           Are you sure you want to delete <strong>{itemName}</strong>?
         </p>
-
+        
+        {/* Warning description to alert user of consequences of deleting a patient's record */}
         <div className={styles.warningBox}>
           <div className={styles.warningHeading}>
             <img className={styles.warningIcn} src={warningIcn} alt="" />
@@ -81,6 +83,7 @@ function ConfirmDeleteModal({
           </p>
         )}
 
+        {/* Cancel and Confirm deletion buttons row */}
         <div className={styles.modalActions}>
           <button
             type="button"
