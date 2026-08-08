@@ -20,6 +20,9 @@ function PatientRow({
   onOpen,
 }) {
   return (
+    // Show all patient's personal details in one row of the table view
+    // including first and last name, DOB, MRN, rehabilitation type, gender 
+    // and a more actions button
     <tr
       className={styles.listRow}
       onClick={onOpen}

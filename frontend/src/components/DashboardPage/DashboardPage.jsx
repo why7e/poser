@@ -8,8 +8,6 @@ import AddPatientModal from './PatientModals/AddPatientModal.jsx';
 import EditPatientModal from './PatientModals/EditPatientModal.jsx';
 import DeletePatientModal from './PatientModals/DeletePatientModal.jsx';
 import styles from '../../styles/DashboardPage.module.css';
-
-// icons
 import listViewIcn from '../../public/list-view.png';
 import listViewSelectedIcn from '../../public/list-view-selected.png';
 import gridViewIcn from '../../public/grid-view.png';
@@ -197,7 +195,7 @@ function DashboardPage() {
     }
   };
 
-  // Allow user to search patient list by their name or medical record number (mrn)
+  // Function that filters patient list by their name or medical record number (mrn)
   const filteredPatients = patients.filter((patient) => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return true;
@@ -208,13 +206,13 @@ function DashboardPage() {
     );
   });
 
-  // Navigates user to patient's settings page using their id 
+  // Function that navigates user to patient's settings page using their id 
   const openPatient = (patientId) => {
     navigate(`/patient/${encodeURIComponent(patientId)}`);
   };
 
-  // Navigates to specific modal or launch session that user clicked on in the 
-  // more actions menu of a specific patient
+  // Function that navigates to specific modal or launch session that user clicked 
+  // on in the more actions menu of a specific patient
   const createPatientActions = (patient) => ({
     onLaunchSession: () =>
       navigate(`/session?patient=${encodeURIComponent(patient.patientId)}`),
@@ -233,6 +231,7 @@ function DashboardPage() {
   return (
     <div className={styles.dashboardPage}>
       <Header>
+        {/* Search bar  */}
         <div className={styles.searchBar}>
           <img src={searchIcn} alt="" className={styles.searchIcon} />
           <input
@@ -278,6 +277,7 @@ function DashboardPage() {
       </div>
 
       <div className={styles.dashboardBody}>
+        {/* Default view of patient list is grid view */}
         {profileView === "grid" ? (
           <div className={styles.gridView}>
             {filteredPatients.map((patient) => (

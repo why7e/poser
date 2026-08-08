@@ -24,6 +24,7 @@ function PatientCard({
       className={styles.card}
       onClick={onOpen}
     >
+      {/* patient's photo or default profile icon if no photo was uploaded */}
       {patient.photoUrl ? (
         <img
           src={patient.photoUrl}
@@ -38,6 +39,7 @@ function PatientCard({
         />
       )}
 
+      {/* patient's full name and more actions button */}
       <div className={styles.cardNameRow}>
         <p
           className={styles.cardName}
@@ -48,10 +50,10 @@ function PatientCard({
             patient.lastName,
           )}
         </p>
-
         <MoreActionsMenu {...actions} />
       </div>
-
+      
+      {/* patient's type of rehabilitation */}
       <p className={styles.patientType}>
         {patient.type}
       </p>

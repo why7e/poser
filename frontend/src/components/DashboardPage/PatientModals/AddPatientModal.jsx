@@ -257,6 +257,8 @@ function AddPatientModal({ onClose, onAdd }) {
           {submitError && (
             <div className={styles.submitError}>{submitError}</div>
           )}
+
+          {/* Cancel and confirm add patient buttons row*/}
           <div className={styles.modalFooter}>
             <button
               type="button"

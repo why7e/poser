@@ -15,7 +15,7 @@ function DeletePatientModal({ patient, onClose, onDelete }) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
 
-  // Function handles submission of delete patient form
+  // Function that handles submission of delete patient form
   const handleDelete = async () => {
     setIsDeleting(true);
     setDeleteError(null);
@@ -44,6 +44,7 @@ function DeletePatientModal({ patient, onClose, onDelete }) {
           </strong>
           {" ?"}
         </p>
+        {/* Warning description to alert user of consequences of deleting a patient's record */}
         <div className={styles.warningBox}>
           <div className={styles.warningHeading}>
             <img className={styles.warningIcn} src={warningIcn} alt="" />
@@ -55,6 +56,8 @@ function DeletePatientModal({ patient, onClose, onDelete }) {
           </p>
         </div>
         {deleteError && <p className={styles.errorText}>{deleteError}</p>}
+
+        {/* Cancel and Confirm deletion buttons row */}
         <div className={styles.modalActions}>
           <button
             type="button"

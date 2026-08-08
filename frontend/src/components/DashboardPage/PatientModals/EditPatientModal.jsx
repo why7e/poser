@@ -14,6 +14,7 @@ import { PATIENT_NAME_MAX_LENGTH } from "../../../utils/patientName.js";
  *   should reject/throw if the save fails so the error can be surfaced here
  */
 function EditPatientModal({ patient, onClose, onEdit }) {
+  // Prefill edit patient's form so clincian can edit exisiting personal details 
   const {
     REHAB_TYPES,
     fields: { firstName, lastName, gender, birthDate, mrn, type },
@@ -29,7 +30,7 @@ function EditPatientModal({ patient, onClose, onEdit }) {
     handlePhotoChange,
     handleRemovePhoto,
     buildPayload,
-  } = usePatientForm(patient); // prefill from the patient so can edit
+  } = usePatientForm(patient);
 
   // Validates fields, builds the payload and delegates the save to the
   // parent through onEdit using this patient's id.
@@ -93,7 +94,7 @@ function EditPatientModal({ patient, onClose, onEdit }) {
             </div>
           </div>
 
-          {/* name row */}
+          {/* first name and last name row */}
           <div className={styles.row}>
             <div className={styles.field}>
               <label className={styles.fieldLabel} htmlFor="firstName">First Name</label>
@@ -117,7 +118,7 @@ function EditPatientModal({ patient, onClose, onEdit }) {
             </div>
           </div>
 
-          {/* MRN and DOB row */}
+          {/* medical record number (mrn) and date of birth (DOB) row */}
           <div className={styles.row}>
             <div className={styles.field}>
               <label className={styles.fieldLabel} htmlFor="mrn">Medical Record Number (MRN)</label>
@@ -170,7 +171,8 @@ function EditPatientModal({ patient, onClose, onEdit }) {
           {submitError && (
             <div className={styles.submitError}>{submitError}</div>
           )}
-
+          
+          {/* Cancel and submit buttons row */}
           <div className={styles.modalFooter}>
             <button type="button" className={styles.cancelBtn} onClick={onClose} disabled={isSubmitting}>
               Cancel

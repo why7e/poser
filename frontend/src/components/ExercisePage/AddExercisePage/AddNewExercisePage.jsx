@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import styles from "../../../styles/AddNewExercisePage.module.css";
-import modalStyles from "../../../styles/Modal.module.css";
 import Header from "../../Header.jsx";
 import DetectionAreaSection from "../DetectionArea.jsx";
 import SensitivitySliders from "../SensitivitySliders.jsx";
@@ -14,6 +13,7 @@ import { groupLandmarksByDetectionArea } from "../../../utils/jointSelection.js"
 import { createExercise, checkExerciseNameExists } from "../exerciseApi.js";
 import usePatientName from "../../../hooks/usePatientName.js";
 import backIcon from "../../../public/back-icon.png";
+import ExerciseOverwriteModal from "./ExerciseOverwriteModal.jsx";
 
 /**
  * AddNewExercisePage: form for configuring a brand new exercise mapping
@@ -44,7 +44,6 @@ function AddNewExercisePage() {
   const [holdDurationSeconds, setHoldDurationSeconds] = useState(0);
 
   const [recordStartPose, setRecordStartPose] = useState(true);
-  // const [selectedLandmarks, setSelectedLandmarks] = useState(null);
 
   const landmarks = useLandmarks();
   const {
@@ -57,6 +56,7 @@ function AddNewExercisePage() {
     toggleWholeGroup,
   } = useJointSelection(landmarks);
 
+  // Listen to key input when key field is clicked on (i.e. in focus)
   const { detecting: detectingKey, startDetecting } = useKeyCapture({
     onCapture: (key) => {
       setDetectedKey(key);
@@ -70,7 +70,7 @@ function AddNewExercisePage() {
   const detectionGroups = groupLandmarksByDetectionArea(landmarks);
 
   /**
-   * Function creates the exercise record on the backend (as a not-yet-enabled 
+   * Function that creates the exercise record on the backend (as a not-yet-enabled 
    * draft to be filled in with poses during calibration)
    * @param {boolean} overwrite - if true, replaces an existing exercise with
    *   the same name instead of failing.
@@ -88,7 +88,7 @@ function AddNewExercisePage() {
 
   /**
    * Function validates the form, checks whether an exercise with this name
-   * already exists (and overwrite if so), creates the exercise, and
+   * already exists (and show overwrite modal if so), creates the exercise, and
    * navigates to the calibration page to record pose(s).
    */
   const startCalibration = async () => {
@@ -133,8 +133,8 @@ function AddNewExercisePage() {
     }
   };
 
-  // Function confirms overwriting an existing exercise of the same name and
-  // then proceeds to calibration
+  // Function that confirms overwriting an existing exercise of the same name 
+  // and then proceeds to calibration
   const confirmOverwrite = async () => {
     try {
       setShowOverwriteModal(false);
@@ -154,14 +154,14 @@ function AddNewExercisePage() {
     }
   };
 
-  // Function cancels the overwrite prompt, prompting the user to pick a
+  // Function that cancels the overwrite prompt, prompting the user to pick a
   // different name
   const cancelOverwrite = () => {
     setShowOverwriteModal(false);
     setMessage("Please enter a different exercise name.");
   };
 
-  // Function navigates to the calibration page, passing along the exercise 
+  // Function that navigates to the calibration page, passing along the exercise 
   // config needed to record its poses
   const navigateToCalibration = () => {
     const trimmedName = exerciseName.trim();
@@ -182,10 +182,11 @@ function AddNewExercisePage() {
 
   return (
     <div className={styles.page}>
+      {/* Show the patient's name in the centre of header */}
       <Header variant="blue">
         {patientName && <h1 className={styles.contextTitle}>{patientName}</h1>}
       </Header>
-
+      {/* Display messages (if needed) to prompt user to fill in required sections */}
       <main className={styles.main}>
         {message && (
           <div className={styles.messagePopup} role="status">
@@ -204,6 +205,7 @@ function AddNewExercisePage() {
         )}
 
         <div className={styles.columns}>
+          {/* Left section: exercise name, detection area */}
           <div className={styles.leftColumn}>
             <div className={styles.box}>
               <h2 className={styles.boxTitle}>Exercise Name</h2>
@@ -233,7 +235,8 @@ function AddNewExercisePage() {
               onToggleGroup={toggleWholeGroup}
             />
           </div>
-
+          
+          {/* Right section: key input, sensitivity threshold sliders, pose option selection */}
           <div className={styles.rightColumn}>
             <div className={styles.box}>
               <h2 className={styles.boxTitle}>Key Binding</h2>
@@ -294,7 +297,8 @@ function AddNewExercisePage() {
             </div>
           </div>
         </div>
-
+        
+        {/* start calibration button row */}
         <div className={styles.bottom}>
           <button
             type="button"
@@ -317,51 +321,14 @@ function AddNewExercisePage() {
       >
         <img src={backIcon} alt="" />
       </button>
-
-      {showOverwriteModal && (
-        <div
-          className={modalStyles.modalOverlay}
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              cancelOverwrite();
-            }
-          }}
-        >
-          <div
-            className={modalStyles.modal}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="overwriteModalTitle"
-          >
-            <h2 id="overwriteModalTitle" className={modalStyles.modalTitle}>
-              Exercise Already Exists
-            </h2>
-
-            <p className={modalStyles.modalDescription}>
-              An exercise named <strong>{exerciseName.trim()}</strong> already
-              exists. Would you like to overwrite the existing exercise?
-            </p>
-
-            <div className={modalStyles.modalActions}>
-              <button
-                type="button"
-                className={modalStyles.cancelButton}
-                onClick={cancelOverwrite}
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                className={modalStyles.confirmButton}
-                onClick={confirmOverwrite}
-              >
-                Overwrite Exercise
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      
+      {/* Overwrite exercise modal popup when user enters exercise name of their existing exercise */}
+      <ExerciseOverwriteModal
+        open={showOverwriteModal}
+        exerciseName={exerciseName.trim()}
+        onCancel={cancelOverwrite}
+        onConfirm={confirmOverwrite}
+      />
     </div>
   );
 }

@@ -15,7 +15,7 @@ const MRN_REGEX = /^[A-Za-z0-9-]+$/;
 const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 
 /**
- * Function checks whether a string is a real calendar date in "YYYY-MM-DD" format
+ * isValidDate: checks whether a string is a real calendar date in "YYYY-MM-DD" format
  * @param {string} value - date string to validate.
  * @returns {boolean} true if value is a valid ISO date.
  */
@@ -33,8 +33,8 @@ const isValidDate = (value) => {
 };
 
 /**
- * Function returns today's date as an ISO "YYYY-MM-DD" string, for comparing against
- * a submitted date of birth.
+ * todayAsIsoDate: returns today's date as an ISO "YYYY-MM-DD" string, for 
+ * comparing against a submitted date of birth.
  * @returns {string} today's date in ISO format.
  */
 const todayAsIsoDate = () => {
@@ -69,6 +69,7 @@ function usePatientForm(initialPatient = null) {
 
   /**
    * Function validates all form fields and updates `errors` accordingly.
+   *  - ensures all fields are filled out (with patient photo as an exception)
    * @returns {boolean} true if the form is valid (no errors)
    */
   const validate = () => {
@@ -79,6 +80,7 @@ function usePatientForm(initialPatient = null) {
 
     if (!trimmedFirstName) {
       newErrors.firstName = "First name is required";
+      // checks first name is no more than 50 characters in length
     } else if (trimmedFirstName.length > PATIENT_NAME_MAX_LENGTH) {
       newErrors.firstName =
         `First name must be ${PATIENT_NAME_MAX_LENGTH} characters or fewer`;
@@ -89,6 +91,7 @@ function usePatientForm(initialPatient = null) {
     if (!trimmedLastName) {
       newErrors.lastName = "Last name is required";
     } else if (trimmedLastName.length > PATIENT_NAME_MAX_LENGTH) {
+      // checks last name is no more than 50 characters in length
       newErrors.lastName =
         `Last name must be ${PATIENT_NAME_MAX_LENGTH} characters or fewer`;
     } else if (!NAME_REGEX.test(trimmedLastName)) {
@@ -118,7 +121,7 @@ function usePatientForm(initialPatient = null) {
   };
 
   /**
-   * Function clears the validation error for a single field, when the user
+   * Function that clears the validation error for a single field, when the user
    * starts correcting it.
    * @param {string} field - key of the field to clear (e.g. "firstName").
    */
@@ -132,7 +135,7 @@ function usePatientForm(initialPatient = null) {
     }
   };
 
-  // convert the file to base64 so it can travel in the JSON body
+  // fileToBase64: convert the file to base64 so it can travel in the JSON body
   const fileToBase64 = (file) =>
     new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -167,7 +170,8 @@ function usePatientForm(initialPatient = null) {
     setPhotoPreview(URL.createObjectURL(file));
   };
 
-  // clears the currently selected/previewed photo, releasing its object URL
+  // handleRemovePhoto: clears the currently selected/previewed photo, releasing 
+  // its object URL
   const handleRemovePhoto = () => {
     if (photoPreview) URL.revokeObjectURL(photoPreview);
     setPhotoFile(null);

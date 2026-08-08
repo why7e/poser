@@ -33,7 +33,7 @@ function MoreActionsMenu({ onLaunchSession, onEdit, onDelete }) {
   }, [isOpen]);
 
   /**
-   * Function opens/closes the menu
+   * Function that opens/closes the menu
    *  Before opening, measures the remaining space to the right of the button
    *  so the menu can flip to align right near the edge of the screen instead of 
    *  overflowing off-screen
@@ -50,7 +50,7 @@ function MoreActionsMenu({ onLaunchSession, onEdit, onDelete }) {
   };
 
   /**
-   * Function closes the menu and runs the selected action's callback.
+   * Function that closes the menu and runs the selected action's callback.
    * @param {Function} callback - the action handler to invoke
    *   (onLaunchSession, onEdit, or onDelete).
    */
@@ -71,6 +71,7 @@ function MoreActionsMenu({ onLaunchSession, onEdit, onDelete }) {
       </button>
 
       {isOpen && (
+        // more action menu consists of three buttons for clincian to use
         <div
           className={`${styles.actionsMenu} ${alignRight ? styles.alignRight : styles.alignLeft}`}
           onClick={(e) => e.stopPropagation()}
