@@ -1,5 +1,3 @@
-# tests/test_server_patients.py
-
 from unittest.mock import Mock
 
 import pytest

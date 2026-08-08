@@ -20,6 +20,8 @@ def client(tmp_path, monkeypatch):
         monkeypatch.setattr(server, "session_stats", SessionStats())
         monkeypatch.setattr(server, "pending_exercise_drafts", {})
         monkeypatch.setattr(server, "pending_pose_images", {})
+        monkeypatch.setattr(server, "latest_frame", None)
+        monkeypatch.setattr(server, "latest_result", None)
 
         test_client = TestClient(server.app)
         yield test_client
