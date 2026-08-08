@@ -67,7 +67,7 @@ function SessionSummaryModal({
           </div>
         )}
 
-        {/* Allow the clinician to dismiss the modal or download the report */}
+        {/* Butttons to allow the clinician to dismiss the modal or download the report */}
         <div className={modalStyles.modalActions}>
           <button
             className={modalStyles.cancelButton}

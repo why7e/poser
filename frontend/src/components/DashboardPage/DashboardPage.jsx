@@ -6,7 +6,7 @@ import PatientCard from './PatientCard.jsx';
 import PatientRow from './PatientRow.jsx';
 import AddPatientModal from './PatientModals/AddPatientModal.jsx';
 import EditPatientModal from './PatientModals/EditPatientModal.jsx';
-import DeletePatientModal from './PatientModals/DeletePatientModal.jsx';
+import ConfirmDeleteModal from '../../shared/ConfirmDeleteModal.jsx';
 import styles from '../../styles/DashboardPage.module.css';
 import listViewIcn from '../../public/list-view.png';
 import listViewSelectedIcn from '../../public/list-view-selected.png';
@@ -376,13 +376,20 @@ function DashboardPage() {
       
       {/* Delete Patient Modal */}
       {isDeleteModalOpen && selectedPatient && (
-        <DeletePatientModal
-          patient={selectedPatient}
+        <ConfirmDeleteModal
+          title="Delete Patient"
+          itemName={`${selectedPatient.firstName} ${selectedPatient.lastName}`}
+          warningText={
+            `By deleting this patient's profile you won't be able to recover 
+            their details or exercise mappings.`
+          }
+          confirmLabel="Delete Patient"
+          deletingLabel="...Deleting"
           onClose={() => {
             setIsDeleteModalOpen(false);
             setSelectedPatient(null);
           }}
-          onDelete={handleDeletePatient}
+          onDelete={() => handleDeletePatient(selectedPatient.patientId)}
         />
       )}
     </div>

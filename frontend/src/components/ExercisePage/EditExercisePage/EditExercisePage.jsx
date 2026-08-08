@@ -10,7 +10,7 @@ import saveExercisesIcon from "../../../public/saveExercisesIcon.png";
 import backIcon from "../../../public/back-icon.png";
 import { formatKeyDisplay } from "../../../utils/pynputKey.js";
 import { groupLandmarksByDetectionArea } from "../../../utils/jointSelection.js";
-import usePatientName from "../../../hooks/usePatientName.js";
+import usePatientName from "../../../shared/usePatientName.js";
 
 /**
  * EditExercisePage: edit form for an existing exercise's name, key binding,
@@ -33,6 +33,7 @@ const EditExercisePage = () => {
   return (
     <div className={styles.page}>
       <Header variant="blue">
+        {/* Show patient's name and the exercise name in header */}
         {patientName && form.exerciseName && (
           <h1 className={styles.contextTitle}>
             {patientName} <span aria-hidden="true">|</span> {form.exerciseName}

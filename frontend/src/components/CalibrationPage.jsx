@@ -4,7 +4,7 @@ import styles from "../styles/CalibrationPage.module.css";
 import Header from "./Header.jsx";
 import VideoStream from "./VideoStream.jsx";
 import { BACKEND_PORT } from "../constants.jsx";
-import usePatientName from "../hooks/usePatientName.js";
+import usePatientName from "../shared/usePatientName.js";
 
 import captureNowIcon from "../public/captureNowIcon.png";
 import timer3Icon from "../public/3secsTimerIcon.png";
@@ -145,7 +145,7 @@ function CalibrationPage() {
     };
   }, [discardDraft]);
 
-  // Function returns back to page clincian was originally from
+  // Function returns back to the page clincian was originally from
   const handleBack = async () => {
     await discardDraft();
 
@@ -349,6 +349,7 @@ function CalibrationPage() {
     <>
       {!videoFullScreen && (
         <Header>
+          {/* Show both patient's name and exercise name in header */}
           {patientName && exerciseName && (
             <h1 className={styles.contextTitle}>
               {patientName} <span aria-hidden="true">|</span> {exerciseName}
@@ -391,7 +392,7 @@ function CalibrationPage() {
 
         {!videoFullScreen && (
           <>
-            {/* Display completed page when a pose is recorded */}
+            {/* Display completed page when a pose is recorded successfully */}
             {currentPoseRecorded && (
               <div className={styles.completedDisplay}>
                 <img
@@ -411,6 +412,8 @@ function CalibrationPage() {
                   ? `${currentPoseLabel} recorded successfully`
                   : `Choose a timer to capture the ${currentPoseLabel.toLowerCase()}`}
               </p>
+
+              {/* Show pose options that can be recorded (start, target) */}
               <div className={styles.poseMenu}>
                 <div className={styles.poseTypeButtons}>
                   {currentPoseType === "start" && !recordedPoses.start && (
@@ -435,6 +438,7 @@ function CalibrationPage() {
                     </button>
                   )}
                 </div>
+                {/* Display a countdown timer to show amount of time for clincian to capture pose */}
                 {!currentPoseRecorded && (
                   <div className={styles.timerMenuCard}>
                     <button
@@ -491,7 +495,8 @@ function CalibrationPage() {
                   </div>
                 )}
               </div>
-
+              
+              {/* Display options to redo start pose or capture target pose */}
               <div className={styles.bottomBtns}>
                 {currentPoseType === "start" && recordedPoses.start && (
                   <>
@@ -514,6 +519,7 @@ function CalibrationPage() {
                   </>
                 )}
 
+                {/* Display option to redo target pose or save calibrated exercise */}
                 {currentPoseType === "target" && recordedPoses.target && (
                   <>
                     <button

@@ -4,10 +4,9 @@ import Header from "./Header.jsx";
 import { BACKEND_PORT } from "../constants.jsx";
 import defaultProfileIcon from "../public/default-profile-icon.png";
 import backIcon from "../public/back-icon.png";
-import warningIcon from "../public/warning-icon.png";
 import styles from "../styles/PatientExerciseDetailsPage.module.css";
-import modalStyles from "../styles/Modal.module.css";
 import { formatPatientName } from "../utils/patientName.js";
+import ConfirmDeleteModal from "../shared/ConfirmDeleteModal.jsx";
 
 const apiUrl = (path) => `http://localhost:${BACKEND_PORT}${path}`;
 
@@ -71,9 +70,7 @@ function PatientExerciseDetailsPage() {
   const [patient, setPatient] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [deletingExercise, setDeletingExercise] = useState("");
   const [exerciseToDelete, setExerciseToDelete] = useState(null);
-  const [deleteError, setDeleteError] = useState("");
   const encodedPatientId = encodeURIComponent(patientId || "");
 
   // Keep the backend's active patient aligned with the displayed profile.
@@ -144,36 +141,21 @@ function PatientExerciseDetailsPage() {
   };
 
   // Delete the selected exercise and immediately update the displayed list.
-  const handleDelete = async () => {
-    if (!exerciseToDelete) return;
-
-    const exercise = exerciseToDelete;
-    const exerciseName = exercise.name;
-
-    setDeletingExercise(exerciseName);
-    setDeleteError("");
-    try {
-      const response = await fetch(
-        apiUrl(
-          `/patients/${encodedPatientId}/exercises/${encodeURIComponent(exerciseName)}`,
-        ),
-        { method: "DELETE" },
-      );
-      if (!response.ok) throw new Error("Unable to delete this exercise.");
-      setPatient((current) => ({
-        ...current,
-        exercises: (current.exercises || []).filter(
-          (item) => item.name !== exerciseName,
-        ),
-      }));
-      setExerciseToDelete(null);
-    } catch (requestError) {
-      setDeleteError(
-        requestError.message || "Unable to delete this exercise.",
-      );
-    } finally {
-      setDeletingExercise("");
-    }
+  const handleDelete = async (exercise) => {
+    const response = await fetch(
+      apiUrl(
+        `/patients/${encodedPatientId}/exercises/${encodeURIComponent(exercise.name)}`,
+      ),
+      { method: "DELETE" },
+    );
+    if (!response.ok) throw new Error("Unable to delete this exercise.");
+    setPatient((current) => ({
+      ...current,
+      exercises: (current.exercises || []).filter(
+        (item) => item.name !== exercise.name,
+      ),
+    }));
+    setExerciseToDelete(null);
   };
 
   const fullName = patient
@@ -187,6 +169,7 @@ function PatientExerciseDetailsPage() {
   return (
     <div className={styles.page}>
       <Header variant="blue">
+        {/* Show patient's name and launch session button in header */}
         <div className={styles.headerControls}>
           <h1 className={styles.headerPatientName} title={fullName}>
             {displayName}
@@ -288,6 +271,7 @@ function PatientExerciseDetailsPage() {
                   <p>No exercises have been assigned to this patient yet.</p>
                 </div>
               ) : (
+                // Show all exercise mappings of the patient 
                 <div className={styles.exerciseGrid}>
                   {exercises.map((exercise) => (
                     <article className={styles.exerciseCard} key={exercise.name}>
@@ -297,6 +281,7 @@ function PatientExerciseDetailsPage() {
                       <p className={styles.exerciseKey}>
                         Key: {formatKey(exercise.keystroke)}
                       </p>
+                      {/* Each card has edit and delete mapping action buttons */}
                       <div className={styles.cardActions}>
                         <button
                           type="button"
@@ -318,13 +303,11 @@ function PatientExerciseDetailsPage() {
                         <button
                           type="button"
                           className={styles.deleteButton}
-                          disabled={deletingExercise === exercise.name}
                           onClick={() => {
-                            setDeleteError("");
                             setExerciseToDelete(exercise);
                           }}
                         >
-                          {deletingExercise === exercise.name ? "Deleting…" : "Delete"}
+                          Delete
                         </button>
                       </div>
                     </article>
@@ -346,72 +329,17 @@ function PatientExerciseDetailsPage() {
       </main>
 
       {exerciseToDelete && (
-        <div
-          className={modalStyles.modalOverlay}
-          onMouseDown={(event) => {
-            if (
-              event.target === event.currentTarget &&
-              !deletingExercise
-            ) {
-              setExerciseToDelete(null);
-            }
-          }}
-        >
-          <div
-            className={modalStyles.modal}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="deleteExerciseTitle"
-          >
-            <h2 id="deleteExerciseTitle" className={modalStyles.modalTitle}>
-              Delete Exercise
-            </h2>
-            <p className={modalStyles.modalDescription}>
-              Are you sure you want to delete{" "}
-              <strong>{exerciseDisplayName(exerciseToDelete)}</strong>?
-            </p>
-
-            <div className={modalStyles.warningBox}>
-              <div className={modalStyles.warningHeading}>
-                <img
-                  className={modalStyles.warningIcn}
-                  src={warningIcon}
-                  alt=""
-                />
-                <p>Warning</p>
-              </div>
-              <p className={modalStyles.warningText}>
-                Deleting this exercise permanently removes its mapping,
-                settings, and recorded calibration.
-              </p>
-            </div>
-
-            {deleteError && (
-              <p className={modalStyles.errorText} role="alert">
-                {deleteError}
-              </p>
-            )}
-
-            <div className={modalStyles.modalActions}>
-              <button
-                type="button"
-                className={modalStyles.cancelButton}
-                disabled={Boolean(deletingExercise)}
-                onClick={() => setExerciseToDelete(null)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className={modalStyles.confirmButton}
-                disabled={Boolean(deletingExercise)}
-                onClick={handleDelete}
-              >
-                {deletingExercise ? "Deleting…" : "Delete Exercise"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDeleteModal
+          title="Delete Exercise"
+          itemName={exerciseDisplayName(exerciseToDelete)}
+          warningText={
+            `Deleting this exercise permanently removes its mapping, settings, 
+            and recorded calibration.`
+          }
+          confirmLabel="Delete Exercise"
+          onClose={() => setExerciseToDelete(null)}
+          onDelete={() => handleDelete(exerciseToDelete)}
+        />
       )}
     </div>
   );

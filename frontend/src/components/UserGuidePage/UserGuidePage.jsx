@@ -37,6 +37,7 @@ function UserGuidePage() {
             <img className={styles.arrowIcn} src={leftArrowIcn} alt="" />
             Back to Home
           </button>
+          {/* User can toggle button to show or hide sidebar */}
           <button
             className={styles.sidebarToggleBtn}
             onClick={() => setShowSidebar((prev) => !prev)}
@@ -53,6 +54,7 @@ function UserGuidePage() {
         </div>
       </div>
 
+      {/* Side bar to navigate around user guide sections when clicked on */}
       <div className={`${styles.main} ${!showSidebar ? styles.mainCentered : ""}`}>
         {showSidebar && (
           <Sidebar

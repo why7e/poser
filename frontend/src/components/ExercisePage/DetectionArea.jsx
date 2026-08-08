@@ -81,7 +81,7 @@ const DetectionAreaSection = ({
   <section className={styles.box}>
     <div className={styles.detectionTitleRow}>
       <h2 className={styles.boxTitle}>Detection Area</h2>
-
+      {/* Select all body joints checkbox toggle */}
       <label className={styles.fullBodyOption}>
         <input
           type="checkbox"
@@ -93,6 +93,7 @@ const DetectionAreaSection = ({
       </label>
     </div>
     {description && <p className={styles.description}>{description}</p>}
+    {/* Display all available limbs for selection */}
     <div className={styles.detectionGrid}>
       {groups.map((group) => (
         <LimbCard

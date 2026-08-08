@@ -6,12 +6,12 @@ import DetectionAreaSection from "../DetectionArea.jsx";
 import SensitivitySliders from "../SensitivitySliders.jsx";
 import { formatKeyDisplay } from "../../../utils/pynputKey.js";
 import { MIN_MATCH_RATIO, TOLERANCE_DEG } from "../../../constants.jsx";
-import { useKeyCapture } from "../../../hooks/useKeyCapture.js";
-import { useLandmarks } from "../../../hooks/useLandmarks.js";
-import { useJointSelection } from "../../../hooks/useJointSelection.js";
+import { useKeyCapture } from "../../../shared/useKeyCapture.js";
+import { useLandmarks } from "../../../shared/useLandmarks.js";
+import { useJointSelection } from "../../../shared/useJointSelection.js";
 import { groupLandmarksByDetectionArea } from "../../../utils/jointSelection.js";
 import { createExercise, checkExerciseNameExists } from "../exerciseApi.js";
-import usePatientName from "../../../hooks/usePatientName.js";
+import usePatientName from "../../../shared/usePatientName.js";
 import backIcon from "../../../public/back-icon.png";
 import ExerciseOverwriteModal from "./ExerciseOverwriteModal.jsx";
 

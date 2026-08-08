@@ -10,9 +10,9 @@ import {
 } from "../exerciseApi.js";
 import { calibrationImageUrl } from "../../../utils/media.js";
 import { jointSelectionsMatch, jointsForApi } from "../../../utils/jointSelection.js";
-import { useLandmarks } from "../../../hooks/useLandmarks.js";
-import { useKeyCapture } from "../../../hooks/useKeyCapture.js";
-import { useJointSelection } from "../../../hooks/useJointSelection.js";
+import { useLandmarks } from "../../../shared/useLandmarks.js";
+import { useKeyCapture } from "../../../shared/useKeyCapture.js";
+import { useJointSelection } from "../../../shared/useJointSelection.js";
 
 /**
  * All state and business logic for the Edit Exercise page: loading the
@@ -77,6 +77,7 @@ export const useEditExerciseForm = (exerciseNameFromUrl) => {
   const formDisabled = !savedExerciseName;
   const actionsDisabled = formDisabled || loading || saving;
 
+  // Listen to key input when key detection input field is clicked on (i.e. in focus)
   const { detecting: detectingKey, startDetecting: startDetectingKey } =
     useKeyCapture({
       onCapture: (key) => {

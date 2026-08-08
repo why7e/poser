@@ -2,7 +2,10 @@ import styles from "../../styles/EditExercisePage.module.css";
 
 /**
  * One labeled range slider with a fill bar and min/current/max ticks.
- * @param {{ label: string, value: number, min: number, max: number, step?: number, fill: string, onChange: (value: number) => void, disabled: boolean, formatTick: (value: number) => string }} props
+ * @param {{ label: string, value: number, min: number, max: number, step?: number,
+ *   fill: string, onChange: (value: number) => void, disabled: boolean, 
+ *   formatTick: (value: number) => string 
+ * }} props
  */
 const SliderGroup = ({
   label,
@@ -63,6 +66,7 @@ const SensitivitySliders = ({
   return (
     <section className={styles.box}>
       <h2 className={styles.boxTitle}>Sensitivity Thresholds</h2>
+      {/* Three sliders for joint angle, match ratio and hold duration */}
       <div className={styles.sensitivitySliders}>
         <SliderGroup
           label="Joint Angle Tolerance Ranges"

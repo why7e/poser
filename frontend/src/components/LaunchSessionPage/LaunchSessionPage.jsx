@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { BACKEND_PORT } from "../../constants.jsx";
-import usePatientName from "../../hooks/usePatientName.js";
+import usePatientName from "../../shared/usePatientName.js";
 
 import styles from "../../styles/LaunchSessionPage.module.css";
 import Header from "../Header.jsx";
@@ -257,7 +257,7 @@ function LaunchSessionPage() {
     }
   }
 
-  // Navigates back to previous page
+  // Navigates back to previous page when back button is pressed
   const handleBack = () => {
     navigate(-1);
   };
@@ -266,12 +266,14 @@ function LaunchSessionPage() {
     <div className={styles.sessionPage}>
       {!isFullScreen && (
         <Header>
+          {/* Show patient's name in the header */}
           {patientName && (
             <h1 className={styles.contextTitle}>{patientName}</h1>
           )}
         </Header>
       )}
 
+      {/* Show user if they are currently in a session or not */}
       <div className={isFullScreen ? styles.mainFullScreen : styles.main}>
         {!isFullScreen && (
           <h1 className={styles.heading}>
@@ -284,6 +286,7 @@ function LaunchSessionPage() {
             isFullScreen ? styles.contentFullScreen : styles.content
           }
         >
+          {/* Show session status i.e. whether user is in active session or not */}
           <VideoStream
             title="Camera Preview"
             showHeader={!isFullScreen}
@@ -333,7 +336,7 @@ function LaunchSessionPage() {
         </div>
       </div>
       
-      {/* Display a summary once the session has been completed */}
+      {/* Display a exercise log summary once the session has been completed */}
       <SessionSummaryModal
         open={showSummaryModal}
         summary={sessionSummary}
