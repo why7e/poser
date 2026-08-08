@@ -4,6 +4,7 @@ import pytest
 
 from app import server
 from app.landmarks import Landmark, PoseResult
+from app.database import DatabaseSchemaError
 
 
 def _patient_payload(**overrides):
@@ -484,6 +485,32 @@ def test_delete_exercise_rolls_back_when_persist_fails(client, monkeypatch):
     assert response.status_code == 400
     assert client.get(f"/patients/{patient['patient_id']}/exercises/armUp").status_code == 200
 
+# check that a failed persist raises the exception after rolling back, rather than leaving the exercise deleted
+def test_update_exercise_propagates_non_value_error_persist_failure_after_rollback(client, monkeypatch):
+    patient = _create_patient(client)
+    _create_and_commit_exercise(client, monkeypatch, patient["patient_id"])
+    monkeypatch.setattr(server.patient_library, "save", Mock(side_effect=OSError("disk full")))
+
+    with pytest.raises(OSError):
+        client.patch(f"/patients/{patient['patient_id']}/exercises/armUp", json={"keystroke": "z"})
+
+    monkeypatch.setattr(server.patient_library, "save", Mock())  # unblock so the check below can persist
+    refetched = client.get(f"/patients/{patient['patient_id']}/exercises/armUp").json()
+    assert refetched["keystroke"] == "space"  # unchanged, not "z"
+
+
+# check the same for deletion: rollback still happens before the exception propagates
+def test_delete_exercise_propagates_non_value_error_persist_failure_after_rollback(client, monkeypatch):
+    patient = _create_patient(client)
+    _create_and_commit_exercise(client, monkeypatch, patient["patient_id"])
+    monkeypatch.setattr(server.patient_library, "save", Mock(side_effect=OSError("disk full")))
+
+    with pytest.raises(OSError):
+        client.delete(f"/patients/{patient['patient_id']}/exercises/armUp")
+
+    monkeypatch.setattr(server.patient_library, "save", Mock())
+    assert client.get(f"/patients/{patient['patient_id']}/exercises/armUp").status_code == 200
+
 # endregion
 
 
@@ -512,6 +539,16 @@ def test_load_exercises_selects_first_patient_and_clears_drafts(client, monkeypa
     assert server.selected_patient_id == patient["patient_id"]
     assert server.matcher is not None
     assert server.pending_exercise_drafts == {}
+
+# check that an incompatible database on load returns 409 rather than crashing
+def test_load_exercises_returns_409_for_incompatible_database(client, monkeypatch):
+    monkeypatch.setattr(
+        server.patient_library, "load", Mock(side_effect=DatabaseSchemaError("bad schema"))
+    )
+
+    response = client.post("/exercises/load")
+
+    assert response.status_code == 409
 
 # endregion
 

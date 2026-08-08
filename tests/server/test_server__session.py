@@ -209,6 +209,20 @@ def test_end_session_is_idempotent(client):
     assert response.status_code == 200
     assert server.session_stats.ended_at == first_ended_at
 
+# check that ending a session after the patient has been deleted still generates a report and uses the patient_id in the filename
+def test_end_session_falls_back_to_patient_id_when_patient_deleted_mid_session(client):
+    patient = _create_patient(client)
+    client.post("/session/start")
+    server.session_stats.record(_hit())
+    client.delete(f"/patients/{patient['patient_id']}")  # also calls session_stats.end() internally
+
+    response = client.post("/session/end")
+
+    assert response.status_code == 200
+    assert server.latest_session_report is not None
+    assert server.latest_session_report.exists()
+    assert patient["patient_id"] in server.latest_session_report.name
+
 # endregion
 
 
