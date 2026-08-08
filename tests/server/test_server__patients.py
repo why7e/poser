@@ -3,6 +3,14 @@ from unittest.mock import Mock
 import pytest
 
 from app import server
+from app.landmarks import Landmark, PoseResult
+
+
+def _detected_result():
+    return PoseResult(
+        timestamp_ms=0, image_width=100, image_height=100,
+        landmarks=(Landmark(0.0, 0.0, 0.0, 1.0, 1.0), Landmark(0.5, 0.5, 0.0, 1.0, 1.0)),
+    )
 
 
 def _payload(**overrides):
@@ -183,6 +191,18 @@ def test_update_patient_returns_409_when_persistence_locked(client, monkeypatch)
 
     assert response.status_code == 409
 
+# check that a failed persist rolls the in-memory library back to its prior snapshot
+def test_update_patient_propagates_non_value_error_persist_failure_after_rollback(client, monkeypatch):
+    created = client.post("/patients", json=_payload()).json()
+    monkeypatch.setattr(server.patient_library, "save", Mock(side_effect=OSError("disk full")))
+
+    with pytest.raises(OSError):
+        client.patch(f"/patients/{created['patient_id']}", json={"first_name": "Thomas"})
+
+    monkeypatch.setattr(server.patient_library, "save", Mock())
+    refetched = client.get(f"/patients/{created['patient_id']}").json()
+    assert refetched["first_name"] == "Bruce"
+
 # endregion
 
 
@@ -249,6 +269,31 @@ def test_delete_patient_returns_409_when_persistence_locked(client, monkeypatch)
 
     assert response.status_code == 409
     assert len(server.patient_library) == 1
+
+# check that deleting a patient with a committed exercise still succeeds and cleans up correctly
+def test_delete_patient_with_committed_exercise_succeeds(client, monkeypatch):
+    created = client.post("/patients", json=_payload()).json()
+    client.post(f"/patients/{created['patient_id']}/exercises", json={"name": "armUp", "keystroke": "space"})
+    monkeypatch.setattr(server, "latest_result", _detected_result())
+    client.post(f"/patients/{created['patient_id']}/exercises/armUp/poses/target")
+    client.post(f"/patients/{created['patient_id']}/exercises/save", json={"name": "armUp"})
+
+    response = client.delete(f"/patients/{created['patient_id']}")
+
+    assert response.status_code == 204
+    assert len(server.patient_library) == 0
+
+
+# check that deleting a patient with an uncommitted draft still succeeds and discards the draft
+def test_delete_patient_with_pending_draft_discards_it(client):
+    created = client.post("/patients", json=_payload()).json()
+    client.post(f"/patients/{created['patient_id']}/exercises", json={"name": "armUp", "keystroke": "space"})
+    assert len(server.pending_exercise_drafts) == 1
+
+    response = client.delete(f"/patients/{created['patient_id']}")
+
+    assert response.status_code == 204
+    assert server.pending_exercise_drafts == {}
 
 # endregion
 

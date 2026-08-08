@@ -171,6 +171,19 @@ def test_record_pose_rejects_when_no_result_detected(client):
 
     assert response.status_code == 400
 
+# check that recording a pose is rejected when the selected landmarks are not all present in the detected result
+def test_record_pose_rejects_when_selected_landmarks_not_captured_in_live_result(client, monkeypatch):
+    patient = _create_patient(client)
+    client.post(
+        f"/patients/{patient['patient_id']}/exercises",
+        json=_exercise_payload(selected_landmarks=[11, 13]),  # LEFT_SHOULDER, LEFT_ELBOW
+    )
+    monkeypatch.setattr(server, "latest_result", _detected_result())  # only 2 landmarks, indices 0-1
+
+    response = client.post(f"/patients/{patient['patient_id']}/exercises/armUp/poses/target")
+
+    assert response.status_code == 400
+
 
 # check that recording against a nonexistent draft returns 404
 def test_record_pose_404_when_no_draft_exists(client, monkeypatch):
@@ -274,6 +287,36 @@ def test_commit_draft_returns_409_when_persistence_locked(client, monkeypatch):
 
     assert response.status_code == 409
 
+# check that committing a draft with the same name as an existing committed exercise overwrites it
+def test_commit_draft_overwrite_replaces_previously_committed_exercise(client, monkeypatch):
+    patient = _create_patient(client)
+    _create_and_commit_exercise(client, monkeypatch, patient["patient_id"], keystroke="a")
+
+    client.post(
+        f"/patients/{patient['patient_id']}/exercises",
+        json=_exercise_payload(keystroke="b", overwrite=True),
+    )
+    monkeypatch.setattr(server, "latest_result", _detected_result())
+    client.post(f"/patients/{patient['patient_id']}/exercises/armUp/poses/target")
+    response = client.post(f"/patients/{patient['patient_id']}/exercises/save", json={"name": "armUp"})
+
+    assert response.status_code == 200
+    refetched = client.get(f"/patients/{patient['patient_id']}/exercises/armUp").json()
+    assert refetched["keystroke"] == "b"
+
+
+# check that omitting the name succeeds when exactly one draft is pending
+def test_commit_draft_without_name_succeeds_when_exactly_one_pending(client, monkeypatch):
+    patient = _create_patient(client)
+    client.post(f"/patients/{patient['patient_id']}/exercises", json=_exercise_payload())
+    monkeypatch.setattr(server, "latest_result", _detected_result())
+    client.post(f"/patients/{patient['patient_id']}/exercises/armUp/poses/target")
+
+    response = client.post(f"/patients/{patient['patient_id']}/exercises/save", json=None)
+
+    assert response.status_code == 200
+    assert "armUp" in response.json()["exercises"]
+
 # endregion
 
 
@@ -297,6 +340,18 @@ def test_discard_draft_is_idempotent_when_nothing_pending(client):
     response = client.delete(f"/patients/{patient['patient_id']}/exercises/armUp/draft")
 
     assert response.status_code == 204
+
+# check that discarding a draft that already has a recorded pose still removes it cleanly
+def test_discard_draft_with_recorded_pose(client, monkeypatch):
+    patient = _create_patient(client)
+    client.post(f"/patients/{patient['patient_id']}/exercises", json=_exercise_payload())
+    monkeypatch.setattr(server, "latest_result", _detected_result())
+    client.post(f"/patients/{patient['patient_id']}/exercises/armUp/poses/target")
+
+    response = client.delete(f"/patients/{patient['patient_id']}/exercises/armUp/draft")
+
+    assert response.status_code == 204
+    assert server.pending_exercise_drafts == {}
 
 # endregion
 
@@ -406,6 +461,43 @@ def test_update_exercise_returns_409_when_persistence_locked(client, monkeypatch
 
     assert response.status_code == 409
 
+# check that renaming to an empty or whitespace-only name is rejected
+def test_update_exercise_rejects_blank_new_name(client, monkeypatch):
+    patient = _create_patient(client)
+    _create_and_commit_exercise(client, monkeypatch, patient["patient_id"])
+
+    response = client.patch(
+        f"/patients/{patient['patient_id']}/exercises/armUp", json={"new_name": "   "}
+    )
+
+    assert response.status_code == 400
+    assert client.get(f"/patients/{patient['patient_id']}/exercises/armUp").status_code == 200
+
+
+# check that updating selected_landmarks to the same value it already has succeeds (no-op)
+def test_update_exercise_selected_landmarks_succeeds_when_value_unchanged(client, monkeypatch):
+    patient = _create_patient(client)
+    _create_and_commit_exercise(client, monkeypatch, patient["patient_id"])
+
+    response = client.patch(
+        f"/patients/{patient['patient_id']}/exercises/armUp", json={"selected_landmarks": None}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["selected_landmarks"] is None
+
+
+# check that changing selected_landmarks after a pose has been captured is rejected, since it would invalidate the existing pose
+def test_update_exercise_rejects_selected_landmarks_change_after_pose_captured(client, monkeypatch):
+    patient = _create_patient(client)
+    _create_and_commit_exercise(client, monkeypatch, patient["patient_id"])
+
+    response = client.patch(
+        f"/patients/{patient['patient_id']}/exercises/armUp", json={"selected_landmarks": [11, 13]}
+    )
+
+    assert response.status_code == 400
+
 # endregion
 
 
@@ -433,6 +525,23 @@ def test_remove_start_pose_404_when_exercise_missing(client):
     response = client.delete(f"/patients/{patient['patient_id']}/exercises/nope/poses/start")
 
     assert response.status_code == 404
+
+# check that a failed persist rolls the start pose removal back rather than losing it
+def test_remove_start_pose_propagates_non_value_error_persist_failure_after_rollback(client, monkeypatch):
+    patient = _create_patient(client)
+    client.post(f"/patients/{patient['patient_id']}/exercises", json=_exercise_payload())
+    monkeypatch.setattr(server, "latest_result", _detected_result())
+    client.post(f"/patients/{patient['patient_id']}/exercises/armUp/poses/start")
+    client.post(f"/patients/{patient['patient_id']}/exercises/armUp/poses/target")
+    client.post(f"/patients/{patient['patient_id']}/exercises/save", json={"name": "armUp"})
+    monkeypatch.setattr(server.patient_library, "save", Mock(side_effect=OSError("disk full")))
+
+    with pytest.raises(OSError):
+        client.delete(f"/patients/{patient['patient_id']}/exercises/armUp/poses/start")
+
+    monkeypatch.setattr(server.patient_library, "save", Mock())
+    refetched = client.get(f"/patients/{patient['patient_id']}/exercises/armUp").json()
+    assert refetched["start_pose"] is not None
 
 # endregion
 
@@ -549,6 +658,20 @@ def test_load_exercises_returns_409_for_incompatible_database(client, monkeypatc
     response = client.post("/exercises/load")
 
     assert response.status_code == 409
+
+# check that loading against an existing empty database succeeds and leaves no patient selected
+def test_load_exercises_succeeds_against_existing_empty_database(client, monkeypatch):
+    patient = _create_patient(client)
+    server.patient_library.remove_patient(patient["patient_id"])
+    server.patient_library.save()
+    monkeypatch.setattr(server, "selected_patient_id", None)
+    monkeypatch.setattr(server, "matcher", None)
+
+    response = client.post("/exercises/load")
+
+    assert response.status_code == 200
+    assert response.json()["patients"] == []
+    assert server.selected_patient_id is None
 
 # endregion
 
