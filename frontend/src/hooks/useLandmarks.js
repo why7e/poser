@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchLandmarks } from "../components/ExercisePage/EditExercisePage/exerciseApi.js";
+import { fetchLandmarks } from "../components/ExercisePage/exerciseApi.js";
 
 /**
  * useLandmarks: loads the list of trackable joints/landmarks once, on mount

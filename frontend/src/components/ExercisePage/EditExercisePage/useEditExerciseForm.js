@@ -7,11 +7,12 @@ import {
   checkExerciseNameExists,
   patchExercise,
   createExercise,
-} from "./exerciseApi.js";
+} from "../exerciseApi.js";
 import { calibrationImageUrl } from "../../../utils/media.js";
 import { jointSelectionsMatch, jointsForApi } from "../../../utils/jointSelection.js";
 import { useLandmarks } from "../../../hooks/useLandmarks.js";
 import { useKeyCapture } from "../../../hooks/useKeyCapture.js";
+import { useJointSelection } from "../../../hooks/useJointSelection.js";
 
 /**
  * All state and business logic for the Edit Exercise page: loading the
@@ -47,7 +48,16 @@ export const useEditExerciseForm = (exerciseNameFromUrl) => {
   const [startPoseImageUrl, setStartPoseImageUrl] = useState("");
   const [targetPoseImageUrl, setTargetPoseImageUrl] = useState("");
   // null = full body (same convention as the Add Exercise page).
-  const [selectedJoints, setSelectedJoints] = useState(null);
+  const {
+    selectedJoints,
+    setSelectedJoints,
+    setFullBodySelected,
+    isJointSelected,
+    countSelectedJointsInGroup,
+    isWholeGroupSelected,
+    toggleJoint,
+    toggleWholeGroup,
+  } = useJointSelection(landmarks);
   const [savedSelectedJoints, setSavedSelectedJoints] = useState(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
@@ -139,7 +149,6 @@ export const useEditExerciseForm = (exerciseNameFromUrl) => {
     queueMicrotask(() => {
       loadExercise(exerciseNameFromUrl);
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exerciseNameFromUrl, location.key]);
 
   // Drop the one-shot "calibration complete" flag from location state so
@@ -307,70 +316,6 @@ export const useEditExerciseForm = (exerciseNameFromUrl) => {
     } finally {
       setSaving(false);
     }
-  };
-
-  /** Toggles the "Full Body" checkbox. */
-  const setFullBodySelected = (checked) => {
-    setSelectedJoints(checked ? null : []);
-  };
-
-  /** @returns {boolean} true if the joint is selected (or full body is). */
-  const isJointSelected = (jointId) => {
-    if (selectedJoints === null) return true;
-    return selectedJoints.includes(jointId);
-  };
-
-  /** @returns {number} how many joints in this group are currently selected. */
-  const countSelectedJointsInGroup = (group) => {
-    if (selectedJoints === null) return group.joints.length;
-    return group.joints.filter((joint) => selectedJoints.includes(joint.id))
-      .length;
-  };
-
-  /** @returns {boolean} true if every joint in the group is selected. */
-  const isWholeGroupSelected = (group) => {
-    if (selectedJoints === null) return true;
-    return (
-      group.joints.length > 0 &&
-      group.joints.every((joint) => selectedJoints.includes(joint.id))
-    );
-  };
-
-  /** Toggles a single joint on/off. */
-  const toggleJoint = (jointId) => {
-    setSelectedJoints((current) => {
-      // Leaving full body: start with every joint except the one they clicked.
-      if (current === null) {
-        return landmarks
-          .map((landmark) => landmark.id)
-          .filter((id) => id !== jointId);
-      }
-      if (current.includes(jointId)) {
-        return current.filter((id) => id !== jointId);
-      }
-      return [...current, jointId];
-    });
-  };
-
-  /** Toggles every joint within a detection group on/off together. */
-  const toggleWholeGroup = (group) => {
-    const groupJointIds = group.joints.map((joint) => joint.id);
-
-    setSelectedJoints((current) => {
-      // Leaving full body: select everything except this group.
-      if (current === null) {
-        const allIds = landmarks.map((landmark) => landmark.id);
-        return allIds.filter((id) => !groupJointIds.includes(id));
-      }
-
-      const groupAlreadySelected = groupJointIds.every((id) =>
-        current.includes(id),
-      );
-      if (groupAlreadySelected) {
-        return current.filter((id) => !groupJointIds.includes(id));
-      }
-      return [...new Set([...current, ...groupJointIds])];
-    });
   };
 
   return {

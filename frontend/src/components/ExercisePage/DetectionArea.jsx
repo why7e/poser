@@ -70,12 +70,13 @@ const DetectionAreaSection = ({
   groups,
   selectedJoints,
   disabled,
+  description,
   onFullBodyChange,
   isJointSelected,
   countSelectedJointsInGroup,
   isWholeGroupSelected,
   onToggleJoint,
-  onToggleGroup,
+  onToggleGroup
 }) => (
   <section className={styles.box}>
     <div className={styles.detectionTitleRow}>
@@ -91,7 +92,7 @@ const DetectionAreaSection = ({
         <span>Full Body</span>
       </label>
     </div>
-
+    {description && <p className={styles.description}>{description}</p>}
     <div className={styles.detectionGrid}>
       {groups.map((group) => (
         <LimbCard

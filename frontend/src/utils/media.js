@@ -1,4 +1,4 @@
-import { API_BASE } from "../components/ExercisePage/EditExercisePage/exerciseApi.js";
+import { API_BASE } from "../components/ExercisePage/exerciseApi.js";
 
 /**
  * Builds a displayable image URL for a calibration pose image.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import styles from "../../../styles/AddNewExercisePage.module.css";
 import modalStyles from "../../../styles/Modal.module.css";
@@ -6,13 +6,12 @@ import Header from "../../Header.jsx";
 import DetectionAreaSection from "../DetectionArea.jsx";
 import SensitivitySliders from "../SensitivitySliders.jsx";
 import { formatKeyDisplay } from "../../../utils/pynputKey.js";
-import { BACKEND_PORT, MIN_MATCH_RATIO, TOLERANCE_DEG } from "../../../constants.jsx";
+import { MIN_MATCH_RATIO, TOLERANCE_DEG } from "../../../constants.jsx";
 import { useKeyCapture } from "../../../hooks/useKeyCapture.js";
 import { useLandmarks } from "../../../hooks/useLandmarks.js";
-import {
-  jointsForApi,
-  groupLandmarksByDetectionArea,
-} from "../../../utils/jointSelection.js";
+import { useJointSelection } from "../../../hooks/useJointSelection.js";
+import { groupLandmarksByDetectionArea } from "../../../utils/jointSelection.js";
+import { createExercise, checkExerciseNameExists } from "../exerciseApi.js";
 import usePatientName from "../../../hooks/usePatientName.js";
 import backIcon from "../../../public/back-icon.png";
 
@@ -45,9 +44,18 @@ function AddNewExercisePage() {
   const [holdDurationSeconds, setHoldDurationSeconds] = useState(0);
 
   const [recordStartPose, setRecordStartPose] = useState(true);
-  const [selectedLandmarks, setSelectedLandmarks] = useState(null);
+  // const [selectedLandmarks, setSelectedLandmarks] = useState(null);
 
   const landmarks = useLandmarks();
+  const {
+    selectedJoints,
+    setFullBodySelected,
+    isJointSelected,
+    countSelectedJointsInGroup,
+    isWholeGroupSelected,
+    toggleJoint,
+    toggleWholeGroup,
+  } = useJointSelection(landmarks);
 
   const { detecting: detectingKey, startDetecting } = useKeyCapture({
     onCapture: (key) => {
@@ -66,87 +74,17 @@ function AddNewExercisePage() {
    * draft to be filled in with poses during calibration)
    * @param {boolean} overwrite - if true, replaces an existing exercise with
    *   the same name instead of failing.
-   * @returns {Promise<object>} the created exercise record.
-   * @throws if the request fails.
    */
-  const createExercise = async (overwrite = false) => {
-    const trimmedName = exerciseName.trim();
-
-    const response = await fetch(
-      `http://localhost:${BACKEND_PORT}${patientExercisePath}`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: trimmedName,
-          keystroke: detectedKey,
-          tolerance_deg: toleranceDeg,
-          min_match_ratio: minMatchRatio,
-          hold_duration_seconds: holdDurationSeconds,
-          selected_landmarks: selectedLandmarks,
-          enabled: false,
-          overwrite,
-        }),
-      },
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(
-        data.detail || data.error || `Server error: ${response.status}`,
-      );
-    }
-
-    return data.exercise;
-  };
-
-  // While detecting a key binding, listen for the next keydown and resolve
-  // it to a pynput-compatible key name.
-  useEffect(() => {
-    if (!detectingKey) return;
-
-    const handleKeyDown = (e) => {
-      if (e.target.tagName === "INPUT") return;
-
-      const pynputKey = toPynputKey(e);
-
-      if (!pynputKey) {
-        setMessage(`Unsupported key: ${e.key}`);
-        return;
-      }
-
-      setDetectedKey(pynputKey);
-      setDetectingKey(false);
-      setMessage("");
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [detectingKey]);
-
-  // Load the list of trackable joints/landmarks on mount
-  useEffect(() => {
-    const fetchLandmarks = async () => {
-      try {
-        const response = await fetch(
-          `http://localhost:${BACKEND_PORT}/landmarks`,
-        );
-        if (!response.ok) {
-          throw new Error("Failed to load joints.");
-        }
-        const data = await response.json();
-        setLandmarks(data.landmarks ?? []);
-      } catch (error) {
-        console.error("Failed to load landmarks:", error);
-      }
-    }
-
-    fetchLandmarks();
-  }, []);
-
+  const buildExercisePayload = (overwrite) => ({
+    name: exerciseName.trim(),
+    keystroke: detectedKey,
+    tolerance_deg: toleranceDeg,
+    min_match_ratio: minMatchRatio,
+    hold_duration_seconds: holdDurationSeconds,
+    selected_landmarks: selectedJoints,
+    enabled: false,
+    overwrite,
+  });
 
   /**
    * Function validates the form, checks whether an exercise with this name
@@ -166,7 +104,7 @@ function AddNewExercisePage() {
       return;
     }
 
-    if (selectedLandmarks !== null && selectedLandmarks.length < 2) {
+    if (selectedJoints !== null && selectedJoints.length < 2) {
       setMessage("Please select at least two joints.");
       return;
     }
@@ -175,25 +113,10 @@ function AddNewExercisePage() {
       setCheckingExerciseName(true);
       setMessage("Checking exercise name...");
 
-      const response = await fetch(
-        patientId
-          ? `http://localhost:${BACKEND_PORT}${patientExercisePath}`
-          : `http://localhost:${BACKEND_PORT}/exercises/exists?name=${encodeURIComponent(trimmedName)}`,
+      const exerciseExists = await checkExerciseNameExists(
+        trimmedName,
+        patientId ? patientExercisePath : undefined,
       );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.error || data.detail || `Server error: ${response.status}`,
-        );
-      }
-
-      const exerciseExists = patientId
-        ? (data.exercises || []).some(
-          (exercise) => exercise.name.trim() === trimmedName,
-        )
-        : data.exists;
 
       if (exerciseExists) {
         setShowOverwriteModal(true);
@@ -201,7 +124,7 @@ function AddNewExercisePage() {
         return;
       }
 
-      await createExercise(false);
+      await createExercise(buildExercisePayload(false), patientExercisePath);
       navigateToCalibration();
     } catch (error) {
       setMessage(error.message);
@@ -218,7 +141,7 @@ function AddNewExercisePage() {
       setCheckingExerciseName(true);
       setMessage("Overwriting exercise...");
 
-      await createExercise(true);
+      await createExercise(buildExercisePayload(true), patientExercisePath);
       navigateToCalibration();
     } catch (error) {
       setMessage(
@@ -256,67 +179,6 @@ function AddNewExercisePage() {
       },
     });
   };
-
-  // Function selects full body (all joints, represented as null) or clears selection
-  const toggleFullBody = (checked) => {
-    if (checked) {
-      setSelectedLandmarks(null);
-    } else {
-      setSelectedLandmarks([]);
-    }
-  }
-
-  // Function returns whether a given joint id is currently selected
-  const isJointSelected = (jointId) => {
-    if (selectedLandmarks === null) return true;
-    return selectedLandmarks.includes(jointId);
-  }
-
-  // Function returns how many joints within a detection group are selected
-  const getGroupSelectedCount = (group) => {
-    if (selectedLandmarks === null) return group.joints.length;
-    return group.joints.filter((joint) => selectedLandmarks.includes(joint.id))
-      .length;
-  }
-
-  // Function returns whether every joint within a detection group is selected
-  const isGroupFullySelected = (group) => {
-    if (selectedLandmarks === null) return true;
-    return (
-      group.joints.length > 0 &&
-      group.joints.every((joint) => selectedLandmarks.includes(joint.id))
-    );
-  }
-
-  // Function toggles a single joint's selection on or off
-  const toggleJoint = (jointId) => {
-    setSelectedLandmarks((current) => {
-      if (current === null) {
-        return landmarks
-          .map((landmark) => landmark.id)
-          .filter((id) => id !== jointId);
-      }
-      if (current.includes(jointId)) {
-        return current.filter((id) => id !== jointId);
-      }
-      return [...current, jointId];
-    });
-  }
-
-  // Function selects or deselects every joint within a detection group at once
-  const toggleGroupSelectAll = (group) => {
-    const jointIds = group.joints.map((joint) => joint.id);
-    setSelectedLandmarks((current) => {
-      if (current === null) {
-        const allIds = landmarks.map((landmark) => landmark.id);
-        return allIds.filter((id) => !jointIds.includes(id));
-      }
-      if (jointIds.every((id) => current.includes(id))) {
-        return current.filter((id) => !jointIds.includes(id));
-      }
-      return [...new Set([...current, ...jointIds])];
-    });
-  }
 
   return (
     <div className={styles.page}>
@@ -357,14 +219,18 @@ function AddNewExercisePage() {
 
             <DetectionAreaSection
               groups={detectionGroups}
-              selectedJoints={selectedLandmarks}
+              selectedJoints={selectedJoints}
               disabled={detectingKey || checkingExerciseName}
-              onFullBodyChange={toggleFullBody}
+              description={
+                `Select connected joints that should be used when matching this 
+                exercise`
+              }
+              onFullBodyChange={setFullBodySelected}
               isJointSelected={isJointSelected}
-              countSelectedJointsInGroup={getGroupSelectedCount}
-              isWholeGroupSelected={isGroupFullySelected}
+              countSelectedJointsInGroup={countSelectedJointsInGroup}
+              isWholeGroupSelected={isWholeGroupSelected}
               onToggleJoint={toggleJoint}
-              onToggleGroup={toggleGroupSelectAll}
+              onToggleGroup={toggleWholeGroup}
             />
           </div>
 

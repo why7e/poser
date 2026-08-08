@@ -1,4 +1,4 @@
-import { BACKEND_PORT } from "../../../constants.jsx";
+import { BACKEND_PORT } from "../../constants.jsx";
 
 // Shared by every page that talks to the backend (Add/Edit exercise,
 // landmarks lookup, session launch, etc.) so the base URL lives in one place.
@@ -40,14 +40,6 @@ export const fetchExercise = async (name) => {
   return parseJsonOrThrow(response, "Could not load exercise.");
 };
 
-// Returns whether an exercise with this name already exists
-export const checkExerciseNameExists = async (name) => {
-  const response = await fetch(
-    `${API_BASE}/exercises/exists?name=${encodeURIComponent(name)}`,
-  );
-  const data = await parseJsonOrThrow(response, "Could not check exercise name.");
-  return Boolean(data.exists);
-};
 
 // Partially updates an existing exercise (rename, thresholds, joints, etc.)
 export const patchExercise = async (name, payload) => {
@@ -62,12 +54,39 @@ export const patchExercise = async (name, payload) => {
   return parseJsonOrThrow(response, "Update failed.");
 };
 
-// Creates (or, with `overwrite: true` in the payload, recreates) an exercise draft
-export const createExercise = async (payload) => {
-  const response = await fetch(`${API_BASE}/exercises`, {
+/**
+ * checkExerciseNameExists: returns whether an exercise with this name already exists
+ * @param {string} name
+ * @param {string} [patientExercisePath]
+ */
+export const checkExerciseNameExists = async (name, patientExercisePath) => {
+  if (patientExercisePath) {
+    const response = await fetch(`${API_BASE}${patientExercisePath}`);
+    const data = await parseJsonOrThrow(response, "Could not check exercise name.");
+    return (data.exercises ?? []).some(
+      (exercise) => exercise.name.trim() === name,
+    );
+  }
+
+  const response = await fetch(
+    `${API_BASE}/exercises/exists?name=${encodeURIComponent(name)}`,
+  );
+  const data = await parseJsonOrThrow(response, "Could not check exercise name.");
+  return Boolean(data.exists);
+};
+
+/**
+ * createExercise: creates an exercise draft
+ * @param {object} payload
+ * @param {string} [path] - defaults to the global "/exercises" endpoint; pass
+ *   a patient-scoped path (e.g. "/patients/123/exercises") to scope it.
+ */
+export const createExercise = async (payload, path = "/exercises") => {
+  const response = await fetch(`${API_BASE}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
-  return parseJsonOrThrow(response, "Could not create exercise.");
+  const data = await parseJsonOrThrow(response, "Could not create exercise.");
+  return data.exercise ?? data;
 };
