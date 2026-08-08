@@ -231,6 +231,7 @@ const EditExercisePage = () => {
       <CalibrationCompleteModal
         open={form.showCalibrationModal}
         onClose={() => form.setShowCalibrationModal(false)}
+        includesStartPose={form.includeStartPose}
       />
     </div>
   );

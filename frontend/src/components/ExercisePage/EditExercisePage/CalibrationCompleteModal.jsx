@@ -2,9 +2,9 @@ import modalStyles from "../../../styles/Modal.module.css";
 
 /**
  * CalibrationCompleteModal: success modal shown right after finishing calibration
- * @param {{ open: boolean, onClose: () => void }} props
+ * @param {{ open: boolean, onClose: () => void, includesStartPose: boolean }} props
  */
-const CalibrationCompleteModal = ({ open, onClose }) => {
+const CalibrationCompleteModal = ({ open, onClose, includesStartPose }) => {
   if (!open) return null;
 
   return (
@@ -35,8 +35,10 @@ const CalibrationCompleteModal = ({ open, onClose }) => {
           Calibration Complete
         </h2>
         <p className={modalStyles.modalDescription}>
-          Your start and target poses have been recorded successfully. You
-          can keep editing this exercise, then click{" "}
+          {includesStartPose
+            ? "Your start and target poses have been recorded successfully."
+            : "Your target pose has been recorded successfully."}{" "}
+          You can keep editing this exercise, then click{" "}
           <strong>Save Edits</strong> when you are done.
         </p>
       </div>

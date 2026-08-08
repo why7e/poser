@@ -149,8 +149,12 @@ function CalibrationPage() {
   const handleBack = async () => {
     await discardDraft();
 
-    if (location.state?.returnToSettings) {
-      navigate(location.state.returnToSettings, {
+    // if user was from edit exercise and doesn't want to redo calibration return to edit page
+    const returnToEditExercise =
+      location.state?.returnToEditExercise || location.state?.returnToSettings;
+
+    if (returnToEditExercise) {
+      navigate(returnToEditExercise, {
         replace: true,
         state: { from: location.state?.from || "/session" },
       });
