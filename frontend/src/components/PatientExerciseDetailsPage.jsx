@@ -232,7 +232,10 @@ function PatientExerciseDetailsPage() {
 
               <div className={styles.detailsPanel}>
                 <h2 className={styles.sectionTitle}>Patient Details</h2>
-                <dl className={styles.detailsList} aria-label="Read-only patient details">
+                <dl
+                  className={styles.detailsList}
+                  aria-label="Read-only patient details"
+                >
                   <div className={styles.detailField}>
                     <dt>First name</dt>
                     <dd>{patient.first_name || "Not provided"}</dd>

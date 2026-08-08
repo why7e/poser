@@ -59,7 +59,7 @@
   border-radius: 8px;
   display: flex;
   flex-direction: column;
-  min-width: 180px;
+  min-width: 185px;
   padding: 0.6rem;
   z-index: 10;
   gap: 0.4rem;
@@ -76,7 +76,8 @@
 
 .actionIcn {
   width: 20px;
-  height: 20px
+  height: 20px;
+  flex-shrink: 0;
 }
 
 .actionsMenuItem {
@@ -93,6 +94,7 @@
   cursor: pointer;
   font-weight: bold;
   min-width: 180px;
+  white-space: nowrap;
 }
 
 .actionsMenuItemLaunch {

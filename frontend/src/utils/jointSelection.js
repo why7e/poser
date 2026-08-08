@@ -42,7 +42,7 @@ export const jointsForApi = (selectedJoints, allLandmarkIds) => {
   if (selectedJoints === null) return null;
 
   // Even if the user explicitly selected every joint (rather than toggling
-  // "Full Body"), normalize that to null so the backend treats it the same
+  // "Full Body"), normalise that to null so the backend treats it the same
   if (
     allLandmarkIds.length > 0 &&
     jointSelectionsMatch(selectedJoints, null, allLandmarkIds)
