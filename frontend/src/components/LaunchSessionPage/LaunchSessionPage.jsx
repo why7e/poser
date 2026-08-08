@@ -31,6 +31,8 @@ function LaunchSessionPage() {
 
   // List of exercises loaded from the backend
   const [exercises, setExercises] = useState([]);
+  const allExercisesSelected =
+    exercises.length > 0 && exercises.every((exercise) => exercise.enabled);
   const [loadingExercises, setLoadingExercises] = useState(true);
   const [exerciseError, setExerciseError] = useState("");
 
@@ -101,7 +103,7 @@ function LaunchSessionPage() {
           (data.exercises || []).map((exercise) => ({
             name: exercise.name,
             keystroke: exercise.keystroke,
-            enabled: exercise.enabled,
+            enabled: true,
             startPose: exercise.start_pose,
             targetPose: exercise.target_pose,
           })),
@@ -115,6 +117,27 @@ function LaunchSessionPage() {
     };
     loadExercises();
   }, [patientId]);
+
+  /**
+   * Function enables or disables every exercise at once
+   *  - Updates local state immediately for a responsive UI
+   *  - then syncs each changed exercise to the backend in the background
+   * @param {boolean} checked - true to enable all, false to disable all
+   */
+  const toggleAllExercises = (checked) => {
+    setExercises((currentExercises) =>
+      currentExercises.map((exercise) => ({ ...exercise, enabled: checked })),
+    );
+
+    exercises
+      .filter((exercise) => exercise.enabled !== checked)
+      .forEach((exercise) => {
+        fetch(
+          `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(exercise.name)}/toggle`,
+          { method: "POST" },
+        ).catch((err) => console.error("Failed to toggle exercise:", err));
+      });
+  };
 
   /**
    * Function toggles whether an exercise is active during the session
@@ -286,7 +309,9 @@ function LaunchSessionPage() {
                 error={exerciseError}
                 started={started}
                 matchedExercise={matchedExercise}
+                allExercisesSelected={allExercisesSelected}
                 onToggleExercise={toggleExercise}
+                onToggleAllExercises={toggleAllExercises}
                 onEditExercise={(exerciseName) =>
                   navigate(
                     `/editExercise?exercise=${encodeURIComponent(exerciseName)}`,
