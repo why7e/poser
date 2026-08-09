@@ -49,7 +49,6 @@ function CalibrationPage() {
 
   const exerciseSavedRef = useRef(false);
   const discardRequestedRef = useRef(false);
-  const discardTimerRef = useRef(null);
 
   const [recording, setRecording] = useState(false);
   const [message, setMessage] = useState("")
@@ -61,13 +60,11 @@ function CalibrationPage() {
   const [videoFullScreen, setVideoFullScreen] = useState(false);
 
   const [currentPoseType, setCurrentPoseType] = useState(
-    recordStartPose ? "start" : "target",
+    location.state?.currentPoseType ?? (recordStartPose ? "start" : "target"),
   );
 
-  const [recordedPoses, setRecordedPoses] = useState({
-    start: false,
-    target: false,
-  });
+  const [recordedPoses, setRecordedPoses] = useState(
+    location.state?.recordedPoses ?? { start: false, target: false });
 
   // Target pose is always required and start pose is only required when selected
   const requiredPoseTypes = useMemo(() => {
@@ -94,6 +91,15 @@ function CalibrationPage() {
       );
     }
   }, [exerciseConfig, exerciseName, navigate, patientId]);
+
+  // Remounts calibration page with recording progress intact instead of 
+  // resetting it if user navigates away to user guide and back
+  useEffect(() => {
+    navigate(location.pathname, {
+      replace: true,
+      state: { ...location.state, recordedPoses, currentPoseType },
+    });
+  }, [recordedPoses, currentPoseType]);
 
   /**
    * Deletes the in-progress calibration draft on the backend, if one exists
