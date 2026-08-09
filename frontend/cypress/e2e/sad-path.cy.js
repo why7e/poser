@@ -20,7 +20,7 @@ describe("Create patient validation", () => {
     });
 
     it("shows validation errors when required inputs are missing", () => {
-        cy.get('[data-testid="onboardNewPatientButton"]').click();
+        cy.get('[data-testid="onboardNewPatientButtonGridView"]').click();
         cy.get('[data-testid="onboardNewPatientModal"]').should("be.visible");
 
         cy.get('[data-testid="onboardNewPatientModalSubmit"]').click();
@@ -50,7 +50,7 @@ describe("Create patient validation", () => {
     });
 
     it("only shows errors for fields that are still missing", () => {
-        cy.get('[data-testid="onboardNewPatientButton"]').click();
+        cy.get('[data-testid="onboardNewPatientButtonGridView"]').click();
         cy.get('[data-testid="onboardNewPatientModal"]').should("be.visible");
 
         cy.get('[data-testid="onboardNewPatientFirstNameInput"]')
