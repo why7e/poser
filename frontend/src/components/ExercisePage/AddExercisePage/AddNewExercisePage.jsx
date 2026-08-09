@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useLocation } from "react-router";
 import styles from "../../../styles/AddNewExercisePage.module.css";
 import Header from "../../Header.jsx";
 import DetectionAreaSection from "../DetectionArea.jsx";
@@ -25,6 +25,9 @@ import ExerciseOverwriteModal from "./ExerciseOverwriteModal.jsx";
 function AddNewExercisePage() {
   const navigate = useNavigate();
   const { patientId } = useParams();
+  const location = useLocation();
+  const prefill = location.state?.exerciseConfig;
+
   const patientName = usePatientName(patientId);
   const patientExercisePath = patientId
     ? `/patients/${encodeURIComponent(patientId)}/exercises`
@@ -33,17 +36,17 @@ function AddNewExercisePage() {
     ? `/patient/${encodeURIComponent(patientId)}`
     : "/";
 
-  const [exerciseName, setExerciseName] = useState("");
-  const [detectedKey, setDetectedKey] = useState("");
+  const [exerciseName, setExerciseName] = useState(prefill?.exerciseName ?? "");
+  const [detectedKey, setDetectedKey] = useState(prefill?.detectedKey ?? "");
   const [message, setMessage] = useState("");
   const [showOverwriteModal, setShowOverwriteModal] = useState(false);
   const [checkingExerciseName, setCheckingExerciseName] = useState(false);
 
-  const [toleranceDeg, setToleranceDeg] = useState(TOLERANCE_DEG);
-  const [minMatchRatio, setMinMatchRatio] = useState(MIN_MATCH_RATIO);
-  const [holdDurationSeconds, setHoldDurationSeconds] = useState(0);
+  const [toleranceDeg, setToleranceDeg] = useState(prefill?.toleranceDeg ?? TOLERANCE_DEG);
+  const [minMatchRatio, setMinMatchRatio] = useState(prefill?.minMatchRatio ?? MIN_MATCH_RATIO);
+  const [holdDurationSeconds, setHoldDurationSeconds] = useState(prefill?.holdDurationSeconds ?? 0);
 
-  const [recordStartPose, setRecordStartPose] = useState(true);
+  const [recordStartPose, setRecordStartPose] = useState(prefill?.recordStartPose ?? true);
 
   const landmarks = useLandmarks();
   const {
@@ -54,7 +57,7 @@ function AddNewExercisePage() {
     isWholeGroupSelected,
     toggleJoint,
     toggleWholeGroup,
-  } = useJointSelection(landmarks);
+  } = useJointSelection(landmarks, prefill?.selectedJoints ?? null);
 
   // Listen to key input when key field is clicked on (i.e. in focus)
   const { detecting: detectingKey, startDetecting } = useKeyCapture({
@@ -170,11 +173,18 @@ function AddNewExercisePage() {
       : "/";
     navigate("/calibration", {
       state: {
+        // carry all configs through so calibration can hand it back if "back" 
+        // button is clicked
         exerciseConfig: {
           exerciseName: trimmedName,
           recordStartPose,
           patientId: patientId || null,
           returnPath: patientDetailsPath,
+          detectedKey,
+          toleranceDeg,
+          minMatchRatio,
+          holdDurationSeconds,
+          selectedJoints,
         },
       },
     });
