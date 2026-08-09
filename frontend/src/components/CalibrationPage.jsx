@@ -122,14 +122,11 @@ function CalibrationPage() {
     });
   }, [draftUrl, exerciseConfig, trimmedExerciseName]);
 
-  // Discard the calibration draft if the user closes the tab/window or if this
-  // component unmounts because the user navigated away without saving
+  // Discard the calibration draft if the user closes the tab/window.
+  // (Explicit exits are handled by handleBack; in-app navigation to another
+  // route, e.g. the user guide, should NOT discard the draft — the user may
+  // come straight back via browser-back with this component's state intact.)
   useEffect(() => {
-    if (discardTimerRef.current !== null) {
-      window.clearTimeout(discardTimerRef.current);
-      discardTimerRef.current = null;
-    }
-
     const handlePageHide = () => {
       void discardDraft();
     };
@@ -137,11 +134,6 @@ function CalibrationPage() {
 
     return () => {
       window.removeEventListener("pagehide", handlePageHide);
-      // Delay cleanup by one tick so React Strict Mode's development-only
-      // effect remount can cancel it. A real route exit leaves the timer live.
-      discardTimerRef.current = window.setTimeout(() => {
-        void discardDraft();
-      }, 0);
     };
   }, [discardDraft]);
 
@@ -165,7 +157,10 @@ function CalibrationPage() {
       patientId
         ? `/patient/${encodeURIComponent(patientId)}/exercises/new`
         : "/addExercise",
-      { replace: true },
+      {
+        replace: true,
+        state: { exerciseConfig }, // preserve what the clinician had entered
+      },
     );
   };
 

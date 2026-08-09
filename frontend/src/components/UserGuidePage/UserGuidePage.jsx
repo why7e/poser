@@ -74,7 +74,7 @@ function UserGuidePage() {
         <img 
           className={styles.backBtn}
           src={backBtn}
-          alt="back to welcome page"
+          alt="back to previous page"
           onClick={() => navigate(-1)}
         />
       </div>

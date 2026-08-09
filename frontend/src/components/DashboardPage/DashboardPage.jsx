@@ -349,8 +349,8 @@ function DashboardPage() {
         <img 
           className={styles.backBtn}
           src={backBtn}
-          alt="back to welcome page"
-          onClick={() => navigate("/")}
+          alt="go back to previous page"
+          onClick={() => navigate(-1)}
         />
       </div>
       
