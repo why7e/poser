@@ -22,7 +22,7 @@ function WelcomePage() {
             Go to Dashboard
           </Link>
           {/* walkthrough user guide */}
-          <Link to="/guide" className={styles.secondaryBtn}>
+          <Link to="/guide" data-testid="goToUserGuideButtonFromWelcomePage" className={styles.secondaryBtn}>
             User Guide
           </Link>
         </div>

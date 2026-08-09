@@ -15,7 +15,7 @@ import {
 describe("Create patient (list/grid view)", () => {
   beforeEach(() => {
     clearPatientDatabase()
-    // 1. Go to Dashboard from Welcome Page
+    // Go to Dashboard from Welcome Page
     cy.visit("http://localhost:5173/");
     cy.location("pathname").should("eq", "/");
     cy.get("body").should("contain.text", "Go to Dashboard");

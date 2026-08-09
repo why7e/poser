@@ -6,8 +6,7 @@ import { guideSection } from "../../data/guideSection.js";
 import styles from "../../styles/UserGuidePage.module.css";
 import leftArrowIcn from "../../assets/left-arrow.png";
 import rightArrowIcn from "../../assets/right-arrow.png";
-import backBtn from '../../assets/back-icon.png';
-
+import backBtn from "../../assets/back-icon.png";
 
 function UserGuidePage() {
   const navigate = useNavigate();
@@ -26,11 +25,16 @@ function UserGuidePage() {
       <div className={styles.primaryContent}>
         <div className={styles.primaryContentLeft}>
           {/* Navigates back to dashboard page so clincian can start rehab sessions */}
-          <button className={styles.navBtn} onClick={() => navigate("/")}>
+          <button
+            data-testid="backToHomeButton"
+            className={styles.navBtn}
+            onClick={() => navigate("/")}
+          >
             <img className={styles.arrowIcn} src={leftArrowIcn} alt="" />
             Back to Home
           </button>
           <button
+            data-testid="sidebarToggleButton"
             className={styles.sidebarToggleBtn}
             onClick={() => setShowSidebar((prev) => !prev)}
           >
@@ -39,16 +43,20 @@ function UserGuidePage() {
         </div>
         <div className={styles.primaryContentRight}>
           {/* Navigates back to dashboard page so clincian can start rehab sessions */}
-          <button className={styles.navBtn} onClick={() => navigate("/dashboard")}>
+          <button
+            data-testid="goToDashboardButton"
+            className={styles.navBtn}
+            onClick={() => navigate("/dashboard")}
+          >
             Go to Dashboard
             <img className={styles.arrowIcn} src={rightArrowIcn} alt="" />
           </button>
         </div>
       </div>
-      <div className={styles.secondaryContent}>
-        
-      </div>
-      <div className={`${styles.main} ${!showSidebar ? styles.mainCentered : ""}`}>
+      <div className={styles.secondaryContent}></div>
+      <div
+        className={`${styles.main} ${!showSidebar ? styles.mainCentered : ""}`}
+      >
         {showSidebar && (
           <Sidebar
             activeId={activeId}
@@ -57,14 +65,17 @@ function UserGuidePage() {
         )}
         <div className={styles.contentArea}>
           {ActiveSection ? (
-            <ActiveSection onNavigate={(id) => setSearchParams({ section: id })} />
+            <ActiveSection
+              onNavigate={(id) => setSearchParams({ section: id })}
+            />
           ) : (
             <p>Section not found.</p>
           )}
         </div>
       </div>
       <div className={styles.guideFooter}>
-        <img 
+        <img
+          data-testid="userGuideBackButton"
           className={styles.backBtn}
           src={backBtn}
           alt="back to welcome page"

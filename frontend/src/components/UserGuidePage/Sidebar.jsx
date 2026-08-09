@@ -1,10 +1,10 @@
-import { Link } from 'react-router';
-import { guideNav } from '../../data/guideContent';
-import styles from '../../styles/Sidebar.module.css';
+import { Link } from "react-router";
+import { guideNav } from "../../data/guideContent";
+import styles from "../../styles/Sidebar.module.css";
 
 function Sidebar({ activeId, onSelect }) {
   return (
-    <nav className={styles.sideMenu}>
+    <nav data-testid="userGuideSideBar" className={styles.sideMenu}>
       {guideNav.map((group) => (
         <div className={styles.menuList} key={group.section}>
           <p className={styles.sectionLabel}>{group.section}</p>
@@ -12,8 +12,8 @@ function Sidebar({ activeId, onSelect }) {
             <button
               key={item.id}
               onClick={() => onSelect(item.id)}
-              className={`${styles.navItem} ${item.indent ? styles.indent : ''} ${
-                activeId === item.id ? styles.active : ''
+              className={`${styles.navItem} ${item.indent ? styles.indent : ""} ${
+                activeId === item.id ? styles.active : ""
               }`}
             >
               {item.label}
