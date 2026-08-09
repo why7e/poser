@@ -59,12 +59,15 @@ function UserGuidePage() {
         {showSidebar && (
           <Sidebar
             activeId={activeId}
-            onSelect={(id) => setSearchParams({ section: id })}
+            // change active session when a section is selected and replace with most recent entry
+            onSelect={(id) => setSearchParams({ section: id }, { replace: true })}
           />
         )}
         <div className={styles.contentArea}>
           {ActiveSection ? (
-            <ActiveSection onNavigate={(id) => setSearchParams({ section: id })} />
+            <ActiveSection
+              onNavigate={(id) => setSearchParams({ section: id }, { replace: true })}
+            />
           ) : (
             <p>Section not found.</p>
           )}
