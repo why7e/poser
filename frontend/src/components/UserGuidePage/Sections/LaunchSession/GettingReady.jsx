@@ -10,7 +10,7 @@ import cameraPreviewDetected from '../../../../assets/screenshots/camera-preview
 function GettingReadyForSession({ onNavigate }) {
   return (
     <GuideSection
-      id="mapping-selection"
+      id="getting-ready"
       title="Getting Ready For Session"
       description="Choose which exercise mappings are active for this session and check live webcam"
       onNext={() => onNavigate('start-and-stop')}
