@@ -560,7 +560,7 @@ describe("Delete existing exercise", () => {
     // Cancel delete exercise
     cy.get('[data-testid="deleteModalCancelButton"]').click();
 
-    // Exercise should not exist in the exercise mapping list
+    // Exercise should exist in the exercise mapping list
     cy.get(`[data-testid="exerciseCard-defaultPose"]`).should("be.visible")
   });
 });
