@@ -13,7 +13,7 @@ logging.
 
 ## User Installation & Setup
 
-- To begin, install the latest binary available on [Releases page](https://github.com/unsw-cse-comp99-3900/capstone-project-26t2-3900-h15a-banana/releases/latest). Binaries are available for both Windows and MacOS.
+- To begin, install the latest binary available on the [Releases page](https://github.com/unsw-cse-comp99-3900/capstone-project-26t2-3900-h15a-banana/releases/latest). Binaries are available for both Windows and MacOS.
 - Due to the lack of a signing certificate, it is necessary for the first launch to manually approve the software to run on your machine.
   - For **MacOS**, extract the file and run Poser. You then need to open **Privacy & Security** > Scroll to the bottom > Find Poser > Click "Open Anyway". See the [Apple Support documentation](https://support.apple.com/guide/mac-help/MCHLEAB3A043/26/mac/26.5.2) for more information.
   - For **Windows**, before extracting, you will need to right click on the archive > Properties > Click Unblock. You will then be able to extract the folder and run the application.
