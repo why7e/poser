@@ -62,6 +62,7 @@ function MoreActionsMenu({ onLaunchSession, onEdit, onDelete }) {
   return (
     <div className={styles.moreActionsWrapper} ref={wrapperRef}>
       <button
+        data-testid="patientMoreActionsButton"
         type="button"
         className={styles.moreActionsBtn}
         data-tooltip="More actions"
@@ -85,6 +86,7 @@ function MoreActionsMenu({ onLaunchSession, onEdit, onDelete }) {
             Launch Session
           </button>
           <button
+            data-testid="editPatientDetailsMenuButton"
             type="button"
             className={`${styles.actionsMenuItem} ${styles.actionsMenuItemEdit}`}
             onClick={() => handleAction(onEdit)}
@@ -93,6 +95,7 @@ function MoreActionsMenu({ onLaunchSession, onEdit, onDelete }) {
             Edit Patient Details
           </button>
           <button
+            data-testid="deletePatientMenuButton"
             type="button"
             className={`${styles.actionsMenuItem} ${styles.actionsMenuItemDelete}`}
             onClick={() => handleAction(onDelete)}

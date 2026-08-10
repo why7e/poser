@@ -25,6 +25,7 @@ const ExerciseOverwriteModal = ({ open, exerciseName, onCancel, onConfirm }) => 
       }}
     >
       <div
+        data-testid="overwriteExerciseModal"
         className={modalStyles.modal}
         role="dialog"
         aria-modal="true"
@@ -41,6 +42,7 @@ const ExerciseOverwriteModal = ({ open, exerciseName, onCancel, onConfirm }) => 
 
         <div className={modalStyles.modalActions}>
           <button
+            data-testid="cancelOverwriteExerciseButton"
             type="button"
             className={modalStyles.cancelButton}
             onClick={onCancel}
@@ -49,6 +51,7 @@ const ExerciseOverwriteModal = ({ open, exerciseName, onCancel, onConfirm }) => 
           </button>
 
           <button
+            data-testid="confirmOverwriteExerciseButton"
             type="button"
             className={modalStyles.confirmButton}
             onClick={onConfirm}

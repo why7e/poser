@@ -9,6 +9,7 @@ const CalibrationCompleteModal = ({ open, onClose, includesStartPose }) => {
 
   return (
     <div
+      data-testid="recalibrationCompleteModal"
       className={modalStyles.modalOverlay}
       onMouseDown={(event) => {
         // Only close when the overlay itself (not the modal) is clicked
@@ -24,6 +25,7 @@ const CalibrationCompleteModal = ({ open, onClose, includesStartPose }) => {
         aria-labelledby="calibrationCompleteTitle"
       >
         <button
+          data-testid="recalibrationCompleteModalCloseButton"
           type="button"
           className={modalStyles.modalClose}
           onClick={onClose}

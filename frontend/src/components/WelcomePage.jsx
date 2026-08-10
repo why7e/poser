@@ -20,11 +20,15 @@ function WelcomePage() {
         </p>
         <div className={styles.heroButtons}>
           {/* central dashboard to manage all patients */}
-          <Link to="/dashboard" className={styles.primaryBtn}>
+          <Link
+            to="/dashboard"
+            data-testid="goToDashboardButtonFromWelcomePage"
+            className={styles.primaryBtn}
+          >
             Go to Dashboard
           </Link>
           {/* walkthrough user guide */}
-          <Link to="/guide" className={styles.secondaryBtn}>
+          <Link to="/guide" data-testid="goToUserGuideButtonFromWelcomePage" className={styles.secondaryBtn}>
             User Guide
           </Link>
         </div>

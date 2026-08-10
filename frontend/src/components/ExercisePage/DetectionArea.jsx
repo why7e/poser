@@ -17,9 +17,12 @@ const LimbCard = ({
   onToggleGroup,
   onToggleJoint,
 }) => (
-  <div className={styles.limbCard}>
+  <div data-testid={`detectionGroup-${group.id}`} className={styles.limbCard}>
     <div className={styles.limbHeader}>
-      <span className={styles.limbTitle}>
+      <span
+        data-testid={`detectionGroupCount-${group.id}`}
+        className={styles.limbTitle}
+      >
         {selectedCount}/{group.joints.length} {group.label}
       </span>
     </div>
@@ -27,6 +30,7 @@ const LimbCard = ({
     <div className={styles.limbOptions}>
       <label className={styles.jointOption}>
         <input
+          data-testid={`selectAllGroup-${group.id}`}
           type="checkbox"
           checked={isWholeGroupSelected}
           onChange={onToggleGroup}
@@ -38,6 +42,7 @@ const LimbCard = ({
       {group.joints.map((joint) => (
         <label key={joint.id} className={styles.jointOption}>
           <input
+            data-testid={`jointCheckbox-${joint.id}`}
             type="checkbox"
             checked={isJointSelected(joint.id)}
             onChange={() => onToggleJoint(joint.id)}
@@ -76,7 +81,7 @@ const DetectionAreaSection = ({
   countSelectedJointsInGroup,
   isWholeGroupSelected,
   onToggleJoint,
-  onToggleGroup
+  onToggleGroup,
 }) => (
   <section className={styles.box}>
     <div className={styles.detectionTitleRow}>
@@ -84,6 +89,7 @@ const DetectionAreaSection = ({
       {/* Select all body joints checkbox toggle */}
       <label className={styles.fullBodyOption}>
         <input
+          data-testid="fullBodyCheckbox"
           type="checkbox"
           checked={selectedJoints === null}
           onChange={(event) => onFullBodyChange(event.target.checked)}
@@ -98,6 +104,7 @@ const DetectionAreaSection = ({
       {groups.map((group) => (
         <LimbCard
           key={group.id}
+          data-testid={`detectionGroup-${group.id}`}
           group={group}
           selectedCount={countSelectedJointsInGroup(group)}
           disabled={disabled}

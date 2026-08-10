@@ -41,6 +41,7 @@ function Header({ variant = "default", children }) {
       {/* Link to user guide page */}
       <div className={styles.headerRight}>
         <button
+          data-testid="userGuideIconButton"
           className={styles.userGuideBtn}
           onClick={() => navigate("/guide")}
         >

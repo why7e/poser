@@ -33,12 +33,17 @@ function UserGuidePage() {
       <div className={styles.primaryContent}>
         <div className={styles.primaryContentLeft}>
           {/* Navigates back to dashboard page so clincian can start rehab sessions */}
-          <button className={styles.navBtn} onClick={() => navigate("/")}>
+          <button
+            data-testid="backToHomeButton"
+            className={styles.navBtn}
+            onClick={() => navigate("/")}
+          >
             <img className={styles.arrowIcn} src={leftArrowIcn} alt="" />
             Back to Home
           </button>
           {/* User can toggle button to show or hide sidebar */}
           <button
+            data-testid="sidebarToggleButton"
             className={styles.sidebarToggleBtn}
             onClick={() => setShowSidebar((prev) => !prev)}
           >
@@ -47,7 +52,11 @@ function UserGuidePage() {
         </div>
         <div className={styles.primaryContentRight}>
           {/* Navigates back to dashboard page so clincian can start rehab sessions */}
-          <button className={styles.navBtn} onClick={() => navigate("/dashboard")}>
+          <button
+            data-testid="goToDashboardButton"
+            className={styles.navBtn}
+            onClick={() => navigate("/dashboard")}
+          >
             Go to Dashboard
             <img className={styles.arrowIcn} src={rightArrowIcn} alt="" />
           </button>
@@ -74,7 +83,8 @@ function UserGuidePage() {
         </div>
       </div>
       <div className={styles.guideFooter}>
-        <img 
+        <img
+          data-testid="userGuideBackButton"
           className={styles.backBtn}
           src={backBtn}
           alt="back to previous page"

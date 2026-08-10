@@ -37,9 +37,7 @@ function ConfirmDeleteModal({
       await onDelete();
     } catch (err) {
       console.error("Failed to delete:", err);
-      setDeleteError(
-        err?.message || "Something went wrong. Please try again.",
-      );
+      setDeleteError(err?.message || "Something went wrong. Please try again.");
     } finally {
       setIsDeleting(false);
     }
@@ -47,6 +45,7 @@ function ConfirmDeleteModal({
 
   return (
     <div
+      data-testid="deleteModal"
       className={styles.modalOverlay}
       onMouseDown={(event) => {
         // Only close via overlay click when nothing is in flight
@@ -61,13 +60,17 @@ function ConfirmDeleteModal({
         aria-modal="true"
         aria-labelledby="confirmDeleteTitle"
       >
-        <h2 id="confirmDeleteTitle" className={styles.modalTitle}>
+        <h2
+          data-testid="deleteModalTitle"
+          id="confirmDeleteTitle"
+          className={styles.modalTitle}
+        >
           {title}
         </h2>
-        <p className={styles.modalDescription}>
+        <p data-testid="deleteModalText" className={styles.modalDescription}>
           Are you sure you want to delete <strong>{itemName}</strong>?
         </p>
-        
+
         {/* Warning description to alert user of consequences of deleting a patient's record */}
         <div className={styles.warningBox}>
           <div className={styles.warningHeading}>
@@ -86,6 +89,7 @@ function ConfirmDeleteModal({
         {/* Cancel and Confirm deletion buttons row */}
         <div className={styles.modalActions}>
           <button
+            data-testid="deleteModalCancelButton"
             type="button"
             className={styles.cancelButton}
             onClick={onClose}
@@ -94,6 +98,7 @@ function ConfirmDeleteModal({
             Cancel
           </button>
           <button
+            data-testid="deleteModalConfirmButton"
             type="button"
             className={styles.confirmButton}
             disabled={isDeleting}

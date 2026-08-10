@@ -83,31 +83,34 @@ function PatientExerciseDetailsPage() {
   }, [encodedPatientId]);
 
   // Load the patient details and exercise mappings for this route.
-  const loadPatient = useCallback(async (signal) => {
-    if (!patientId) return;
+  const loadPatient = useCallback(
+    async (signal) => {
+      if (!patientId) return;
 
-    setLoading(true);
-    setError("");
-    try {
-      const response = await fetch(apiUrl(`/patients/${encodedPatientId}`), {
-        signal,
-      });
-      if (!response.ok) {
-        throw new Error(
-          response.status === 404
-            ? "Patient not found."
-            : "Unable to load patient details.",
-        );
+      setLoading(true);
+      setError("");
+      try {
+        const response = await fetch(apiUrl(`/patients/${encodedPatientId}`), {
+          signal,
+        });
+        if (!response.ok) {
+          throw new Error(
+            response.status === 404
+              ? "Patient not found."
+              : "Unable to load patient details.",
+          );
+        }
+        setPatient(await response.json());
+      } catch (requestError) {
+        if (requestError.name !== "AbortError") {
+          setError(requestError.message || "Unable to load patient details.");
+        }
+      } finally {
+        if (!signal?.aborted) setLoading(false);
       }
-      setPatient(await response.json());
-    } catch (requestError) {
-      if (requestError.name !== "AbortError") {
-        setError(requestError.message || "Unable to load patient details.");
-      }
-    } finally {
-      if (!signal?.aborted) setLoading(false);
-    }
-  }, [encodedPatientId, patientId]);
+    },
+    [encodedPatientId, patientId],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -171,7 +174,11 @@ function PatientExerciseDetailsPage() {
       <Header variant="blue">
         {/* Show patient's name and launch session button in header */}
         <div className={styles.headerControls}>
-          <h1 className={styles.headerPatientName} title={fullName}>
+          <h1
+            data-testid="patientDetailContextTitle"
+            className={styles.headerPatientName}
+            title={fullName}
+          >
             {displayName}
           </h1>
           <button
@@ -207,9 +214,16 @@ function PatientExerciseDetailsPage() {
             <section className={styles.patientSection}>
               <div className={styles.photoContainer}>
                 <img
-                  className={patient.photo ? styles.patientPhoto : styles.placeholderIcon}
+                  data-testid="patientProfilePhoto"
+                  className={
+                    patient.photo ? styles.patientPhoto : styles.placeholderIcon
+                  }
                   src={patient.photo || defaultProfileIcon}
-                  alt={patient.photo ? `${fullName}'s profile` : "Default patient profile"}
+                  alt={
+                    patient.photo
+                      ? `${fullName}'s profile`
+                      : "Default patient profile"
+                  }
                 />
               </div>
 
@@ -221,27 +235,39 @@ function PatientExerciseDetailsPage() {
                 >
                   <div className={styles.detailField}>
                     <dt>First name</dt>
-                    <dd>{patient.first_name || "Not provided"}</dd>
+                    <dd data-testid="patientDetailsFirstName">
+                      {patient.first_name || "Not provided"}
+                    </dd>
                   </div>
                   <div className={styles.detailField}>
                     <dt>Last name</dt>
-                    <dd>{patient.last_name || "Not provided"}</dd>
+                    <dd data-testid="patientDetailsLastName">
+                      {patient.last_name || "Not provided"}
+                    </dd>
                   </div>
                   <div className={styles.detailField}>
                     <dt>Gender</dt>
-                    <dd>{patient.gender || "Not provided"}</dd>
+                    <dd data-testid="patientDetailsGender">
+                      {patient.gender || "Not provided"}
+                    </dd>
                   </div>
                   <div className={styles.detailField}>
                     <dt>Date of birth</dt>
-                    <dd>{formatDate(patient.date_of_birth)}</dd>
+                    <dd data-testid="patientDetailsBirthdate">
+                      {formatDate(patient.date_of_birth)}
+                    </dd>
                   </div>
                   <div className={styles.detailField}>
                     <dt>Rehabilitation type</dt>
-                    <dd>{patient.rehabilitation_type || "Not provided"}</dd>
+                    <dd data-testid="patientDetailsRehabType">
+                      {patient.rehabilitation_type || "Not provided"}
+                    </dd>
                   </div>
                   <div className={styles.detailField}>
                     <dt>Medical record number</dt>
-                    <dd>{patient.mrn || "Not provided"}</dd>
+                    <dd data-testid="patientDetailsMRN">
+                      {patient.mrn || "Not provided"}
+                    </dd>
                   </div>
                 </dl>
               </div>
@@ -252,6 +278,7 @@ function PatientExerciseDetailsPage() {
               <div className={styles.exerciseHeader}>
                 <h2 className={styles.exerciseTitle}>Exercise Mapping</h2>
                 <button
+                  data-testid="addNewExerciseButton"
                   type="button"
                   className={styles.addExerciseButton}
                   onClick={() =>
@@ -264,7 +291,11 @@ function PatientExerciseDetailsPage() {
                 </button>
               </div>
 
-              {error && <p className={styles.inlineError} role="alert">{error}</p>}
+              {error && (
+                <p className={styles.inlineError} role="alert">
+                  {error}
+                </p>
+              )}
 
               {exercises.length === 0 ? (
                 <div className={styles.emptyState}>
@@ -274,16 +305,27 @@ function PatientExerciseDetailsPage() {
                 // Show all exercise mappings of the patient 
                 <div className={styles.exerciseGrid}>
                   {exercises.map((exercise) => (
-                    <article className={styles.exerciseCard} key={exercise.name}>
-                      <h3 className={styles.exerciseName}>
+                    <article
+                      data-testid={`exerciseCard-${exercise.name}`}
+                      className={styles.exerciseCard}
+                      key={exercise.name}
+                    >
+                      <h3
+                        data-testid={`exerciseName-${exercise.name}`}
+                        className={styles.exerciseName}
+                      >
                         {exerciseDisplayName(exercise)}
                       </h3>
-                      <p className={styles.exerciseKey}>
+                      <p
+                        data-testid={`exerciseKey-${exercise.name}`}
+                        className={styles.exerciseKey}
+                      >
                         Key: {formatKey(exercise.keystroke)}
                       </p>
                       {/* Each card has edit and delete mapping action buttons */}
                       <div className={styles.cardActions}>
                         <button
+                          data-testid={`editExerciseButton-${exercise.name}`}
                           type="button"
                           className={styles.editButton}
                           aria-label={`Edit ${exerciseDisplayName(exercise)}`}
@@ -301,6 +343,7 @@ function PatientExerciseDetailsPage() {
                           Edit
                         </button>
                         <button
+                          data-testid={`deleteExerciseButton-${exercise.name}`}
                           type="button"
                           className={styles.deleteButton}
                           onClick={() => {

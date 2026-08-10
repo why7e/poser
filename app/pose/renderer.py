@@ -189,7 +189,7 @@ class SkeletonRenderer:
         if not self._config.show_pose_name:
             return frame
 
-        if match is None:
+        if match is None or not getattr(match, "enabled", True):
             text = "No match"
             color = YELLOW
         elif match.exercise_name is not None and match.pose_type is not None:

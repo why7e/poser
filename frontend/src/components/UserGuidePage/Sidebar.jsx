@@ -11,13 +11,14 @@ import styles from "../../styles/Sidebar.module.css";
  */
 function Sidebar({ activeId, onSelect }) {
   return (
-    <nav className={styles.sideMenu}>
+    <nav data-testid="userGuideSideBar" className={styles.sideMenu}>
       {guideNav.map((group) => (
         <div className={styles.menuList} key={group.section}>
           <p className={styles.sectionLabel}>{group.section}</p>
           {/* the contents of the sidebar can be clicked on to navigate to the specific section of guide */}
           {group.items.map((item) => (
             <button
+              data-testid={`guideNavButton-${item.id}`}
               key={item.id}
               onClick={() => onSelect(item.id)}
               className={`${styles.navItem} ${item.indent ? styles.indent : ""} ${

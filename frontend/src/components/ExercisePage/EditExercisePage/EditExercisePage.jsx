@@ -35,7 +35,7 @@ const EditExercisePage = () => {
       <Header variant="blue">
         {/* Show patient's name and the exercise name in header */}
         {patientName && form.exerciseName && (
-          <h1 className={styles.contextTitle}>
+          <h1 data-testid="editNewExerciseContextTitle" className={styles.contextTitle}>
             {patientName} <span aria-hidden="true">|</span> {form.exerciseName}
           </h1>
         )}
@@ -44,13 +44,14 @@ const EditExercisePage = () => {
       <main className={styles.main}>
         {/* Loading / error / info banner, dismissible once loading finishes */}
         {(form.loading || form.message) && (
-          <div className={styles.messagePopup} role="status">
-            <div className={styles.messageRow}>
+          <div data-testid="editPageErrorMessagePopup" className={styles.messagePopup} role="status">
+            <div data-testid="editPageErrorMessagePopupText" className={styles.messageRow}>
               <span className={styles.messageText}>
                 {form.loading ? "Loading..." : form.message}
               </span>
               {form.message && !form.loading && (
                 <button
+                  data-testid="editPageDismissMessageButton"
                   type="button"
                   className={styles.messageClose}
                   onClick={() => form.setMessage("")}
@@ -69,6 +70,7 @@ const EditExercisePage = () => {
             <section className={styles.box}>
               <h2 className={styles.boxTitle}>Exercise Name</h2>
               <input
+                data-testid="editExerciseNameInput"
                 className={styles.fieldInput}
                 type="text"
                 value={form.exerciseName}
@@ -95,12 +97,13 @@ const EditExercisePage = () => {
                   >
                     {form.startPoseImageUrl ? (
                       <img
+                        data-testid="startPoseImage"
                         className={styles.poseImage}
                         src={form.startPoseImageUrl}
                         alt="Start pose"
                       />
                     ) : (
-                      <span className={styles.posePlaceholderText}>
+                      <span data-testid="startPoseImagePlaceholder" className={styles.posePlaceholderText}>
                         Not recorded
                       </span>
                     )}
@@ -117,12 +120,13 @@ const EditExercisePage = () => {
                   >
                     {form.targetPoseImageUrl ? (
                       <img
+                        data-testid="targetPoseImage"
                         className={styles.poseImage}
                         src={form.targetPoseImageUrl}
                         alt="Target pose"
                       />
                     ) : (
-                      <span className={styles.posePlaceholderText}>
+                      <span data-testid="targetPoseImagePlaceholder" className={styles.posePlaceholderText}>
                         No image saved
                       </span>
                     )}
@@ -136,6 +140,7 @@ const EditExercisePage = () => {
               <h2 className={styles.boxTitle}>Pose Options</h2>
               <label className={styles.poseOption}>
                 <input
+                  data-testid="editExerciseStartPoseCheckbox"
                   type="checkbox"
                   checked={form.includeStartPose}
                   onChange={(event) =>
@@ -169,6 +174,7 @@ const EditExercisePage = () => {
             <section className={styles.box}>
               <h2 className={styles.boxTitle}>Key Binding</h2>
               <button
+                data-testid="editExerciseKeyBindingButton"
                 type="button"
                 className={styles.fieldInput}
                 onClick={form.startDetectingKey}
@@ -204,6 +210,7 @@ const EditExercisePage = () => {
 
             <div className={styles.actionButtons}>
               <button
+                data-testid="redoCalibrationButton"
                 type="button"
                 className={styles.launchBtn}
                 onClick={form.handleRedoCalibration}
@@ -212,6 +219,7 @@ const EditExercisePage = () => {
                 ↺ Redo Calibration
               </button>
               <button
+                data-testid="saveEditsButton"
                 type="button"
                 className={styles.saveBtn}
                 onClick={form.handleSaveEdits}

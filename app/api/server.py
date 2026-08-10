@@ -930,7 +930,7 @@ def _commit_exercise_draft(
 
 
 ### Background thread to continuously obtain and render frames ###
-_MATCH_HIGHLIGHT_SECONDS = 0.75
+_MATCH_HIGHLIGHT_SECONDS = 0.2
 _HOLD_RELEASE_SECONDS = 0.5
 
 
