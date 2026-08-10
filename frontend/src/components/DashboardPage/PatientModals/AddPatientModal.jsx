@@ -1,7 +1,14 @@
-import styles from '../../../styles/AddPatientModal.module.css';
-import usePatientForm from './usePatientForm.js';
-import { PATIENT_NAME_MAX_LENGTH } from '../../../utils/patientName.js';
+import styles from "../../../styles/AddPatientModal.module.css";
+import usePatientForm from "./usePatientForm.js";
+import { PATIENT_NAME_MAX_LENGTH } from "../../../utils/patientName.js";
 
+/**
+ * AddPatientModal: modal form for onboarding a new patient
+ *  - Shared field state, validation, and photo handling come from the usePatientForm hook
+ * @param {Function} onClose - called to dismiss the modal without saving
+ * @param {Function} onAdd - called with the built patient payload on submit;
+ *   should reject/throw if the save fails so the error can be surfaced here
+ */
 function AddPatientModal({ onClose, onAdd }) {
   const {
     REHAB_TYPES,
@@ -27,6 +34,8 @@ function AddPatientModal({ onClose, onAdd }) {
     buildPayload,
   } = usePatientForm();
 
+  // Function validates fields, builds the payload (resolves the photo to base64)
+  // and delegates the actual save to the parent via onAdd.
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
@@ -39,8 +48,7 @@ function AddPatientModal({ onClose, onAdd }) {
     } catch (err) {
       console.error("Failed to add patient:", err);
       setSubmitError(
-        err?.message ||
-          "Something went wrong while adding the patient. Please try again.",
+        err?.message || "Something went wrong while adding the patient. Please try again."
       );
     } finally {
       setIsSubmitting(false);
@@ -83,14 +91,11 @@ function AddPatientModal({ onClose, onAdd }) {
                 <div className={styles.photoPlaceholder}>No photo</div>
               )}
               <div className={styles.photoUploadActions}>
-                <label
-                  htmlFor="photo"
-                  data-testid="onboardNewPatientPhotoUpload"
-                  className={styles.photoUploadBtn}
-                >
+                <label htmlFor="photo" className={styles.photoUploadBtn}>
                   {photoFile ? "Change Photo" : "Upload Photo"}
                 </label>
                 <input
+                  data-testid="onboardNewPatientPhotoUpload"
                   id="photo"
                   type="file"
                   accept="image/*"
@@ -118,7 +123,7 @@ function AddPatientModal({ onClose, onAdd }) {
             </div>
           </div>
 
-          {/* name fields row */}
+          {/* first name and last name fields row */}
           <div className={styles.row}>
             <div className={styles.field}>
               <label className={styles.fieldLabel} htmlFor="firstName">
@@ -224,7 +229,7 @@ function AddPatientModal({ onClose, onAdd }) {
             </div>
           </div>
 
-          {/* gender and rehabilitation type */}
+          {/* gender and rehabilitation type row */}
           <div className={styles.row}>
             <div className={styles.field}>
               <label className={styles.fieldLabel} htmlFor="gender">
@@ -293,6 +298,8 @@ function AddPatientModal({ onClose, onAdd }) {
               {submitError}
             </div>
           )}
+
+          {/* Cancel and confirm add patient buttons row*/}
           <div className={styles.modalFooter}>
             <button
               data-testid="onboardNewPatientModalCancel"

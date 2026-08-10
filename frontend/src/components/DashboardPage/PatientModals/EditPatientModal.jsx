@@ -1,10 +1,20 @@
-import { useState } from "react";
 // reuse same styling
 import styles from "../../../styles/AddPatientModal.module.css";
 import usePatientForm from "./usePatientForm.js";
 import { PATIENT_NAME_MAX_LENGTH } from "../../../utils/patientName.js";
 
+/**
+ * EditPatientModal: modal form for updating an existing patient's personal details
+ *  - Reuses usePatientForm for field state/validation, prefilled from `patient`
+ * @param {object} patient - the patient being edited; must include patientId
+ *   and the editable fields (firstName, lastName, gender, birthDate, mrn,
+ *   type, photoUrl) to prefill the form
+ * @param {Function} onClose - called to dismiss the modal without saving
+ * @param {Function} onEdit - called with (patientId, payload) on submit;
+ *   should reject/throw if the save fails so the error can be surfaced here
+ */
 function EditPatientModal({ patient, onClose, onEdit }) {
+  // Prefill edit patient's form so clincian can edit exisiting personal details 
   const {
     REHAB_TYPES,
     fields: { firstName, lastName, gender, birthDate, mrn, type },
@@ -27,8 +37,10 @@ function EditPatientModal({ patient, onClose, onEdit }) {
     handlePhotoChange,
     handleRemovePhoto,
     buildPayload,
-  } = usePatientForm(patient); // prefill from the patient so can edit
+  } = usePatientForm(patient);
 
+  // Validates fields, builds the payload and delegates the save to the
+  // parent through onEdit using this patient's id.
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
@@ -41,8 +53,7 @@ function EditPatientModal({ patient, onClose, onEdit }) {
     } catch (err) {
       console.error("Failed to edit patient:", err);
       setSubmitError(
-        err?.message ||
-          "Something went wrong while saving changes. Please try again.",
+        err?.message || "Something went wrong while saving changes. Please try again."
       );
     } finally {
       setIsSubmitting(false);
@@ -112,7 +123,7 @@ function EditPatientModal({ patient, onClose, onEdit }) {
             </div>
           </div>
 
-          {/* name row */}
+          {/* first name and last name row */}
           <div className={styles.row}>
             <div className={styles.field}>
               <label className={styles.fieldLabel} htmlFor="firstName">
@@ -166,7 +177,7 @@ function EditPatientModal({ patient, onClose, onEdit }) {
             </div>
           </div>
 
-          {/* MRN and DOB row */}
+          {/* medical record number (mrn) and date of birth (DOB) row */}
           <div className={styles.row}>
             <div className={styles.field}>
               <label className={styles.fieldLabel} htmlFor="mrn">
@@ -175,13 +186,8 @@ function EditPatientModal({ patient, onClose, onEdit }) {
               <input
                 data-testid="editPatientMRNInput"
                 className={`${styles.fieldInput} ${errors.mrn ? styles.inputError : ""}`}
-                id="mrn"
-                type="text"
-                value={mrn}
-                onChange={(e) => {
-                  setMrn(e.target.value);
-                  clearError("mrn");
-                }}
+                id="mrn" type="text" value={mrn}
+                onChange={(e) => { setMrn(e.target.value); clearError("mrn"); }}
               />
               {errors.mrn && (
                 <span className={styles.errorText}>{errors.mrn}</span>
@@ -194,13 +200,8 @@ function EditPatientModal({ patient, onClose, onEdit }) {
               <input
                 data-testid="editPatientBirthdayInput"
                 className={`${styles.fieldInput} ${errors.birthDate ? styles.inputError : ""}`}
-                id="birthDate"
-                type="date"
-                value={birthDate}
-                onChange={(e) => {
-                  setBirthDate(e.target.value);
-                  clearError("birthDate");
-                }}
+                id="birthDate" type="date" value={birthDate}
+                onChange={(e) => { setBirthDate(e.target.value); clearError("birthDate"); }}
               />
               {errors.birthDate && (
                 <span
@@ -221,13 +222,8 @@ function EditPatientModal({ patient, onClose, onEdit }) {
               </label>
               <select
                 data-testid="editPatientGenderSelect"
-                className={styles.fieldSelect}
-                id="gender"
-                value={gender}
-                onChange={(e) => {
-                  setGender(e.target.value);
-                  clearError("gender");
-                }}
+                className={styles.fieldSelect} id="gender" value={gender}
+                onChange={(e) => { setGender(e.target.value); clearError("gender"); }}
               >
                 <option value="">Select</option>
                 <option value="Female">Female</option>
@@ -244,20 +240,11 @@ function EditPatientModal({ patient, onClose, onEdit }) {
               </label>
               <select
                 data-testid="editPatientRehabilitationTypeSelect"
-                className={styles.fieldSelect}
-                id="type"
-                value={type}
-                onChange={(e) => {
-                  setType(e.target.value);
-                  clearError("type");
-                }}
+                className={styles.fieldSelect} id="type" value={type}
+                onChange={(e) => { setType(e.target.value); clearError("type"); }}
               >
                 <option value="">Select</option>
-                {REHAB_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
+                {REHAB_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
               {errors.type && (
                 <span className={styles.errorText}>{errors.type}</span>
@@ -268,7 +255,8 @@ function EditPatientModal({ patient, onClose, onEdit }) {
           {submitError && (
             <div className={styles.submitError}>{submitError}</div>
           )}
-
+          
+          {/* Cancel and submit buttons row */}
           <div className={styles.modalFooter}>
             <button
               data-testid="cancelEditPatientDetailsButton"

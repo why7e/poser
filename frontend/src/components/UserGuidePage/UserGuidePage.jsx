@@ -4,10 +4,16 @@ import Header from "../Header";
 import Sidebar from "./Sidebar";
 import { guideSection } from "../../data/guideSection.js";
 import styles from "../../styles/UserGuidePage.module.css";
-import leftArrowIcn from "../../assets/left-arrow.png";
-import rightArrowIcn from "../../assets/right-arrow.png";
-import backBtn from "../../assets/back-icon.png";
+import leftArrowIcn from "../../public/left-arrow.png";
+import rightArrowIcn from "../../public/right-arrow.png";
+import backBtn from "../../public/back-icon.png";
 
+/**
+ * UserGuidePage: walkthrough guide for clinicians, made up of navigatable
+ * sections (see data/guideSection.js)
+ * The active section is driven by the `section` query param, so guide pages are
+ * linkable and the back and page related buttons work as expected
+ */
 function UserGuidePage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -15,6 +21,8 @@ function UserGuidePage() {
   const ActiveSection = guideSection[activeId];
   const [showSidebar, setShowSidebar] = useState(true);
 
+  // Scroll to the top of page whenever the active section changes, so switching
+  // sections doesn't leave the reader mid-scroll from the previous section
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [activeId]);
@@ -33,6 +41,7 @@ function UserGuidePage() {
             <img className={styles.arrowIcn} src={leftArrowIcn} alt="" />
             Back to Home
           </button>
+          {/* User can toggle button to show or hide sidebar */}
           <button
             data-testid="sidebarToggleButton"
             className={styles.sidebarToggleBtn}
@@ -53,20 +62,20 @@ function UserGuidePage() {
           </button>
         </div>
       </div>
-      <div className={styles.secondaryContent}></div>
-      <div
-        className={`${styles.main} ${!showSidebar ? styles.mainCentered : ""}`}
-      >
+
+      {/* Side bar to navigate around user guide sections when clicked on */}
+      <div className={`${styles.main} ${!showSidebar ? styles.mainCentered : ""}`}>
         {showSidebar && (
           <Sidebar
             activeId={activeId}
-            onSelect={(id) => setSearchParams({ section: id })}
+            // change active session when a section is selected and replace with most recent entry
+            onSelect={(id) => setSearchParams({ section: id }, { replace: true })}
           />
         )}
         <div className={styles.contentArea}>
           {ActiveSection ? (
             <ActiveSection
-              onNavigate={(id) => setSearchParams({ section: id })}
+              onNavigate={(id) => setSearchParams({ section: id }, { replace: true })}
             />
           ) : (
             <p>Section not found.</p>
@@ -78,7 +87,7 @@ function UserGuidePage() {
           data-testid="userGuideBackButton"
           className={styles.backBtn}
           src={backBtn}
-          alt="back to welcome page"
+          alt="back to previous page"
           onClick={() => navigate(-1)}
         />
       </div>
