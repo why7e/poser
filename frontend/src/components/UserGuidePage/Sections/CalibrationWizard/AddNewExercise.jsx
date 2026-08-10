@@ -1,29 +1,41 @@
-import GuideSection from '../../GuideSection';
-import Step from '../../Step';
-import stepStyles from '../../../../styles/Step.module.css';
-import patientCardDashboard from '../../../../assets/screenshots/dashboard-card-click.png';
-import patientRowDashboard from '../../../../assets/screenshots/dashboard-row-click.png';
-import addNewExerciseClick from '../../../../assets/screenshots/add-new-exercise-click.png';
-import exerciseNameField from '../../../../assets/screenshots/exercise-name-field.png';
-import keyBindingField from '../../../../assets/screenshots/key-binding-field.png';
-import detectionAreaSelect from '../../../../assets/screenshots/detection-area-select.png';
-import sensitivityThresholdsPreview from '../../../../assets/screenshots/sensitivity-thresholds.png';
-import poseOptions from '../../../../assets/screenshots/pose-options.png';
-import startCalibrationButton from '../../../../assets/screenshots/start-calibration-btn.png';
+import GuideSection from "../../GuideSection";
+import Step from "../../Step";
+import stepStyles from "../../../../styles/Step.module.css";
+import patientCardDashboard from "../../../../public/screenshots/dashboard-card-click.png";
+import patientRowDashboard from "../../../../public/screenshots/dashboard-row-click.png";
+import addNewExerciseClick from "../../../../public/screenshots/add-new-exercise-click.png";
+import exerciseNameField from "../../../../public/screenshots/exercise-name-field.png";
+import keyBindingField from "../../../../public/screenshots/key-binding-field.png";
+import detectionAreaSelect from "../../../../public/screenshots/detection-area-select.png";
+import sensitivityThresholdsPreview from "../../../../public/screenshots/sensitivity-thresholds.png";
+import poseOptions from "../../../../public/screenshots/pose-options.png";
+import startCalibrationButton from "../../../../public/screenshots/start-calibration-btn.png";
 
+/**
+ * AddNewExercise: user guide section that walks clinicians through creating a
+ * new exercise mapping for a patient, from opening the patient card through
+ * to starting calibration.
+ * @param {Function} onNavigate - called with a section id to jump to the
+ *   next section in the guide ("start pose").
+ */
 function AddNewExercise({ onNavigate }) {
   return (
     <GuideSection
       id="add-new-exercise"
       title="Add New Exercise"
-      description="Create a new movement-to-key mapping for a patient from the dashboard page"
-      onNext={() => onNavigate('start-pose')}
+      description={
+        `Create a new movement-to-key mapping for a patient from the dashboard page`
+      }
+      onNext={() => onNavigate("start-pose")}
       nextLabel="Capturing Start Pose"
     >
       <Step
         number="01"
         title="Click on the patient card in the Dashboard"
-        description="To navigate to the Patient's settings page where you manage the patient's exercise mappings"
+        description={
+          `To navigate to the Patient's settings page where you manage the 
+          patient's exercise mappings`
+        }
       >
         <img
           className={stepStyles.imgThird}
@@ -39,13 +51,13 @@ function AddNewExercise({ onNavigate }) {
 
       <Step
         number="02"
-        title='Click on "Add New Exercise"'
+        title="Click on 'Add New Exercise'"
         description="To start calibrating an exercise mapping for this patient"
       >
         <img
           className={stepStyles.imgWide}
           src={addNewExerciseClick}
-          alt='Patient details view with Add New Exercise button highlighted'
+          alt="Patient details view with Add New Exercise button highlighted"
         />
       </Step>
 
@@ -64,7 +76,9 @@ function AddNewExercise({ onNavigate }) {
       <Step
         number="04"
         title="Set the Key Binding by pressing a keyboard key"
-        description="This is the key this movement will trigger during the rehabilitation session."
+        description={
+          `This is the key this movement will trigger during the rehabilitation session.`
+        }
       >
         <img
           className={stepStyles.imgTwoThird}
@@ -76,7 +90,10 @@ function AddNewExercise({ onNavigate }) {
       <Step
         number="05"
         title="Select the Detection Area"
-        description="This is the joints/limbs the system should track during a session. It is set to full body by default."
+        description={`
+          This is the joints/limbs the system should track during a session. 
+          It is set to full body by default.`
+        }
       >
         <img
           className={stepStyles.imgTwoThird}
@@ -111,7 +128,7 @@ function AddNewExercise({ onNavigate }) {
 
       <Step
         number="08"
-        title='Click "Start Calibration" to move to pose capture'
+        title="Click 'Start Calibration' to move to pose capture"
       >
         <img
           className={stepStyles.imgTwoThird}

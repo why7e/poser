@@ -1,6 +1,14 @@
 import styles from "../../styles/Step.module.css";
 
-// format the items in each step
+/**
+ * Step: a single numbered step within a guide section, with an optional
+ * description and visual content (screenshots to explain the step in a section)
+ * @param {number|string} number - step number displayed in the badge
+ * @param {string} title - step title
+ * @param {string} description - optional supporting text shown under the title
+ *    to help explain the step in more detail 
+ * @param {ReactNode} children - visual content rendered below the step
+ */
 function Step({ number, title, description, children }) {
   return (
     <div className={styles.step}>

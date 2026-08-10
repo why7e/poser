@@ -5,25 +5,35 @@ import {
   Navigate,
   useSearchParams,
 } from "react-router";
-import WelcomePage from './components/WelcomePage';
-import AddNewExercisePage from './components/AddNewExercisePage';
-import CalibrationPage from './components/CalibrationPage';
-import LaunchSessionPage from "./components/LaunchSessionPage";
-import EditExercisePage from "./components/EditExercisePage";
+import WelcomePage from "./components/WelcomePage";
+import AddNewExercisePage from "./components/ExercisePage/AddExercisePage/AddNewExercisePage.jsx";
+import CalibrationPage from "./components/CalibrationPage";
+import LaunchSessionPage from "./components/LaunchSessionPage/LaunchSessionPage.jsx";
+import EditExercisePage from "./components/ExercisePage/EditExercisePage/EditExercisePage.jsx";
 import DashboardPage from "./components/DashboardPage/DashboardPage.jsx";
 import PatientExerciseDetailsPage from "./components/PatientExerciseDetailsPage.jsx";
 import UserGuidePage from "./components/UserGuidePage/UserGuidePage.jsx";
 
-const VIDEO_FULLSCREEN_EVENT =
-  "human-controller:video-fullscreen-change";
+// Custom DOM event dispatched elsewhere in the app when a <video> enters or
+// exits fullscreen; used here to hide the "on top" button over fullscreen video
+const VIDEO_FULLSCREEN_EVENT = "human-controller:video-fullscreen-change";
 const getDesktopApi = () => window.pywebview?.api;
 
-function WindowOnTopButton() {
+/**
+ * WindowOnTopButton: toggles "always on top" for the desktop app window.
+ * Renders nothing (and disables itself) when running outside the desktop
+ * shell, since the pywebview API won't be present in a browser
+ * Also hides itself while a video is fullscreen so it doesn't overlay it
+ */
+const WindowOnTopButton = () => {
   const [isAvailable, setIsAvailable] = useState(false);
   const [isOnTop, setIsOnTop] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isVideoFullScreen, setIsVideoFullScreen] = useState(false);
 
+  // Detect the desktop bridge and read its initial "on top" state. Runs
+  // once on mount, and again whenever pywebview signals it's ready (the
+  // bridge may not exist yet on the very first render)
   useEffect(() => {
     let isMounted = true;
 
@@ -50,11 +60,13 @@ function WindowOnTopButton() {
     window.addEventListener("pywebviewready", connectToDesktop);
 
     return () => {
+      // Guards the async state updates above against firing after unmount
       isMounted = false;
       window.removeEventListener("pywebviewready", connectToDesktop);
     };
   }, []);
 
+  // Track fullscreen video state so the button can hide itself
   useEffect(() => {
     const handleVideoFullscreenChange = (event) => {
       setIsVideoFullScreen(Boolean(event.detail));
@@ -73,6 +85,10 @@ function WindowOnTopButton() {
     };
   }, []);
 
+  /**
+   * Flips the "always on top" state via the desktop bridge
+   * Memoized so it stays referentially stable across renders
+   */
   const toggleWindowOnTop = useCallback(async () => {
     const api = getDesktopApi();
 
@@ -92,6 +108,7 @@ function WindowOnTopButton() {
     }
   }, [isOnTop, isUpdating]);
 
+  // Never overlay a fullscreen video with this button
   if (isVideoFullScreen) {
     return null;
   }
@@ -119,10 +136,14 @@ function WindowOnTopButton() {
       <span className="windowOnTopIcon" aria-hidden="true" />
     </button>
   );
-}
+};
 
-// Old /settings?pose=Name links -> /editExercise?exercise=Name
-function LegacySettingsRedirect() {
+/**
+ * LegacySettingsRedirect: preserves old bookmarks/links of the form
+ * /settings?pose=Name (or ?exercise=Name) by redirecting them to the
+ * current /editExercise?exercise=Name route
+ */
+const LegacySettingsRedirect = () => {
   const [searchParams] = useSearchParams();
   const exerciseName =
     searchParams.get("exercise") || searchParams.get("pose");
@@ -130,9 +151,13 @@ function LegacySettingsRedirect() {
     ? `/editExercise?exercise=${encodeURIComponent(exerciseName)}`
     : "/editExercise";
   return <Navigate to={target} replace />;
-}
+};
 
-function App() {
+/**
+ * App: routes table plus the persistent "window on top" button that floats above 
+ * every page
+ */
+const App = () => {
   return (
     <>
       <Routes>
@@ -153,6 +178,6 @@ function App() {
       <WindowOnTopButton />
     </>
   );
-}
+};
 
 export default App;

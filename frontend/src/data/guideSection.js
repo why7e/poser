@@ -17,6 +17,7 @@ import GettingReady from '../components/UserGuidePage/Sections/LaunchSession/Get
 import StartAndStop from '../components/UserGuidePage/Sections/LaunchSession/StartAndStop';
 import IngameFeatures from '../components/UserGuidePage/Sections/LaunchSession/IngameFeatures';
 
+// Sections of walkthrough user guide
 export const guideSection = {
   'add-patient-record': AddPatientRecord,
   'edit-patient-record': EditPatientRecord,
