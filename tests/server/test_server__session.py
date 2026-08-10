@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from app import server
+from app.api import server
 
 
 def _patient_payload(**overrides):
@@ -67,7 +67,7 @@ def test_start_session_409_when_no_patient_selected(client):
     response = client.post("/session/start")
 
     assert response.status_code == 409
-    assert server.session_active is False
+    assert server.session.active is False
 
 
 # check that starting against the already-selected patient succeeds with zeroed stats
@@ -81,7 +81,7 @@ def test_start_session_succeeds_with_already_selected_patient(client):
     assert body["started"] is True
     assert body["patient_id"] == patient["patient_id"]
     assert body["stats"]["total_hits"] == 0
-    assert server.session_active is True
+    assert server.session.active is True
 
 
 # check that supplying patient_id in the body selects that patient before starting
@@ -103,7 +103,7 @@ def test_start_session_404_for_invalid_patient_id_in_body(client):
     response = client.post("/session/start", json={"patient_id": "does-not-exist"})
 
     assert response.status_code == 404
-    assert server.session_active is False
+    assert server.session.active is False
 
 
 # check that starting resets the sequencer, controller, and an existing matcher
@@ -126,24 +126,24 @@ def test_start_session_resets_sequencer_controller_and_matcher(client, monkeypat
 # check that starting clears a previously matched exercise so /match reports nothing
 def test_start_session_clears_latest_valid_exercise(client, monkeypatch):
     _create_patient(client)
-    monkeypatch.setattr(server, "latest_valid_exercise", "armUp")
+    monkeypatch.setattr(server.session, "latest_valid_exercise", "armUp")
 
     client.post("/session/start")
 
-    assert server.latest_valid_exercise is None
+    assert server.session.latest_valid_exercise is None
 
 
 # check that starting a new session resets stats even if the previous session had recorded hits
 def test_start_session_resets_stats_from_previous_session(client):
     _create_patient(client)
     client.post("/session/start")
-    server.session_stats.record(_hit())
-    assert server.session_stats.total_hits == 1
+    server.session.stats.record(_hit())
+    assert server.session.stats.total_hits == 1
 
     response = client.post("/session/start")
 
     assert response.json()["stats"]["total_hits"] == 0
-    assert server.session_stats.total_hits == 0
+    assert server.session.stats.total_hits == 0
 
 # endregion
 
@@ -154,7 +154,7 @@ def test_start_session_resets_stats_from_previous_session(client):
 def test_end_session_deactivates_and_returns_stats_with_download_url(client):
     _create_patient(client)
     client.post("/session/start")
-    server.session_stats.record(_hit())
+    server.session.stats.record(_hit())
 
     response = client.post("/session/end")
 
@@ -163,9 +163,9 @@ def test_end_session_deactivates_and_returns_stats_with_download_url(client):
     assert body["started"] is False
     assert body["stats"]["total_hits"] == 1
     assert body["download_url"] == "/session/stats/download"
-    assert server.session_active is False
-    assert server.latest_session_report is not None
-    assert server.latest_session_report.exists()
+    assert server.session.active is False
+    assert server.session.latest_report is not None
+    assert server.session.latest_report.exists()
 
 
 # check that ending without ever starting is safe and reports no download available
@@ -176,7 +176,7 @@ def test_end_session_without_starting_is_safe_with_no_download(client):
     body = response.json()
     assert body["started"] is False
     assert body["download_url"] is None
-    assert server.latest_session_report is None
+    assert server.session.latest_report is None
 
 
 # check that ending resets controller, sequencer, and an existing matcher
@@ -202,26 +202,26 @@ def test_end_session_is_idempotent(client):
     _create_patient(client)
     client.post("/session/start")
     client.post("/session/end")
-    first_ended_at = server.session_stats.ended_at
+    first_ended_at = server.session.stats.ended_at
 
     response = client.post("/session/end")
 
     assert response.status_code == 200
-    assert server.session_stats.ended_at == first_ended_at
+    assert server.session.stats.ended_at == first_ended_at
 
 # check that ending a session after the patient has been deleted still generates a report and uses the patient_id in the filename
 def test_end_session_falls_back_to_patient_id_when_patient_deleted_mid_session(client):
     patient = _create_patient(client)
     client.post("/session/start")
-    server.session_stats.record(_hit())
+    server.session.stats.record(_hit())
     client.delete(f"/patients/{patient['patient_id']}")  # also calls session_stats.end() internally
 
     response = client.post("/session/end")
 
     assert response.status_code == 200
-    assert server.latest_session_report is not None
-    assert server.latest_session_report.exists()
-    assert patient["patient_id"] in server.latest_session_report.name
+    assert server.session.latest_report is not None
+    assert server.session.latest_report.exists()
+    assert patient["patient_id"] in server.session.latest_report.name
 
 # endregion
 
@@ -232,7 +232,7 @@ def test_end_session_falls_back_to_patient_id_when_patient_deleted_mid_session(c
 def test_get_session_stats_reflects_active_session(client):
     _create_patient(client)
     client.post("/session/start")
-    server.session_stats.record(_hit())
+    server.session.stats.record(_hit())
 
     response = client.get("/session/stats")
 
@@ -263,7 +263,7 @@ def test_download_session_stats_404_when_no_report_generated(client):
 # check that download returns 404 when the recorded report path no longer exists on disk
 def test_download_session_stats_404_when_report_file_missing(client, tmp_path):
     monkeypatch_path = tmp_path / "deleted_report.xlsx"  # never created
-    server.latest_session_report = monkeypatch_path
+    server.session.latest_report = monkeypatch_path
 
     response = client.get("/session/stats/download")
 
@@ -290,7 +290,7 @@ def test_download_session_stats_succeeds_after_end_session(client):
 
 # check that no session active reports unmatched regardless of latest_valid_exercise
 def test_match_reports_unmatched_when_session_inactive(client, monkeypatch):
-    monkeypatch.setattr(server, "latest_valid_exercise", "armUp")
+    monkeypatch.setattr(server.session, "latest_valid_exercise", "armUp")
 
     response = client.get("/match")
 
@@ -311,7 +311,7 @@ def test_match_reports_unmatched_when_no_current_match(client):
 def test_match_reports_matched_exercise_and_patient(client, monkeypatch):
     patient = _create_patient(client)
     client.post("/session/start")
-    monkeypatch.setattr(server, "latest_valid_exercise", "armUp")
+    monkeypatch.setattr(server.session, "latest_valid_exercise", "armUp")
 
     response = client.get("/match")
 

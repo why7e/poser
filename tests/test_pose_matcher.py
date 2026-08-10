@@ -3,9 +3,9 @@ import math
 import pytest
 
 from app.config import MatcherConfig
-from app.exercise import DEFAULT_MATCH_CONNECTIONS, Exercise, ExercisePose
-from app.landmarks import Landmark, PoseLandmark, PoseResult, WorldLandmark
-from app.pose_matcher import (
+from app.domain.exercise import DEFAULT_MATCH_CONNECTIONS, Exercise, ExercisePose
+from app.domain.landmarks import Landmark, PoseLandmark, PoseResult, WorldLandmark
+from app.pose.pose_matcher import (
     PoseMatcher,
     _angle_between,
     _torso_scale,

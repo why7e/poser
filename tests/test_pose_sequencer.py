@@ -1,8 +1,8 @@
 import pytest
 
 from app.config import SequencerConfig
-from app.pose_matcher import MatchResult
-from app.pose_sequencer import PoseSequencer
+from app.pose.pose_matcher import MatchResult
+from app.pose.pose_sequencer import PoseSequencer
 
 
 def _make_match(name, matched=True, start_pose=None, hold_duration_seconds=0.0):
@@ -309,7 +309,7 @@ def test_reset_clears_armed_and_dwell_state(sequencer):
 
 # check that update() falls back to time.monotonic() when now isn't provided
 def test_update_uses_wall_clock_when_now_not_provided(sequencer, monkeypatch):
-    import app.pose_sequencer as module
+    import app.pose.pose_sequencer as module
 
     monkeypatch.setattr(module.time, "monotonic", lambda: 42.0)
     match = _make_match("armUp", matched=True, hold_duration_seconds=0.0)

@@ -23,6 +23,12 @@ class _ServerProxy:
 
         return getattr(backend, name)
 
+    def __setattr__(self, name: str, value: Any) -> None:
+        """Forward backend state mutations instead of shadowing them locally."""
+        from . import server as backend
+
+        setattr(backend, name, value)
+
 
 server = _ServerProxy()
 
