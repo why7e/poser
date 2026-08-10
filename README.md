@@ -175,3 +175,88 @@ For these files, the following manual testing was performed to verify correctnes
 ```bash
 python -m pytest --ignore=tests/legacy --cov=app --cov-report=term-missing
 ```
+
+## Running Frontend Tests
+### Step 1: Start the Backend
+Open a new terminal in the project root and run:
+```bash
+python3 -m app
+```
+
+### Step 2: Start the Frontend Development Server
+
+Open another terminal and run:
+```bash
+cd frontend
+npm run dev
+```
+The frontend will be available at:
+```
+http://localhost:5173
+```
+
+### Step 3: Launch Cypress
+Open a third terminal and run:
+```bash
+cd frontend
+npx cypress open
+```
+
+### Step 4: Configure Cypress (First Run Only):
+If this is your first time launching Cypress
+1. Select **E2E Testing (End-to-End)** as testing type
+2. Click **Continue** to allow Cypress to generate the required configuration files.
+3. Choose your preferred browser (eg. Chrome)
+4. Click **Start E2E Testing** (or **Open E2E Testing**, depending on your Cypress version).
+
+### Step 5: Select a Test Suite
+Two end-to-end test suites are provided.
+
+#### `happy-path.cy.js`
+Tests the successful user workflows, including:
+
+- Patient creation
+- Patient editing
+- Patient deletion
+- List view and grid view functionality
+- Patient Details page layout
+- Creating a new exercise
+- Editing an existing exercise
+- Deleting an exercise
+
+#### `sad-path.cy.js`
+Tests validation and error handling, including:
+
+- Patient creation validation
+- Patient editing validation
+- Exercise creation validation
+- Exercise editing validation
+
+#### `user-guide-happy-path.cy.js`
+Tests:
+- Basic user guide navigation and accessibility
+- Sidebar interactions
+- Correct content rendering for each guide section
+
+#### Helper Functions
+
+Shared helper functions are located in:
+```
+frontend/cypress/support/helpers.js
+```
+These functions are used to keep the test suites modular and reduce duplicated code.
+
+## ⚠️ Important Notes For Frontend Tests
+### Database Reset
+
+The Cypress test suite uses the `clearPatientDatabase()` helper function to reset patient data before running tests. This function deletes existing patient records to ensure that each test starts from a clean and predictable state.
+
+> **Warning:** Only run the tests against a development or test database. Do **not** run them against a production database.
+
+### Camera Requirement
+Some tests require pose calibration functionality.
+
+Please ensure:
+- The testing device has a working camera.
+- Camera permission has been granted to the browser.
+- A person remains visible in front of the camera throughout the entire test execution.

@@ -13,7 +13,14 @@ function AddPatientModal({ onClose, onAdd }) {
   const {
     REHAB_TYPES,
     fields: { firstName, lastName, gender, birthDate, mrn, type },
-    setters: { setFirstName, setLastName, setGender, setBirthDate, setMrn, setType },
+    setters: {
+      setFirstName,
+      setLastName,
+      setGender,
+      setBirthDate,
+      setMrn,
+      setType,
+    },
     photo: { photoFile, photoPreview },
     errors,
     isSubmitting,
@@ -50,13 +57,18 @@ function AddPatientModal({ onClose, onAdd }) {
 
   return (
     <div className={styles.overlay}>
-      <div className= {styles.modal} onClick={(e) => e.stopPropagation()}>
+      <div
+        data-testid="onboardNewPatientModal"
+        className={styles.modal}
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* header */}
         <div className={styles.modalHeader}>
           <h2 className={styles.modalTitle}>Onboard New Patient</h2>
           <button
             className={styles.closeBtn}
-            onClick={onClose} aria-label="Close"
+            onClick={onClose}
+            aria-label="Close"
           >
             &times;
           </button>
@@ -83,6 +95,7 @@ function AddPatientModal({ onClose, onAdd }) {
                   {photoFile ? "Change Photo" : "Upload Photo"}
                 </label>
                 <input
+                  data-testid="onboardNewPatientPhotoUpload"
                   id="photo"
                   type="file"
                   accept="image/*"
@@ -99,7 +112,12 @@ function AddPatientModal({ onClose, onAdd }) {
                   </button>
                 )}
                 {errors.photo && (
-                  <span className={styles.errorText}>{errors.photo}</span>
+                  <span
+                    data-testid="onboardNewPatientPhotoError"
+                    className={styles.errorText}
+                  >
+                    {errors.photo}
+                  </span>
                 )}
               </div>
             </div>
@@ -108,14 +126,12 @@ function AddPatientModal({ onClose, onAdd }) {
           {/* first name and last name fields row */}
           <div className={styles.row}>
             <div className={styles.field}>
-              <label 
-                className={styles.fieldLabel}
-                htmlFor="firstName"
-              >
+              <label className={styles.fieldLabel} htmlFor="firstName">
                 First Name
               </label>
               <input
                 className={`${styles.fieldInput} ${errors.firstName ? styles.inputError : ""}`}
+                data-testid="onboardNewPatientFirstNameInput"
                 id="firstName"
                 type="text"
                 maxLength={PATIENT_NAME_MAX_LENGTH}
@@ -126,18 +142,21 @@ function AddPatientModal({ onClose, onAdd }) {
                 }}
               />
               {errors.firstName && (
-                <span className={styles.errorText}>{errors.firstName}</span>
+                <span
+                  data-testid="onboardNewPatientFirstNameError"
+                  className={styles.errorText}
+                >
+                  {errors.firstName}
+                </span>
               )}
             </div>
             <div className={styles.field}>
-              <label
-                className={styles.fieldLabel}
-                htmlFor="lastName"
-              >
+              <label className={styles.fieldLabel} htmlFor="lastName">
                 Last Name
               </label>
               <input
                 className={`${styles.fieldInput} ${errors.lastName ? styles.inputError : ""}`}
+                data-testid="onboardNewPatientLastNameInput"
                 id="lastName"
                 type="text"
                 maxLength={PATIENT_NAME_MAX_LENGTH}
@@ -148,7 +167,12 @@ function AddPatientModal({ onClose, onAdd }) {
                 }}
               />
               {errors.lastName && (
-                <span className={styles.errorText}>{errors.lastName}</span>
+                <span
+                  data-testid="onboardNewPatientLastNameError"
+                  className={styles.errorText}
+                >
+                  {errors.lastName}
+                </span>
               )}
             </div>
           </div>
@@ -156,14 +180,12 @@ function AddPatientModal({ onClose, onAdd }) {
           {/* medical record number and date of birth row */}
           <div className={styles.row}>
             <div className={styles.field}>
-              <label 
-                className={styles.fieldLabel}
-                htmlFor="mrn"
-              >
-                  Medical Record Number (MRN)
+              <label className={styles.fieldLabel} htmlFor="mrn">
+                Medical Record Number (MRN)
               </label>
               <input
                 className={`${styles.fieldInput} ${errors.mrn ? styles.inputError : ""}`}
+                data-testid="onboardNewPatientMRNInput"
                 id="mrn"
                 type="text"
                 value={mrn}
@@ -173,18 +195,21 @@ function AddPatientModal({ onClose, onAdd }) {
                 }}
               />
               {errors.mrn && (
-                <span className={styles.errorText}>{errors.mrn}</span>
+                <span
+                  data-testid="onboardNewPatientMRNError"
+                  className={styles.errorText}
+                >
+                  {errors.mrn}
+                </span>
               )}
             </div>
             <div className={styles.field}>
-              <label
-                className={styles.fieldLabel}
-                htmlFor="birthDate"
-              >
+              <label className={styles.fieldLabel} htmlFor="birthDate">
                 Date of Birth (D.O.B)
               </label>
               <input
                 className={`${styles.fieldInput} ${errors.birthDate ? styles.inputError : ""}`}
+                data-testid="onboardNewPatientBirthdayInput"
                 id="birthDate"
                 type="date"
                 value={birthDate}
@@ -194,7 +219,12 @@ function AddPatientModal({ onClose, onAdd }) {
                 }}
               />
               {errors.birthDate && (
-                <span className={styles.errorText}>{errors.birthDate}</span>
+                <span
+                  data-testid="onboardNewPatientBirthdayError"
+                  className={styles.errorText}
+                >
+                  {errors.birthDate}
+                </span>
               )}
             </div>
           </div>
@@ -202,14 +232,12 @@ function AddPatientModal({ onClose, onAdd }) {
           {/* gender and rehabilitation type row */}
           <div className={styles.row}>
             <div className={styles.field}>
-              <label
-                className={styles.fieldLabel}
-                htmlFor="gender"
-              >
+              <label className={styles.fieldLabel} htmlFor="gender">
                 Gender
               </label>
               <select
                 className={styles.fieldSelect}
+                data-testid="onboardNewPatientGenderSelect"
                 id="gender"
                 value={gender}
                 onChange={(e) => {
@@ -223,18 +251,21 @@ function AddPatientModal({ onClose, onAdd }) {
                 <option value="Other">Other</option>
               </select>
               {errors.gender && (
-                <span className={styles.errorText}>{errors.gender}</span>
+                <span
+                  data-testid="onboardNewPatientGenderError"
+                  className={styles.errorText}
+                >
+                  {errors.gender}
+                </span>
               )}
             </div>
             <div className={styles.field}>
-              <label
-                className={styles.fieldLabel}
-                htmlFor="type"
-              >
+              <label className={styles.fieldLabel} htmlFor="type">
                 Rehabilitation Type
               </label>
               <select
                 className={styles.fieldSelect}
+                data-testid="onboardNewPatientRehabilitationTypeSelect"
                 id="type"
                 value={type}
                 onChange={(e) => {
@@ -250,17 +281,28 @@ function AddPatientModal({ onClose, onAdd }) {
                 ))}
               </select>
               {errors.type && (
-                <span className={styles.errorText}>{errors.type}</span>
+                <span
+                  data-testid="onboardNewPatientRehabTypeError"
+                  className={styles.errorText}
+                >
+                  {errors.type}
+                </span>
               )}
             </div>
           </div>
           {submitError && (
-            <div className={styles.submitError}>{submitError}</div>
+            <div
+              data-testid="onboardNewPatientSubmitError"
+              className={styles.submitError}
+            >
+              {submitError}
+            </div>
           )}
 
           {/* Cancel and confirm add patient buttons row*/}
           <div className={styles.modalFooter}>
             <button
+              data-testid="onboardNewPatientModalCancel"
               type="button"
               className={styles.cancelBtn}
               onClick={onClose}
@@ -269,6 +311,7 @@ function AddPatientModal({ onClose, onAdd }) {
               Cancel
             </button>
             <button
+              data-testid="onboardNewPatientModalSubmit"
               type="submit"
               className={styles.addBtn}
               disabled={isSubmitting}

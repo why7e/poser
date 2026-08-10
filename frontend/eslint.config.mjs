@@ -50,4 +50,16 @@ export default defineConfig(
       "react/prop-types": "off",
     },
   },
+  {
+    files: ["cypress/**/*.{js,jsx}"],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+        ...globals.node,
+        ...globals.mocha,
+        cy: "readonly",
+        Cypress: "readonly",
+      },
+    },
+  },
 );

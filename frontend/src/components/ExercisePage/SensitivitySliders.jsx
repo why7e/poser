@@ -8,6 +8,7 @@ import styles from "../../styles/EditExercisePage.module.css";
  * }} props
  */
 const SliderGroup = ({
+  testId,
   label,
   value,
   min,
@@ -21,6 +22,7 @@ const SliderGroup = ({
   <div className={styles.sliderGroup}>
     <p className={styles.sliderLabel}>{label}</p>
     <input
+      data-testid={testId}
       className={styles.slider}
       type="range"
       min={min}
@@ -69,6 +71,7 @@ const SensitivitySliders = ({
       {/* Three sliders for joint angle, match ratio and hold duration */}
       <div className={styles.sensitivitySliders}>
         <SliderGroup
+          testId="jointAngleToleranceSlider"
           label="Joint Angle Tolerance Ranges"
           value={toleranceDeg}
           min={0}
@@ -79,6 +82,7 @@ const SensitivitySliders = ({
           formatTick={(value) => `±${value}°`}
         />
         <SliderGroup
+          testId="minMatchRatioSlider"
           label="Match Ratio"
           value={minMatchRatio}
           min={0.5}
@@ -90,6 +94,7 @@ const SensitivitySliders = ({
           formatTick={(value) => `${Math.round(value * 100)}%`}
         />
         <SliderGroup
+          testId="holdDurationSlider"
           label="Hold Duration"
           value={holdDurationSeconds}
           min={0}

@@ -42,11 +42,19 @@ function AddNewExercisePage() {
   const [showOverwriteModal, setShowOverwriteModal] = useState(false);
   const [checkingExerciseName, setCheckingExerciseName] = useState(false);
 
-  const [toleranceDeg, setToleranceDeg] = useState(prefill?.toleranceDeg ?? TOLERANCE_DEG);
-  const [minMatchRatio, setMinMatchRatio] = useState(prefill?.minMatchRatio ?? MIN_MATCH_RATIO);
-  const [holdDurationSeconds, setHoldDurationSeconds] = useState(prefill?.holdDurationSeconds ?? 0);
+  const [toleranceDeg, setToleranceDeg] = useState(
+    prefill?.toleranceDeg ?? TOLERANCE_DEG,
+  );
+  const [minMatchRatio, setMinMatchRatio] = useState(
+    prefill?.minMatchRatio ?? MIN_MATCH_RATIO,
+  );
+  const [holdDurationSeconds, setHoldDurationSeconds] = useState(
+    prefill?.holdDurationSeconds ?? 0,
+  );
 
-  const [recordStartPose, setRecordStartPose] = useState(prefill?.recordStartPose ?? true);
+  const [recordStartPose, setRecordStartPose] = useState(
+    prefill?.recordStartPose ?? true,
+  );
 
   const landmarks = useLandmarks();
   const {
@@ -73,7 +81,7 @@ function AddNewExercisePage() {
   const detectionGroups = groupLandmarksByDetectionArea(landmarks);
 
   /**
-   * Function that creates the exercise record on the backend (as a not-yet-enabled 
+   * Function that creates the exercise record on the backend (as a not-yet-enabled
    * draft to be filled in with poses during calibration)
    * @param {boolean} overwrite - if true, replaces an existing exercise with
    *   the same name instead of failing.
@@ -136,7 +144,7 @@ function AddNewExercisePage() {
     }
   };
 
-  // Function that confirms overwriting an existing exercise of the same name 
+  // Function that confirms overwriting an existing exercise of the same name
   // and then proceeds to calibration
   const confirmOverwrite = async () => {
     try {
@@ -164,7 +172,7 @@ function AddNewExercisePage() {
     setMessage("Please enter a different exercise name.");
   };
 
-  // Function that navigates to the calibration page, passing along the exercise 
+  // Function that navigates to the calibration page, passing along the exercise
   // config needed to record its poses
   const navigateToCalibration = () => {
     const trimmedName = exerciseName.trim();
@@ -173,7 +181,7 @@ function AddNewExercisePage() {
       : "/";
     navigate("/calibration", {
       state: {
-        // carry all configs through so calibration can hand it back if "back" 
+        // carry all configs through so calibration can hand it back if "back"
         // button is clicked
         exerciseConfig: {
           exerciseName: trimmedName,
@@ -194,15 +202,32 @@ function AddNewExercisePage() {
     <div className={styles.page}>
       {/* Show the patient's name in the centre of header */}
       <Header variant="blue">
-        {patientName && <h1 className={styles.contextTitle}>{patientName}</h1>}
+        {patientName && (
+          <h1
+            data-testid="addNewExerciseContextTitle"
+            className={styles.contextTitle}
+          >
+            {patientName}
+          </h1>
+        )}
       </Header>
       {/* Display messages (if needed) to prompt user to fill in required sections */}
       <main className={styles.main}>
         {message && (
-          <div className={styles.messagePopup} role="status">
+          <div
+            data-testid="errorMessagePopup"
+            className={styles.messagePopup}
+            role="status"
+          >
             <div className={styles.messageRow}>
-              <span className={styles.messageText}>{message}</span>
+              <span
+                data-testid="errorMessagePopupText"
+                className={styles.messageText}
+              >
+                {message}
+              </span>
               <button
+                data-testid="dismissMessageButton"
                 type="button"
                 className={styles.messageClose}
                 onClick={() => setMessage("")}
@@ -221,6 +246,7 @@ function AddNewExercisePage() {
               <h2 className={styles.boxTitle}>Exercise Name</h2>
 
               <input
+                data-testid="addNewExerciseNameInput"
                 className={styles.fieldInput}
                 type="text"
                 value={exerciseName}
@@ -233,10 +259,8 @@ function AddNewExercisePage() {
               groups={detectionGroups}
               selectedJoints={selectedJoints}
               disabled={detectingKey || checkingExerciseName}
-              description={
-                `Select connected joints that should be used when matching this 
-                exercise`
-              }
+              description={`Select connected joints that should be used when matching this 
+                exercise`}
               onFullBodyChange={setFullBodySelected}
               isJointSelected={isJointSelected}
               countSelectedJointsInGroup={countSelectedJointsInGroup}
@@ -245,7 +269,7 @@ function AddNewExercisePage() {
               onToggleGroup={toggleWholeGroup}
             />
           </div>
-          
+
           {/* Right section: key input, sensitivity threshold sliders, pose option selection */}
           <div className={styles.rightColumn}>
             <div className={styles.box}>
@@ -257,6 +281,7 @@ function AddNewExercisePage() {
               </p>
 
               <button
+                data-testid="keyBindingButton"
                 type="button"
                 className={styles.fieldInput}
                 onClick={() => {
@@ -292,6 +317,7 @@ function AddNewExercisePage() {
               </p>
               <label className={styles.poseOption}>
                 <input
+                  data-testid="addNewExerciseStartPoseCheckbox"
                   type="checkbox"
                   checked={recordStartPose}
                   onChange={(e) => setRecordStartPose(e.target.checked)}
@@ -307,10 +333,11 @@ function AddNewExercisePage() {
             </div>
           </div>
         </div>
-        
+
         {/* start calibration button row */}
         <div className={styles.bottom}>
           <button
+            data-testid="startCalibrationButton"
             type="button"
             className={styles.calibrationButton}
             onClick={startCalibration}
@@ -331,7 +358,7 @@ function AddNewExercisePage() {
       >
         <img src={backIcon} alt="" />
       </button>
-      
+
       {/* Overwrite exercise modal popup when user enters exercise name of their existing exercise */}
       <ExerciseOverwriteModal
         open={showOverwriteModal}

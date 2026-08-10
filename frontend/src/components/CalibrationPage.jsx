@@ -51,7 +51,7 @@ function CalibrationPage() {
   const discardRequestedRef = useRef(false);
 
   const [recording, setRecording] = useState(false);
-  const [message, setMessage] = useState("")
+  const [message, setMessage] = useState("");
   const [streamError, setStreamError] = useState(false);
 
   const [countdownSeconds] = useState(5);
@@ -397,11 +397,15 @@ function CalibrationPage() {
             {currentPoseRecorded && (
               <div className={styles.completedDisplay}>
                 <img
+                  data-testid="captureCompletedIcon"
                   className={styles.completedIcon}
                   src={completedRecordingIcon}
                   alt="Completed Recording Icon"
                 />
-                <p className={styles.completedText}>
+                <p
+                  data-testid="captureCompletedText"
+                  className={styles.completedText}
+                >
                   {" "}
                   {currentPoseLabel} Recording Completed!
                 </p>
@@ -443,6 +447,7 @@ function CalibrationPage() {
                 {!currentPoseRecorded && (
                   <div className={styles.timerMenuCard}>
                     <button
+                      data-testid="captureNowButton"
                       className={styles.timerMenuItem}
                       onClick={() => recordPose(0)}
                       disabled={recording || streamError}
@@ -455,6 +460,7 @@ function CalibrationPage() {
                       <span>Capture Now</span>
                     </button>
                     <button
+                      data-testid="threeSecsTimerButton"
                       className={styles.timerMenuItem}
                       onClick={() => recordPose(3)}
                       disabled={recording || streamError}
@@ -467,6 +473,7 @@ function CalibrationPage() {
                       <span>Start 3s Timer</span>
                     </button>
                     <button
+                      data-testid="fiveSecsTimerButton"
                       className={`${styles.timerMenuItem} ${styles.active}`}
                       onClick={() => recordPose(5)}
                       disabled={recording || streamError}
@@ -481,6 +488,7 @@ function CalibrationPage() {
                     </button>
 
                     <button
+                      data-testid="tenSecsTimerButton"
                       className={styles.timerMenuItem}
                       onClick={() => recordPose(10)}
                       disabled={recording || streamError}
@@ -502,6 +510,7 @@ function CalibrationPage() {
                 {currentPoseType === "start" && recordedPoses.start && (
                   <>
                     <button
+                      data-testid="redoStartPoseButton"
                       type="button"
                       className={styles.btn}
                       onClick={() => resetPose("start")}
@@ -510,6 +519,7 @@ function CalibrationPage() {
                       ↺ Redo Start Pose
                     </button>
                     <button
+                      data-testid="continueToTargetPoseButton"
                       type="button"
                       className={styles.btn}
                       onClick={moveToTargetPose}
@@ -524,6 +534,7 @@ function CalibrationPage() {
                 {currentPoseType === "target" && recordedPoses.target && (
                   <>
                     <button
+                      data-testid="redoTargetPoseButton"
                       type="button"
                       className={styles.btn}
                       onClick={() => resetPose("target")}
@@ -534,6 +545,7 @@ function CalibrationPage() {
 
                     {allRequiredPosesRecorded && (
                       <button
+                        data-testid="saveExerciseButton"
                         type="button"
                         className={styles.btn}
                         onClick={saveExercises}

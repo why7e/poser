@@ -103,7 +103,7 @@ function LaunchSessionPage() {
           (data.exercises || []).map((exercise) => ({
             name: exercise.name,
             keystroke: exercise.keystroke,
-            enabled: true,
+            enabled: exercise.enabled,
             startPose: exercise.start_pose,
             targetPose: exercise.target_pose,
           })),

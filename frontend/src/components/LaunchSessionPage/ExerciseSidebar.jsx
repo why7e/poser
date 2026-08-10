@@ -79,7 +79,7 @@ function ExerciseSidebar({
                 key={exercise.name}
                 // Highlight the exercise currently recognised by pose matching
                 className={`${styles.exercise}
-                ${matchedExercise === exercise.name
+                ${matchedExercise === exercise.name && exercise.enabled
                 ? styles.exerciseActive
                 : ""
               }

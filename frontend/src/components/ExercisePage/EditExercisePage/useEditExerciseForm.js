@@ -180,10 +180,10 @@ export const useEditExerciseForm = (exerciseNameFromUrl) => {
     // Changing joints / start-pose option needs a recalibration before save.
     if (requireUnchangedCalibrationOptions) {
       if (jointSelectionChanged) {
-        return "Joint selection changed. Redo Calibration to re-record poses before saving.";
+        return "Joint selection changed. Redo calibration to re-record poses before saving.";
       }
       if (startPoseOptionChanged) {
-        return "Start pose option changed. Redo Calibration to update poses before saving.";
+        return "Start pose option changed. Redo calibration to update poses before saving.";
       }
     }
 
