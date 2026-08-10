@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import Sequence
 
 from .config import PATIENT_LIBRARY_PATH
-from .database import save_patients
-from .patients import (
+from .persistence.database import save_patients
+from .domain.patients import (
     PATIENT_LIBRARY_VERSION,
     IncompatiblePatientLibraryError,
     Patient,
@@ -34,6 +34,12 @@ class MigrationResult:
     destination: Path
 
     def __str__(self) -> str:
+        """Return the human-readable string representation.
+
+        Returns:
+            str.
+
+        """
         return (
             f"Migrated {self.patients} patients, {self.exercises} exercises, "
             f"{self.poses} poses, and {self.landmarks} landmarks to "
@@ -42,6 +48,15 @@ class MigrationResult:
 
 
 def _load_legacy_patients(path: Path) -> tuple[Patient, ...]:
+    """Load legacy patients.
+
+    Args:
+        path: Filesystem or database path (Path).
+
+    Returns:
+        tuple[Patient, ...].
+
+    """
     try:
         with path.open(encoding="utf-8") as source:
             payload = json.load(source)
@@ -79,8 +94,16 @@ def migrate_json_to_sqlite(
     json_path: str | Path = LEGACY_PATIENT_LIBRARY_PATH,
     database_path: str | Path = PATIENT_LIBRARY_PATH,
 ) -> MigrationResult:
-    """Import a validated JSON hierarchy into an empty SQLite database."""
+    """Import a validated JSON hierarchy into an empty SQLite database.
 
+    Args:
+        json_path: Json path (str | Path).
+        database_path: Database path (str | Path).
+
+    Returns:
+        MigrationResult.
+
+    """
     source = Path(json_path)
     destination = Path(database_path)
     patients = _load_legacy_patients(source)
@@ -130,6 +153,16 @@ def migrate_json_to_sqlite(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    """Parse migration CLI arguments, performs the import, and return a process exit code.
+
+    Args:
+        argv: Command-line arguments; use process arguments when omitted (Sequence[str]
+              | None).
+
+    Returns:
+        int.
+
+    """
     parser = argparse.ArgumentParser(
         description="Migrate a version-2 patient JSON file to SQLite."
     )

@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.exercise import (
+from app.domain.exercise import (
     DEFAULT_MATCH_CONNECTIONS,
     Exercise,
     ExercisePose,
@@ -11,7 +11,7 @@ from app.exercise import (
     _normalise_selected_landmarks,
     _validate_overrides,
 )
-from app.landmarks import Landmark, PoseLandmark, PoseResult, WorldLandmark
+from app.domain.landmarks import Landmark, PoseLandmark, PoseResult, WorldLandmark
 
 CONNECTED_PAIR = DEFAULT_MATCH_CONNECTIONS[0]
 START, END = CONNECTED_PAIR

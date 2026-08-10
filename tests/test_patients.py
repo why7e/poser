@@ -2,9 +2,9 @@
 
 import pytest
 
-from app.exercise import DEFAULT_MATCH_CONNECTIONS, Exercise, ExercisePose
-from app.landmarks import Landmark, PoseLandmark, PoseResult, WorldLandmark
-from app.patients import (
+from app.domain.exercise import DEFAULT_MATCH_CONNECTIONS, Exercise, ExercisePose
+from app.domain.landmarks import Landmark, PoseLandmark, PoseResult, WorldLandmark
+from app.domain.patients import (
     PATIENT_LIBRARY_VERSION,
     IncompatiblePatientLibraryError,
     Patient,
@@ -556,7 +556,7 @@ def test_library_exercise_delegators():
 
 # check that PatientLibrary.save writes patients to the database
 def test_library_save_writes_to_database(tmp_path):
-    from app.database import load_patients
+    from app.persistence.database import load_patients
     library = _make_library()
     patient = _make_patient()
     patient.create_exercise("armUp", selected_landmarks=CONNECTED_PAIR)
@@ -608,7 +608,7 @@ def test_validate_unique_pose_names_catches_collision():
 
 # check that load with replace=False merges without replacing existing patients
 def test_library_load_replace_false_merges(tmp_path):
-    from app.database import save_patients
+    from app.persistence.database import save_patients
 
     p1 = _make_patient(patient_id="batman", mrn="MRN-0001")
     p2 = _make_patient(patient_id="superman", mrn="MRN-0002",
@@ -631,7 +631,7 @@ def test_library_load_replace_false_merges(tmp_path):
 
 # check that load with replace=False raises on a duplicate patient ID
 def test_library_load_replace_false_raises_on_duplicate_id(tmp_path):
-    from app.database import save_patients
+    from app.persistence.database import save_patients
 
     patient = _make_patient()
     patient.create_exercise("armUp", selected_landmarks=CONNECTED_PAIR)
@@ -648,7 +648,7 @@ def test_library_load_replace_false_raises_on_duplicate_id(tmp_path):
 
 # check that load with replace=True replaces existing patients
 def test_library_load_replace_true_replaces(tmp_path):
-    from app.database import save_patients
+    from app.persistence.database import save_patients
     p2 = _make_patient(patient_id="superman", mrn="MRN-0002",
                        first_name="Clark", last_name="Kent")
     p2.create_exercise("armUp", selected_landmarks=CONNECTED_PAIR)

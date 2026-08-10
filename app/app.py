@@ -1,6 +1,6 @@
-"""
-Test entry point: live skeleton preview in an OpenCV window, no pose engine
-implemented.
+"""Run the live skeleton preview in an OpenCV window.
+
+This test entry point does not implement its own pose engine.
 
 Controls:
     q / ESC   quit
@@ -15,26 +15,50 @@ from collections import deque
 import cv2
 
 from .config import AppConfig, APP_NAME
-from .exercise import Exercise
-from .pipeline import PosePipeline
-from .pose_matcher import PoseMatcher
-from .pose_sequencer import PoseSequencer
-from .renderer import SkeletonRenderer
-from .input_controller import InputController
-from .database import DatabaseSchemaError
-from .patients import Patient, PatientLibrary
+from .domain.exercise import Exercise
+from .pose.pipeline import PosePipeline
+from .pose.pose_matcher import PoseMatcher
+from .pose.pose_sequencer import PoseSequencer
+from .pose.renderer import SkeletonRenderer
+from .services.input_controller import InputController
+from .persistence.database import DatabaseSchemaError
+from .domain.patients import Patient, PatientLibrary
 
 
 class _PatientExercises:
     def __init__(self, patient: Patient) -> None:
+        """Initialize the instance from the supplied dependencies and settings.
+
+        Args:
+            patient: Patient being processed (Patient).
+
+        Returns:
+            None.
+
+        """
         self._patient = patient
 
     @property
     def exercises(self) -> tuple[Exercise, ...]:
+        """Return the selected patient's exercises in matcher iteration order.
+
+        Returns:
+            tuple[Exercise, ...].
+
+        """
         return tuple(self._patient.exercises.values())
 
 
 def run(config: AppConfig | None = None) -> None:
+    """Run the optional-config OpenCV pose preview until the user quits, then releases its resources.
+
+    Args:
+        config: Configuration controlling this operation (AppConfig | None).
+
+    Returns:
+        None.
+
+    """
     config = config or AppConfig()
     pipeline = PosePipeline(config)
     patient_library = PatientLibrary()
@@ -56,8 +80,6 @@ def run(config: AppConfig | None = None) -> None:
     renderer = SkeletonRenderer(config.render)
     controller = InputController(config.input)
     sequencer = PoseSequencer(config.sequencer)
-
-
 
     # Smooth FPS over a short window of recent frame intervals.
     frame_times: deque[float] = deque(maxlen=30)

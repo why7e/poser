@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from app.database import (
+from app.persistence.database import (
     DatabaseNotEmptyError,
     DatabaseSchemaError,
     SCHEMA_VERSION,
@@ -12,9 +12,9 @@ from app.database import (
     load_patients,
     save_patients,
 )
-from app.exercise import DEFAULT_MATCH_CONNECTIONS
-from app.landmarks import Landmark, PoseLandmark, PoseResult, WorldLandmark
-from app.patients import Patient
+from app.domain.exercise import DEFAULT_MATCH_CONNECTIONS
+from app.domain.landmarks import Landmark, PoseLandmark, PoseResult, WorldLandmark
+from app.domain.patients import Patient
 
 
 CONNECTED_PAIR = DEFAULT_MATCH_CONNECTIONS[0]

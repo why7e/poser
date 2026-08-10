@@ -3,8 +3,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from app import server
-from app.landmarks import Landmark, PoseResult
+from app.api import server, video
+from app.domain.landmarks import Landmark, PoseResult
 
 
 def _patient_payload(**overrides):
@@ -77,7 +77,7 @@ def test_get_status_default_shape(client):
     assert body["persistence_error"] is None
     assert body["session_total_hits"] == 0
     assert body["session_target_hits"] == {}
-    assert body["mirror"] is False
+    assert body["mirror"] is True
     assert body["fps"] == 0.0
 
 
@@ -85,7 +85,7 @@ def test_get_status_default_shape(client):
 def test_get_status_reflects_active_session_hits(client):
     _create_patient(client)
     client.post("/session/start")
-    server.session_stats.record(SimpleNamespace(exercise_name="armUp", name="armUp", pose_type="target"))
+    server.session.stats.record(SimpleNamespace(exercise_name="armUp", name="armUp", pose_type="target"))
 
     response = client.get("/status")
 
@@ -113,14 +113,14 @@ def test_quit_releases_controller_and_schedules_kill(client, monkeypatch):
     release_all = Mock()
     fake_os = SimpleNamespace(kill=Mock(), getpid=lambda: 12345)
     monkeypatch.setattr(server.controller, "release_all", release_all)
-    monkeypatch.setattr(server, "os", fake_os)
+    monkeypatch.setattr(video, "os", fake_os)
 
     response = client.post("/quit")
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "message": "Application shutting down."}
     release_all.assert_called_once()
-    fake_os.kill.assert_called_once_with(12345, server.signal.SIGTERM)
+    fake_os.kill.assert_called_once_with(12345, video.signal.SIGTERM)
 
 # endregion
 

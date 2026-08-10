@@ -1,9 +1,9 @@
 import pytest
 
-from app.landmarks import Landmark, PoseResult
+from app.domain.landmarks import Landmark, PoseResult
 from unittest.mock import patch
 
-from app import server
+from app.api import server
 
 @pytest.fixture(autouse=True)
 def reset_server_state():
@@ -213,7 +213,7 @@ def test_match_returns_no_match_when_no_pose_matches(client):
 
 # check that /match returns a match when a pose matches the latest result
 def test_match_returns_match_when_pose_matches(client):
-    from app.pose_matcher import MatchResult
+    from app.pose.pose_matcher import MatchResult
 
     server.session_active = True
     server.latest_result = _make_pose_result(_detected_points())

@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from openpyxl import load_workbook
 
-from app.session_stats import SessionHit, SessionStats
+from app.reports.session_stats import SessionHit, SessionStats
 
 
 class _BareMatch:
@@ -32,7 +32,7 @@ def stats():
 def frozen_time(monkeypatch):
     """Patch session_stats.datetime with a subclass whose now() is controllable.
     Advance it mid-test via frozen_time.set(new_value)."""
-    import app.session_stats as module
+    import app.reports.session_stats as module
 
     class _FixedDateTime(datetime):
         _current = datetime(2024, 1, 1, 12, 0, 0)

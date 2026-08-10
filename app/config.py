@@ -1,6 +1,4 @@
-"""
-Configuration objects for the pipeline.
-"""
+"""Configuration objects for the pipeline."""
 
 from __future__ import annotations
 
@@ -26,7 +24,7 @@ class ModelVariant(str, Enum):
 
 @dataclass(slots=True)
 class CameraConfig:
-    index: int = 0          # webcam device index
+    index: int = 0  # webcam device index
     width: int = 1280
     height: int = 720
     fps: int = 30
@@ -42,6 +40,12 @@ class ModelConfig:
     min_tracking_confidence: float = 0.5
 
     def resolve_path(self) -> Path:
+        """Resolve path.
+
+        Returns:
+            Path.
+
+        """
         if self.model_path is not None:
             return self.model_path
         return MODELS_DIR / f"pose_landmarker_{self.variant.value}.task"
@@ -53,7 +57,7 @@ class RenderConfig:
     visibility_threshold: float = 0.5
     point_radius: int = 4
     line_thickness: int = 2
-    point_color: tuple[int, int, int] = (255, 0, 0)      # BGR
+    point_color: tuple[int, int, int] = (255, 0, 0)  # BGR
     connection_color: tuple[int, int, int] = (255, 255, 255)
     show_fps: bool = True
     show_status: bool = True
@@ -62,8 +66,7 @@ class RenderConfig:
 
 @dataclass(slots=True)
 class MatcherConfig:
-    """
-    Default settings for the pose matching engine (see PoseMatcher).
+    """Default settings for the pose matching engine (see PoseMatcher).
 
     For a match, the unit vector of the live bone (line between two landmarks)
     must match within some tolerance the unit vector of a saved bone.
@@ -94,9 +97,7 @@ class MatcherConfig:
 
 @dataclass(slots=True)
 class InputConfig:
-    """
-    Settings for keystroke simulation (see InputController).
-    """
+    """Settings for keystroke simulation (see InputController)."""
 
     # Minimum seconds between successive key presses. A new press requested
     # sooner than this after the previous one is deferred until the window
@@ -106,9 +107,7 @@ class InputConfig:
 
 @dataclass(slots=True)
 class SequencerConfig:
-    """
-    Settings for start-pose -> target-pose sequences (see PoseSequencer).
-    """
+    """Settings for start-pose -> target-pose sequences (see PoseSequencer)."""
 
     # Seconds an armed sequence stays armed after its start pose was last
     # matched; None = never expires. Each target's hold_duration_seconds is

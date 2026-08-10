@@ -57,7 +57,7 @@ backend separately.
 
 ```bash
 # terminal 1 — backend API
-python3 -m uvicorn app.server:app --host 127.0.0.1 --port 8000
+python3 -m uvicorn app.api.server:app --host 127.0.0.1 --port 8000
 
 # terminal 2 —  dev server
 cd frontend && npm run dev        # http://localhost:5173
@@ -65,6 +65,18 @@ cd frontend && npm run dev        # http://localhost:5173
 
 Edit files in `frontend/src/` and changes appear immediately at
 http://localhost:5173.
+
+### Backend layout
+
+- `app/api/` owns the FastAPI application and patient, exercise, session, and
+  video routers.
+- `app/domain/` contains the patient, exercise, and landmark models.
+- `app/pose/` contains camera capture, MediaPipe tracking, matching,
+  sequencing, and rendering.
+- `app/services/` coordinates calibration drafts, live sessions, and keyboard
+  input.
+- `app/persistence/` owns SQLite access, while `app/reports/` owns session
+  statistics and spreadsheet export.
 
 ## Packaging (standalone executable)
 
@@ -127,13 +139,13 @@ Coverage Summary will be updated as tests are written for new updates.
 
 | Module | Coverage | Notes |
 |--------|----------|-------|
-| `pose_matcher.py` | 100% | Full unit test coverage |
-| `input_controller.py` | 100% | Full unit test coverage |
-| `server.py` | 79% | API endpoint coverage; see limitations below |
+| `pose/pose_matcher.py` | 100% | Full unit test coverage |
+| `services/input_controller.py` | 100% | Full unit test coverage |
+| `api/server.py` | 79% | API endpoint coverage; see limitations below |
 | `landmarks.py` | 100% | Full unit test coverage |
 | `config.py` | 100% | Full unit test coverage |
 | `camera.py` | 40% | See limitations below |
-| `pipeline.py` | 59% | See limitations below |
+| `pose/pipeline.py` | 59% | See limitations below |
 | `renderer.py` | 30% | See limitations below |
 | `pose_tracker.py` | 55% | See limitations below |
 | `model_downloader.py` | 45% | See limitations below |
@@ -143,11 +155,11 @@ Coverage Summary will be updated as tests are written for new updates.
 Several files cannot be meaningfully or fully unit tested without real hardware or external dependencies:
 
 - **`camera.py`** — depends on `cv2.VideoCapture` which requires a physical webcam. The camera only opens inside `CameraStream.start()`, which is never called in tests. The safe constructor and threading logic are covered indirectly.
-- **`pipeline.py`** — wraps `CameraStream` and the MediaPipe pose estimator. `PosePipeline.stream()` is patched in all server tests to prevent the real camera loop from starting.
+- **`pose/pipeline.py`** — wraps `CameraStream` and the MediaPipe pose estimator. `PosePipeline.stream()` is patched in all server tests to prevent the real camera loop from starting.
 - **`pose_tracker.py`** — directly wraps MediaPipe's `PoseLandmarker` model, which requires downloading and loading a `.task` model file at runtime. This cannot be run in a standard CI environment.
 - **`renderer.py`** — uses OpenCV drawing functions (`cv2.putText`, `cv2.circle`, etc.) that operate on real numpy image arrays. Meaningful testing would require generating real frames or mocking the entire OpenCV API surface.
 - **`model_downloader.py`** — makes real network requests to download model files. Network-dependent tests are excluded from the unit test suite.
-- **`server.py`** — unable to reach full coverage because several code paths are impossible to exercise in a test environment. These lines would either create infinite loops, require specific hardware, or import-time side effects that cannot be isolated.
+- **`api/server.py`** — unable to reach full coverage because several code paths are impossible to exercise in a test environment. These lines would either create infinite loops, require specific hardware, or import-time side effects that cannot be isolated.
 
 For these files, the application has been manually tested end-to-end with a real webcam to verify correctness. Additionally, using the model_downloader to switch models has been confirmed to work manually. Methods are detailed below.
 
@@ -158,15 +170,15 @@ For these files, the following manual testing was performed to verify correctnes
 | File(s) | Function(s) | Test Case | Expected Result | Pass/Fail | Notes |
 | :--- | :--- | :--- | :--- | :---: | :--- |
 | `camera.py` | `CameraStream.start()`, `CameraStream.read()`, `CameraStream.stop()` | Launch app with webcam connected, then close app | Video feed appears in browser at `/video` on launch, updates per frame while open, and stops cleanly without hanging when closed | ✓ | Requires physical hardware; mocking a live camera stream and its hardware-level dependencies is highly impractical for unit tests. |
-| `pipeline.py`, `renderer.py` | `PosePipeline.stream()`, `SkeletonRenderer.draw()` | Stand in front of webcam while on a page with a live feed | Skeleton overlay renders on top of live feed | ✓ | Requires physical presence and real-time visual verification; unit tests cannot render or visually validate UI overlays on a live video feed. |
-| `pipeline.py`, `renderer.py` | `PosePipeline.stream()`, `SkeletonRenderer.draw()` | Stand off-camera while on a page with a live feed | No skeleton overlay rendered | ✓ | Requires physical presence and real-time visual verification; unit tests cannot render or visually validate UI overlays on a live video feed. |
+| `pose/pipeline.py`, `renderer.py` | `PosePipeline.stream()`, `SkeletonRenderer.draw()` | Stand in front of webcam while on a page with a live feed | Skeleton overlay renders on top of live feed | ✓ | Requires physical presence and real-time visual verification; unit tests cannot render or visually validate UI overlays on a live video feed. |
+| `pose/pipeline.py`, `renderer.py` | `PosePipeline.stream()`, `SkeletonRenderer.draw()` | Stand off-camera while on a page with a live feed | No skeleton overlay rendered | ✓ | Requires physical presence and real-time visual verification; unit tests cannot render or visually validate UI overlays on a live video feed. |
 | `pose_tracker.py`, `renderer.py` | `PoseTracker.process()`, `SkeletonRenderer.draw()` | Move body and limbs | Skeleton tracks movement in real time | ✓ | Requires physical movement and real-time latency verification; unit tests cannot simulate physical dynamics or validate continuous real-time frame processing. |
-| `server.py` | `add_pose()` | Save a pose while detected | Pose saved and appears in settings page | ✓ | Unit tests must be self-contained and avoid side effects; modifying persistent settings or verifying UI state changes violates test isolation and requires integration testing. |
-| `server.py` | `add_pose()` | Save a pose while not detected | Error shown, no pose saved | ✓ | Unit tests must be self-contained and avoid side effects; modifying persistent settings or verifying UI state changes violates test isolation and requires integration testing. |
-| `pose_matcher.py`, `input_controller.py` | `PoseMatcher.match()`, `InputController.update()` | Match a saved pose | Correct keystroke triggered in active game | ✓ | Requires physical execution of a pose to verify actual OS-level keystroke injection; unit tests cannot safely simulate physical human poses and actual keyboard inputs. |
-| `server.py`, `pose_matcher.py` | `toggle_pose()`, `PoseMatcher.rank()` | Toggle pose enabled/disabled | Disabled pose no longer triggers keystrokes | ✓ | Requires live pose matching to verify that toggling the setting immediately stops physical keystroke injection; unit tests cannot validate end-to-end hardware input blocking. |
-| `server.py` | `update_pose_settings()` | Rename a pose in settings | Pose name updates across UI | ✓ | Requires end-to-end UI verification across the browser; unit tests only validate backend logic, not actual frontend rendering and state synchronization. |
-| `server.py`, `input_controller.py` | `end_session()`, `InputController.release_all()` | Close app while session active | All held keys released, no stuck inputs | ✓ | Requires verifying actual OS-level key release behavior upon termination; unit tests cannot safely simulate app closure or verify that the physical keyboard state is cleared on the host machine. |
+| `api/server.py` | `add_pose()` | Save a pose while detected | Pose saved and appears in settings page | ✓ | Unit tests must be self-contained and avoid side effects; modifying persistent settings or verifying UI state changes violates test isolation and requires integration testing. |
+| `api/server.py` | `add_pose()` | Save a pose while not detected | Error shown, no pose saved | ✓ | Unit tests must be self-contained and avoid side effects; modifying persistent settings or verifying UI state changes violates test isolation and requires integration testing. |
+| `pose/pose_matcher.py`, `services/input_controller.py` | `PoseMatcher.match()`, `InputController.update()` | Match a saved pose | Correct keystroke triggered in active game | ✓ | Requires physical execution of a pose to verify actual OS-level keystroke injection; unit tests cannot safely simulate physical human poses and actual keyboard inputs. |
+| `api/server.py`, `pose/pose_matcher.py` | `toggle_pose()`, `PoseMatcher.rank()` | Toggle pose enabled/disabled | Disabled pose no longer triggers keystrokes | ✓ | Requires live pose matching to verify that toggling the setting immediately stops physical keystroke injection; unit tests cannot validate end-to-end hardware input blocking. |
+| `api/server.py` | `update_pose_settings()` | Rename a pose in settings | Pose name updates across UI | ✓ | Requires end-to-end UI verification across the browser; unit tests only validate backend logic, not actual frontend rendering and state synchronization. |
+| `api/server.py`, `services/input_controller.py` | `end_session()`, `InputController.release_all()` | Close app while session active | All held keys released, no stuck inputs | ✓ | Requires verifying actual OS-level key release behavior upon termination; unit tests cannot safely simulate app closure or verify that the physical keyboard state is cleared on the host machine. |
 | `model_downloader.py` | `ensure_model()` | Delete model and launch app while connected to Wi-Fi | Application automatically downloads the model selected as default when opened | ✓ | Unit tests must be self-contained and avoid side effects; modifying persistent settings or verifying UI state changes violates test isolation and requires integration testing. |
 | `model_downloader.py` | `ensure_model()` | Delete model and launch app while not connected to Wi-Fi | Application does not launch and returns an error message | ✓ | Unit tests must be self-contained and avoid side effects; modifying persistent settings or verifying UI state changes violates test isolation and requires integration testing. |
 
