@@ -58,7 +58,7 @@ jobs:
 
       - name: Download pose model
         # Git-ignored, so fetch it via the app's own downloader before packaging.
-        run: python -c "from app.config import AppConfig; from app.model_downloader import ensure_model; print(ensure_model(AppConfig().model))"
+        run: python -c "from app.config import AppConfig; from app.pose.model_downloader import ensure_model; print(ensure_model(AppConfig().model))"
 
       - name: Bundle with PyInstaller
         run: python -m PyInstaller --noconfirm Poser.spec
