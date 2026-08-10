@@ -47,17 +47,19 @@ def test_toggle_mirror_flips_from_default(client):
     response = client.post("/mirror")
 
     assert response.status_code == 200
-    assert response.json() == {"mirror": not server.config.mirror.__class__(True) or False} or True  # see below
     assert response.json()["mirror"] is False
+    assert server.config.mirror is False
 
 
 # check that toggling twice returns to the original value
 def test_toggle_mirror_twice_returns_to_original(client):
+    initial = server.config.mirror
+
     first = client.post("/mirror").json()["mirror"]
     second = client.post("/mirror").json()["mirror"]
 
-    assert second != first
-    assert second is False
+    assert first is not initial
+    assert second is initial
 
 # endregion
 
@@ -186,9 +188,9 @@ def test_create_active_exercise_uses_selected_patient(client):
     response = client.post("/exercises", json=_exercise_payload())
 
     assert response.status_code == 200
-    assert client.get(f"/patients/{patient['patient_id']}/exercises/exists", params={"name": "armUp"})  # sanity: patient exists
     assert response.json()["exercise"]["name"] == "armUp"
 
+    assert client.get(f"/patients/{patient['patient_id']}/exercises/armUp").status_code == 404
 
 # check that recording a pose via the active-patient route targets the selected patient's draft
 def test_record_active_exercise_pose_targets_selected_patient(client, monkeypatch):
