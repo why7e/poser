@@ -232,6 +232,12 @@ Tests validation and error handling, including:
 - Exercise creation validation
 - Exercise editing validation
 
+#### `user-guide-happy-path.cy.js`
+Tests:
+- Basic user guide navigation and accessibility
+- Sidebar interactions
+- Correct content rendering for each guide section
+
 #### Helper Functions
 
 Shared helper functions are located in:
