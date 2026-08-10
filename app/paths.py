@@ -1,6 +1,6 @@
-"""
-Filesystem locations that behave correctly both in development and when the app
-is frozen into an executable by PyInstaller.
+"""Resolve filesystem locations in development and frozen builds.
+
+These paths behave correctly when the app is frozen by PyInstaller.
 
 Two kinds of location:
 
@@ -28,15 +28,23 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
 def _is_frozen() -> bool:
-    """True when running from a PyInstaller-built executable."""
+    """Return whether the process is a PyInstaller-built executable.
+
+    Returns:
+        bool.
+
+    """
     return getattr(sys, "frozen", False)
 
 
 def resource_dir() -> Path:
-    """
-    Directory holding read-only bundled assets (frontend build, model file).
+    """Directory holding read-only bundled assets (frontend build, model file).
 
     Frozen: ``sys._MEIPASS`` (PyInstaller's unpack dir). Dev: the project root.
+
+    Returns:
+        Path.
+
     """
     if _is_frozen():
         return Path(sys._MEIPASS)  # type: ignore[attr-defined]
@@ -44,13 +52,16 @@ def resource_dir() -> Path:
 
 
 def user_data_path() -> Path:
-    """
-    Writable per-user directory for the pose library and captured images.
+    r"""Return the writable per-user directory for the pose library and images.
 
     Frozen: an OS-appropriate app-data dir (e.g. ``~/Library/Application
     Support/Poser`` on macOS, ``%LOCALAPPDATA%\\Poser`` on Windows). Dev: the
     project root, so ``python -m app`` keeps reading/writing ``poses.json`` and
     ``data/`` exactly where it always has. The directory is created if missing.
+
+    Returns:
+        Path.
+
     """
     if _is_frozen():
         path = Path(user_data_dir(APP_NAME, appauthor=False))

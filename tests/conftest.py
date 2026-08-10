@@ -1,19 +1,17 @@
+import os
 from unittest.mock import patch
+
+os.environ.setdefault("PYNPUT_BACKEND", "dummy")
 import pytest
 from fastapi.testclient import TestClient
 
 
 @pytest.fixture
 def client():
-    # temporarily replaces the real .stream method with a fake one
-    # for as long as we are inside this 'with' block.
-    with patch("app.pipeline.PosePipeline.stream", return_value=iter([])):
+    # Avoid camera/model initialisation while importing the API application.
+    with patch("app.pose.pipeline.PosePipeline") as pipeline_type:
+        pipeline_type.return_value.stream.return_value = iter([])
 
-        # import server.py now that the fake is active.
-        from app import server
+        from app.api import server
 
-        # wrap the real FastAPI app in a TestClient.
-        test_client = TestClient(server.app)
-
-        # hand the client to whichever test asked for it.
-        yield test_client
+        yield TestClient(server.app)

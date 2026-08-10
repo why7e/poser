@@ -1,4 +1,4 @@
-from app.landmarks import Landmark, PoseLandmark, PoseResult
+from app.domain.landmarks import Landmark, PoseLandmark, PoseResult
 
 def _make_full_pose_result():
     # 33 landmarks to match the full MediaPipe skeleton

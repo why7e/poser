@@ -1,6 +1,4 @@
-"""
-Loads MediaPipe pose estimation model. Download if not available (on first run)
-"""
+"""Loads MediaPipe pose estimation model. Download if not available (on first run)."""
 
 from __future__ import annotations
 
@@ -8,7 +6,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from .config import ModelConfig, ModelVariant, APP_NAME
+from ..config import ModelConfig, ModelVariant, APP_NAME
 
 _BASE = "https://storage.googleapis.com/mediapipe-models/pose_landmarker"
 _MODEL_URLS: dict[ModelVariant, str] = {
@@ -19,7 +17,15 @@ _MODEL_URLS: dict[ModelVariant, str] = {
 
 
 def ensure_model(config: ModelConfig) -> Path:
-    """Return the local path to the model file, downloading it if missing."""
+    """Return the local path to the model file, downloading it if missing.
+
+    Args:
+        config: Configuration controlling this operation (ModelConfig).
+
+    Returns:
+        Path.
+
+    """
     path = config.resolve_path()
     if path.exists() and path.stat().st_size > 0:
         return path
@@ -53,6 +59,6 @@ def ensure_model(config: ModelConfig) -> Path:
             f"Details: {e}\n"
             "Please check your internet connection and ensure you have write permissions."
         ) from e
-        
+
     print(f"[{APP_NAME}] Saved model to {path}")
     return path

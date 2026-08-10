@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from app.pose_matcher import (
+from app.pose.pose_matcher import (
     PoseMatcher,
     MatchResult,
     SavedPose,
@@ -11,7 +11,7 @@ from app.pose_matcher import (
     _angle_between,
     _MIN_BONE_LENGTH,
 )
-from app.landmarks import Landmark, WorldLandmark, PoseResult
+from app.domain.landmarks import Landmark, WorldLandmark, PoseResult
 from app.config import MatcherConfig
 
 # HELPER function to create a PoseResult object for testing

@@ -31,6 +31,12 @@ class SessionStats:
 
     def __init__(self) -> None:
         # Session metadata
+        """Initialize the instance from the supplied dependencies and settings.
+
+        Returns:
+            None.
+
+        """
         self.patient_id: str | None = None
         self.started_at: datetime | None = None
         self.ended_at: datetime | None = None
@@ -40,11 +46,24 @@ class SessionStats:
 
     @property
     def total_hits(self) -> int:
-        """Return the total number of completed repetitions."""
+        """Return the total number of completed repetitions.
+
+        Returns:
+            int.
+
+        """
         return len(self.hit_records)
 
     def start(self, patient_id: str) -> None:
-        """Start a new session and clear the previous session's data."""
+        """Start a new session and clear the previous session's data.
+
+        Args:
+            patient_id: Patient identifier (str).
+
+        Returns:
+            None.
+
+        """
         self.patient_id = patient_id
         self.started_at = datetime.now()
         self.ended_at = None
@@ -52,17 +71,28 @@ class SessionStats:
         self.hit_records.clear()
 
     def end(self) -> None:
-        """Mark the current session as finished."""
+        """Mark the current session as finished.
+
+        Returns:
+            None.
+
+        """
         if self.started_at is not None and self.ended_at is None:
             self.ended_at = datetime.now()
 
     def record(self, match: Any) -> int:
-        """
-        Record one completed target-pose repetition.
+        """Record one completed target-pose repetition.
 
         The PoseSequencer should call this only when decision.tap is produced.
 
         Returns the repetition count for the matching exercise.
+
+        Args:
+            match: Match (Any).
+
+        Returns:
+            int.
+
         """
         if self.started_at is None:
             return 0
@@ -92,46 +122,37 @@ class SessionStats:
                 pose_name=pose_name or exercise_name,
                 hit_number=hit_number,
                 timestamp=datetime.now(),
-                score=self._safe_float(
-                    getattr(match, "score", 0.0)
-                ),
-                mean_error_deg=self._safe_float(
-                    getattr(match, "mean_error_deg", 0.0)
-                ),
-                max_error_deg=self._safe_float(
-                    getattr(match, "max_error_deg", 0.0)
-                ),
+                score=self._safe_float(getattr(match, "score", 0.0)),
+                mean_error_deg=self._safe_float(getattr(match, "mean_error_deg", 0.0)),
+                max_error_deg=self._safe_float(getattr(match, "max_error_deg", 0.0)),
             )
         )
 
         return hit_number
 
     def to_dict(self) -> dict[str, Any]:
-        """Return JSON-compatible session data."""
+        """Return JSON-compatible session data.
+
+        Returns:
+            dict[str, Any].
+
+        """
         duration_seconds: float | None = None
 
         if self.started_at is not None:
             effective_end = self.ended_at or datetime.now()
-            duration_seconds = (
-                effective_end - self.started_at
-            ).total_seconds()
+            duration_seconds = (effective_end - self.started_at).total_seconds()
 
         return {
             "patient_id": self.patient_id,
             "started_at": (
-                self.started_at.isoformat()
-                if self.started_at is not None
-                else None
+                self.started_at.isoformat() if self.started_at is not None else None
             ),
             "ended_at": (
-                self.ended_at.isoformat()
-                if self.ended_at is not None
-                else None
+                self.ended_at.isoformat() if self.ended_at is not None else None
             ),
             "duration_seconds": (
-                round(duration_seconds, 2)
-                if duration_seconds is not None
-                else None
+                round(duration_seconds, 2) if duration_seconds is not None else None
             ),
             "total_hits": self.total_hits,
             "target_hits": dict(self.target_hits),
@@ -155,7 +176,16 @@ class SessionStats:
         *,
         patient: Any | None = None,
     ) -> Path:
-        """Export the session statistics to an Excel workbook."""
+        """Export the session statistics to an Excel workbook.
+
+        Args:
+            output_path: Destination filesystem path (str | Path).
+            patient: Patient being processed (Any | None).
+
+        Returns:
+            Path.
+
+        """
         if self.started_at is None:
             raise ValueError("No session statistics are available.")
 
@@ -197,6 +227,19 @@ class SessionStats:
         session_duration: Any,
         header_fill: PatternFill,
     ) -> None:
+        """Create summary sheet.
+
+        Args:
+            workbook: Workbook (Workbook).
+            patient: Patient being processed (Any | None).
+            effective_end: Effective end (datetime).
+            session_duration: Session duration (Any).
+            header_fill: Header fill (PatternFill).
+
+        Returns:
+            None.
+
+        """
         sheet = workbook.active
         sheet.title = "Session Summary"
 
@@ -233,9 +276,7 @@ class SessionStats:
         sheet.append(["Exercise", "Completed repetitions"])
         summary_header_row = sheet.max_row
 
-        for exercise_name, count in sorted(
-            self.target_hits.items()
-        ):
+        for exercise_name, count in sorted(self.target_hits.items()):
             sheet.append([exercise_name, count])
         ### Sheet Formatting ###
 
@@ -266,9 +307,7 @@ class SessionStats:
                 "Session started",
                 "Session ended",
             }:
-                value_cell.number_format = (
-                    "dd/mm/yyyy hh:mm:ss"
-                )
+                value_cell.number_format = "dd/mm/yyyy hh:mm:ss"
             # Format duration
             if label == "Session duration":
                 value_cell.number_format = "[h]:mm:ss"
@@ -282,9 +321,17 @@ class SessionStats:
         workbook: Workbook,
         header_fill: PatternFill,
     ) -> None:
-        sheet = workbook.create_sheet(
-            "Repetition Details"
-        )
+        """Create detail sheet.
+
+        Args:
+            workbook: Workbook (Workbook).
+            header_fill: Header fill (PatternFill).
+
+        Returns:
+            None.
+
+        """
+        sheet = workbook.create_sheet("Repetition Details")
 
         headers = [
             "Exercise",
@@ -315,9 +362,7 @@ class SessionStats:
         for cell in sheet[1]:
             cell.font = Font(bold=True)
             cell.fill = header_fill
-            cell.alignment = Alignment(
-                horizontal="center"
-            )
+            cell.alignment = Alignment(horizontal="center")
 
         for row_number in range(
             2,
@@ -359,9 +404,13 @@ class SessionStats:
         sheet.freeze_panes = "A2"
         sheet.auto_filter.ref = sheet.dimensions
 
-
     def copy(self) -> "SessionStats":
-        """Create an independent snapshot of the session statistics."""
+        """Create an independent snapshot of the session statistics.
+
+        Returns:
+            'SessionStats'.
+
+        """
         snapshot = SessionStats()
 
         snapshot.patient_id = self.patient_id
@@ -374,8 +423,18 @@ class SessionStats:
         snapshot.hit_records = deepcopy(self.hit_records)
 
         return snapshot
+
     @staticmethod
     def _safe_float(value: Any) -> float:
+        """Convert float.
+
+        Args:
+            value: Value (Any).
+
+        Returns:
+            float.
+
+        """
         try:
             return float(value)
         except (TypeError, ValueError):

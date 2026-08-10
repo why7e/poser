@@ -1,6 +1,4 @@
-"""
-Allow ``python -m app`` to launch the application.
-"""
+"""Allow ``python -m app`` to launch the application."""
 
 from __future__ import annotations
 

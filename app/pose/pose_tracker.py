@@ -1,5 +1,4 @@
-"""
-MediaPipe Tasks Pose Landmarker wrapper.
+"""MediaPipe Tasks Pose Landmarker wrapper.
 
 Converts frames in and plain ``PoseResult`` objects out.
 The ``PoseEstimator`` Protocol documents the seam where a different
@@ -16,28 +15,54 @@ import numpy as np
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision
 
-from .config import ModelConfig
-from .landmarks import Landmark, PoseResult, WorldLandmark
+from ..config import ModelConfig
+from ..domain.landmarks import Landmark, PoseResult, WorldLandmark
 from .model_downloader import ensure_model
 
 
 class PoseEstimator(Protocol):
     """Interface the pipeline relies on. Implement this to swap models."""
 
-    def process(self, frame_bgr: np.ndarray, timestamp_ms: int) -> PoseResult: ...
+    def process(self, frame_bgr: np.ndarray, timestamp_ms: int) -> PoseResult:
+        """Convert a BGR frame into a timestamped pose-estimation result.
 
-    def close(self) -> None: ...
+        Args:
+            frame_bgr: Current BGR image frame (np.ndarray).
+            timestamp_ms: Frame timestamp in milliseconds (int).
+
+        Returns:
+            PoseResult.
+
+        """
+        ...
+
+    def close(self) -> None:
+        """Release estimator resources.
+
+        Returns:
+            None.
+
+        """
+        ...
 
 
 class PoseTracker:
-    """
-    MediaPipe-backed estimator running in synchronous VIDEO mode.
+    """MediaPipe-backed estimator running in synchronous VIDEO mode.
 
     VIDEO mode returns results in order on the calling thread, which keeps the
     overlay perfectly in sync with the frame it was computed from.
     """
 
     def __init__(self, config: ModelConfig) -> None:
+        """Initialize the instance from the supplied dependencies and settings.
+
+        Args:
+            config: Configuration controlling this operation (ModelConfig).
+
+        Returns:
+            None.
+
+        """
         model_path = str(ensure_model(config))
         options = vision.PoseLandmarkerOptions(
             base_options=mp_python.BaseOptions(model_asset_path=model_path),
@@ -52,6 +77,16 @@ class PoseTracker:
         self._last_ts = -1
 
     def process(self, frame_bgr: np.ndarray, timestamp_ms: int) -> PoseResult:
+        """Run MediaPipe on a BGR frame and convert its landmarks into domain models.
+
+        Args:
+            frame_bgr: Current BGR image frame (np.ndarray).
+            timestamp_ms: Frame timestamp in milliseconds (int).
+
+        Returns:
+            PoseResult.
+
+        """
         height, width = frame_bgr.shape[:2]
 
         # MediaPipe requires that all frame timestamps be sequential
@@ -89,10 +124,31 @@ class PoseTracker:
         )
 
     def close(self) -> None:
+        """Close the underlying MediaPipe landmarker.
+
+        Returns:
+            None.
+
+        """
         self._landmarker.close()
 
     def __enter__(self) -> "PoseTracker":
+        """Enters the managed resource context and return the resource.
+
+        Returns:
+            'PoseTracker'.
+
+        """
         return self
 
     def __exit__(self, *exc) -> None:
+        """Exit the managed resource context and release its resources.
+
+        Args:
+            exc: Exc (unspecified type).
+
+        Returns:
+            None.
+
+        """
         self.close()
