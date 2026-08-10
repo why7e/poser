@@ -1,17 +1,26 @@
-import { useState, useRef, useEffect } from 'react';
-import styles from '../../styles/MoreActionsMenu.module.css';
-import moreActionsIcn from '../../assets/more-actions-icon.png';
-import launchIcn from '../../assets/launch-icon.png';
-import deleteIcn from '../../assets/delete-icon.png';
-import editDetailsIcn from '../../assets/edit-details-icon.png';
+import { useState, useRef, useEffect } from "react";
+import styles from "../../styles/MoreActionsMenu.module.css";
+import moreActionsIcn from "../../public/more-actions-icon.png";
+import launchIcn from "../../public/launch-icon.png";
+import deleteIcn from "../../public/delete-icon.png";
+import editDetailsIcn from "../../public/edit-details-icon.png";
 
 const MENU_WIDTH_ESTIMATE = 210;
 
+/**
+ * MoreActionsMenu: ⋮ dropdown menu used on patient cards/rows, offers
+ * launch session, edit, and delete actions. Closes on outside click and
+ * flips its alignment to stay within the viewport near screen edges
+ * @param {Function} onLaunchSession - called when "Launch Session" is chosen
+ * @param {Function} onEdit - called when "Edit Patient Details" is chosen
+ * @param {Function} onDelete - called when "Delete Patient" is chosen
+ */
 function MoreActionsMenu({ onLaunchSession, onEdit, onDelete }) {
   const [isOpen, setIsOpen] = useState(false);
   const [alignRight, setAlignRight] = useState(false);
   const wrapperRef = useRef(null);
 
+  // Closes the menu when the user clicks anywhere outside of it.
   useEffect(() => {
     if (!isOpen) return;
     const handleClickOutside = (e) => {
@@ -19,10 +28,16 @@ function MoreActionsMenu({ onLaunchSession, onEdit, onDelete }) {
         setIsOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isOpen]);
 
+  /**
+   * Function that opens/closes the menu
+   *  Before opening, measures the remaining space to the right of the button
+   *  so the menu can flip to align right near the edge of the screen instead of 
+   *  overflowing off-screen
+   */
   const handleToggle = (e) => {
     e.stopPropagation();
     if (!isOpen && wrapperRef.current) {
@@ -34,6 +49,11 @@ function MoreActionsMenu({ onLaunchSession, onEdit, onDelete }) {
     setIsOpen((prev) => !prev);
   };
 
+  /**
+   * Function that closes the menu and runs the selected action's callback.
+   * @param {Function} callback - the action handler to invoke
+   *   (onLaunchSession, onEdit, or onDelete).
+   */
   const handleAction = (callback) => {
     setIsOpen(false);
     callback();
@@ -51,6 +71,7 @@ function MoreActionsMenu({ onLaunchSession, onEdit, onDelete }) {
       </button>
 
       {isOpen && (
+        // more action menu consists of three buttons for clincian to use
         <div
           className={`${styles.actionsMenu} ${alignRight ? styles.alignRight : styles.alignLeft}`}
           onClick={(e) => e.stopPropagation()}

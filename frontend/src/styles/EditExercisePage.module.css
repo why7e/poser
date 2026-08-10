@@ -289,6 +289,14 @@ input.fieldInput {
   cursor: not-allowed;
 }
 
+.description {
+  margin: -0.3rem 0 0.8rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: #5a6475;
+}
+
 .detectionGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;

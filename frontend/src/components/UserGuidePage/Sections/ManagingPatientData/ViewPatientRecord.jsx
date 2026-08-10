@@ -1,18 +1,27 @@
-import GuideSection from '../../GuideSection';
-import Step from '../../Step';
-import stepStyles from '../../../../styles/Step.module.css';
-import patientListViewIcon from '../../../../assets/screenshots/patient-list-view-icon.png';
-import patientCardClick from '../../../../assets/screenshots/patient-card-click.png';
-import patientDetailView from '../../../../assets/screenshots/patient-detail-view.png';
-import arrowIcn from '../../../../assets/right-arrow.png';
+import GuideSection from "../../GuideSection";
+import Step from "../../Step";
+import stepStyles from "../../../../styles/Step.module.css";
+import patientListViewIcon from "../../../../public/screenshots/patient-list-view-icon.png";
+import patientCardClick from "../../../../public/screenshots/patient-card-click.png";
+import patientDetailView from "../../../../public/screenshots/patient-detail-view.png";
+import arrowIcn from "../../../../public/right-arrow.png";
 
+/**
+ * ViewPatientRecord: user guide section covering how to view a patient's
+ * personal details and previously saved exercise mappings.
+ * @param {Function} onNavigate - called with a section id to jump to the
+ *   next section in the guide ("add new exercise").
+ */
 function ViewPatientRecord({ onNavigate }) {
   return (
     <GuideSection
       id="view-full-record"
       title="View Full Patient Record"
-      description="Cross reference or audit patient's personal details and/or their previously saved exercise mappings"
-      onNext={() => onNavigate('add-new-exercise')}
+      description={
+        `Cross reference or audit patient's personal details and/or their 
+        previously saved exercise mappings`
+      }
+      onNext={() => onNavigate("add-new-exercise")}
       nextLabel="Add New Exercise"
     >
       <Step

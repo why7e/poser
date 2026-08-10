@@ -1,4 +1,13 @@
-export function toPynputKey(event) {
+/**
+ * toPynputKey: translates a browser KeyboardEvent into a pynput-compatible key 
+ * name, so key bindings captured in the UI can be sent to (and matched against)
+ * the backend
+ * @param {KeyboardEvent} event
+ * @returns {string|null} the pynput key name, or null if the key isn't
+ *   supported
+ */
+export const toPynputKey = (event) => {
+  // Special/named keys that don't map 1:1 onto pynput's naming
   const keyMap = {
     " ": "space",
     Enter: "enter",
@@ -31,8 +40,13 @@ export function toPynputKey(event) {
   }
 
   return null;
-}
+};
 
-export function formatKeyDisplay(keystroke) {
+/**
+ * formatKeyDisplay: formats a stored keystroke value for display in the UI
+ * @param {string|null|undefined} keystroke
+ * @returns {string} the keystroke, or an empty string if unset.
+ */
+export const formatKeyDisplay = (keystroke) => {
   return keystroke || "";
-}
+};

@@ -1,7 +1,14 @@
-import styles from '../../../styles/AddPatientModal.module.css';
-import usePatientForm from './usePatientForm.js';
-import { PATIENT_NAME_MAX_LENGTH } from '../../../utils/patientName.js';
+import styles from "../../../styles/AddPatientModal.module.css";
+import usePatientForm from "./usePatientForm.js";
+import { PATIENT_NAME_MAX_LENGTH } from "../../../utils/patientName.js";
 
+/**
+ * AddPatientModal: modal form for onboarding a new patient
+ *  - Shared field state, validation, and photo handling come from the usePatientForm hook
+ * @param {Function} onClose - called to dismiss the modal without saving
+ * @param {Function} onAdd - called with the built patient payload on submit;
+ *   should reject/throw if the save fails so the error can be surfaced here
+ */
 function AddPatientModal({ onClose, onAdd }) {
   const {
     REHAB_TYPES,
@@ -20,6 +27,8 @@ function AddPatientModal({ onClose, onAdd }) {
     buildPayload,
   } = usePatientForm();
 
+  // Function validates fields, builds the payload (resolves the photo to base64)
+  // and delegates the actual save to the parent via onAdd.
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
@@ -30,9 +39,9 @@ function AddPatientModal({ onClose, onAdd }) {
       const newPatient = await buildPayload();
       await onAdd(newPatient);
     } catch (err) {
-      console.error('Failed to add patient:', err);
+      console.error("Failed to add patient:", err);
       setSubmitError(
-        err?.message || 'Something went wrong while adding the patient. Please try again.'
+        err?.message || "Something went wrong while adding the patient. Please try again."
       );
     } finally {
       setIsSubmitting(false);
@@ -71,7 +80,7 @@ function AddPatientModal({ onClose, onAdd }) {
               )}
               <div className={styles.photoUploadActions}>
                 <label htmlFor="photo" className={styles.photoUploadBtn}>
-                  {photoFile ? 'Change Photo' : 'Upload Photo'}
+                  {photoFile ? "Change Photo" : "Upload Photo"}
                 </label>
                 <input
                   id="photo"
@@ -96,7 +105,7 @@ function AddPatientModal({ onClose, onAdd }) {
             </div>
           </div>
 
-          {/* name fields row */}
+          {/* first name and last name fields row */}
           <div className={styles.row}>
             <div className={styles.field}>
               <label 
@@ -106,14 +115,14 @@ function AddPatientModal({ onClose, onAdd }) {
                 First Name
               </label>
               <input
-                className={`${styles.fieldInput} ${errors.firstName ? styles.inputError : ''}`}
+                className={`${styles.fieldInput} ${errors.firstName ? styles.inputError : ""}`}
                 id="firstName"
                 type="text"
                 maxLength={PATIENT_NAME_MAX_LENGTH}
                 value={firstName}
                 onChange={(e) => {
                   setFirstName(e.target.value);
-                  clearError('firstName');
+                  clearError("firstName");
                 }}
               />
               {errors.firstName && (
@@ -128,14 +137,14 @@ function AddPatientModal({ onClose, onAdd }) {
                 Last Name
               </label>
               <input
-                className={`${styles.fieldInput} ${errors.lastName ? styles.inputError : ''}`}
+                className={`${styles.fieldInput} ${errors.lastName ? styles.inputError : ""}`}
                 id="lastName"
                 type="text"
                 maxLength={PATIENT_NAME_MAX_LENGTH}
                 value={lastName}
                 onChange={(e) => {
                   setLastName(e.target.value);
-                  clearError('lastName');
+                  clearError("lastName");
                 }}
               />
               {errors.lastName && (
@@ -154,13 +163,13 @@ function AddPatientModal({ onClose, onAdd }) {
                   Medical Record Number (MRN)
               </label>
               <input
-                className={`${styles.fieldInput} ${errors.mrn ? styles.inputError : ''}`}
+                className={`${styles.fieldInput} ${errors.mrn ? styles.inputError : ""}`}
                 id="mrn"
                 type="text"
                 value={mrn}
                 onChange={(e) => {
                   setMrn(e.target.value);
-                  clearError('mrn');
+                  clearError("mrn");
                 }}
               />
               {errors.mrn && (
@@ -175,13 +184,13 @@ function AddPatientModal({ onClose, onAdd }) {
                 Date of Birth (D.O.B)
               </label>
               <input
-                className={`${styles.fieldInput} ${errors.birthDate ? styles.inputError : ''}`}
+                className={`${styles.fieldInput} ${errors.birthDate ? styles.inputError : ""}`}
                 id="birthDate"
                 type="date"
                 value={birthDate}
                 onChange={(e) => {
                   setBirthDate(e.target.value);
-                  clearError('birthDate');
+                  clearError("birthDate");
                 }}
               />
               {errors.birthDate && (
@@ -190,7 +199,7 @@ function AddPatientModal({ onClose, onAdd }) {
             </div>
           </div>
 
-          {/* gender and rehabilitation type */}
+          {/* gender and rehabilitation type row */}
           <div className={styles.row}>
             <div className={styles.field}>
               <label
@@ -205,10 +214,10 @@ function AddPatientModal({ onClose, onAdd }) {
                 value={gender}
                 onChange={(e) => {
                   setGender(e.target.value);
-                  clearError('gender');
+                  clearError("gender");
                 }}
               >
-                <option value=''>Select</option>
+                <option value="">Select</option>
                 <option value="Female">Female</option>
                 <option value="Male">Male</option>
                 <option value="Other">Other</option>
@@ -230,10 +239,10 @@ function AddPatientModal({ onClose, onAdd }) {
                 value={type}
                 onChange={(e) => {
                   setType(e.target.value);
-                  clearError('type');
+                  clearError("type");
                 }}
               >
-                <option value=''>Select</option>
+                <option value="">Select</option>
                 {REHAB_TYPES.map((t) => (
                   <option key={t} value={t}>
                     {t}
@@ -248,6 +257,8 @@ function AddPatientModal({ onClose, onAdd }) {
           {submitError && (
             <div className={styles.submitError}>{submitError}</div>
           )}
+
+          {/* Cancel and confirm add patient buttons row*/}
           <div className={styles.modalFooter}>
             <button
               type="button"

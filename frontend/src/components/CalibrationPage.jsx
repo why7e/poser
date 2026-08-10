@@ -3,18 +3,25 @@ import { useNavigate, useLocation } from "react-router";
 import styles from "../styles/CalibrationPage.module.css";
 import Header from "./Header.jsx";
 import VideoStream from "./VideoStream.jsx";
-import { toPynputKey } from "../utils/pynputKey.js";
 import { BACKEND_PORT } from "../constants.jsx";
-import usePatientName from "./shared/usePatientName.js";
+import usePatientName from "../shared/usePatientName.js";
 
-import captureNowIcon from "../assets/captureNowIcon.png";
-import timer3Icon from "../assets/3secsTimerIcon.png";
-import timer5Icon from "../assets/5secsTimerIcon.png";
-import timer10Icon from "../assets/10secsTimerIcon.png";
-import completedRecordingIcon from "../assets/completedRecordingIcon.png";
-import saveExercisesIcon from "../assets/saveExercisesIcon.png";
-import backIcon from "../assets/back-icon.png";
+import captureNowIcon from "../public/captureNowIcon.png";
+import timer3Icon from "../public/3secsTimerIcon.png";
+import timer5Icon from "../public/5secsTimerIcon.png";
+import timer10Icon from "../public/10secsTimerIcon.png";
+import completedRecordingIcon from "../public/completedRecordingIcon.png";
+import saveExercisesIcon from "../public/saveExercisesIcon.png";
+import backIcon from "../public/back-icon.png";
 
+/**
+ * CalibrationPage: records a patient's start and/or target pose for an
+ * exercise via the live camera feed, then saves the calibrated exercise.
+ *  - Expects `exerciseConfig` in router location state (set by
+ * AddNewExercisePage/SettingsPage before navigating here); redirects away
+ * if it's missing. If the page is left before saving, the in-progress
+ * calibration draft is discarded on the backend.
+ */
 function CalibrationPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -26,6 +33,7 @@ function CalibrationPage() {
     patientId = null,
     returnPath = null,
   } = exerciseConfig || {};
+  
   const patientName = usePatientName(patientId);
   const patientDetailsPath = patientId
     ? `/patient/${encodeURIComponent(patientId)}`
@@ -38,9 +46,9 @@ function CalibrationPage() {
   const draftUrl = `http://localhost:${BACKEND_PORT}${exerciseApiPath}/${encodeURIComponent(
     trimmedExerciseName,
   )}/draft`;
+
   const exerciseSavedRef = useRef(false);
   const discardRequestedRef = useRef(false);
-  const discardTimerRef = useRef(null);
 
   const [recording, setRecording] = useState(false);
   const [message, setMessage] = useState("")
@@ -52,13 +60,11 @@ function CalibrationPage() {
   const [videoFullScreen, setVideoFullScreen] = useState(false);
 
   const [currentPoseType, setCurrentPoseType] = useState(
-    recordStartPose ? "start" : "target",
+    location.state?.currentPoseType ?? (recordStartPose ? "start" : "target"),
   );
 
-  const [recordedPoses, setRecordedPoses] = useState({
-    start: false,
-    target: false,
-  });
+  const [recordedPoses, setRecordedPoses] = useState(
+    location.state?.recordedPoses ?? { start: false, target: false });
 
   // Target pose is always required and start pose is only required when selected
   const requiredPoseTypes = useMemo(() => {
@@ -73,6 +79,8 @@ function CalibrationPage() {
   const currentPoseLabel =
     currentPoseType === "start" ? "Start Pose" : "Target Pose";
 
+  // Guards against landing on this page without a valid exercise configurartion
+  // (e.g. direct navigation or a page refresh that lost location state)
   useEffect(() => {
     if (!exerciseConfig || !exerciseName.trim()) {
       navigate(
@@ -84,6 +92,21 @@ function CalibrationPage() {
     }
   }, [exerciseConfig, exerciseName, navigate, patientId]);
 
+  // Remounts calibration page with recording progress intact instead of 
+  // resetting it if user navigates away to user guide and back
+  useEffect(() => {
+    navigate(location.pathname, {
+      replace: true,
+      state: { ...location.state, recordedPoses, currentPoseType },
+    });
+  }, [recordedPoses, currentPoseType]);
+
+  /**
+   * Deletes the in-progress calibration draft on the backend, if one exists
+   * and the exercise hasn't already been saved. Safe to call multiple
+   * times; only issues the request once
+   * @returns {Promise<void>}
+   */
   const discardDraft = useCallback(() => {
     if (
       !exerciseConfig ||
@@ -105,12 +128,11 @@ function CalibrationPage() {
     });
   }, [draftUrl, exerciseConfig, trimmedExerciseName]);
 
+  // Discard the calibration draft if the user closes the tab/window.
+  // (Explicit exits are handled by handleBack; in-app navigation to another
+  // route, e.g. the user guide, should NOT discard the draft — the user may
+  // come straight back via browser-back with this component's state intact.)
   useEffect(() => {
-    if (discardTimerRef.current !== null) {
-      window.clearTimeout(discardTimerRef.current);
-      discardTimerRef.current = null;
-    }
-
     const handlePageHide = () => {
       void discardDraft();
     };
@@ -118,19 +140,19 @@ function CalibrationPage() {
 
     return () => {
       window.removeEventListener("pagehide", handlePageHide);
-      // Delay cleanup by one tick so React Strict Mode's development-only
-      // effect remount can cancel it. A real route exit leaves the timer live.
-      discardTimerRef.current = window.setTimeout(() => {
-        void discardDraft();
-      }, 0);
     };
   }, [discardDraft]);
 
+  // Function returns back to the page clincian was originally from
   const handleBack = async () => {
     await discardDraft();
 
-    if (location.state?.returnToSettings) {
-      navigate(location.state.returnToSettings, {
+    // if user was from edit exercise and doesn't want to redo calibration return to edit page
+    const returnToEditExercise =
+      location.state?.returnToEditExercise || location.state?.returnToSettings;
+
+    if (returnToEditExercise) {
+      navigate(returnToEditExercise, {
         replace: true,
         state: { from: location.state?.from || "/session" },
       });
@@ -141,10 +163,18 @@ function CalibrationPage() {
       patientId
         ? `/patient/${encodeURIComponent(patientId)}/exercises/new`
         : "/addExercise",
-      { replace: true },
+      {
+        replace: true,
+        state: { exerciseConfig }, // preserve what the clinician had entered
+      },
     );
   };
 
+  /**
+   * Function run a visual countdown, updating `countdown` state each second
+   * @param {number} seconds - length of the countdown
+   * @returns {Promise<void>} resolves once the countdown reaches zero
+   */
   const startCountdown = (seconds) => {
     return new Promise((resolve) => {
       let timeLeft = seconds;
@@ -163,7 +193,13 @@ function CalibrationPage() {
     });
   };
 
-  // Function to record pose and add pose name, keystroke and default tolerance degree & min match ratio
+  /**
+   * Function to capture the current pose (start or target) from the live camera 
+   * feed (optionally after a countdown) and records it on the backend
+   *  - add pose name, keystroke and default tolerance degree & min match ratio
+   * @param {number} seconds - countdown length before capture; 0 captures
+   *   immediately.
+   */
   const recordPose = async (seconds = countdownSeconds) => {
     if (!exerciseConfig) {
       setMessage("Exercise configuration is missing.");
@@ -218,6 +254,12 @@ function CalibrationPage() {
     }
   };
 
+  /**
+   * Function finalises calibration once all required poses are recorded
+   * then saves the exercise, drops any stale start pose left over from target-only
+   * recalibration, and navigates back to wherever calibration was launched
+   * from (or to the settings page if this was a redo)
+   */
   const saveExercises = async () => {
     if (!allRequiredPosesRecorded) {
       setMessage("Please record all selected poses before saving.");
@@ -279,6 +321,11 @@ function CalibrationPage() {
     }
   };
 
+  /**
+   * Function to clear a recorded pose so it can be re-captured and switch the
+   * active pose type to it
+   * @param {"start"|"target"} poseType - which pose to reset
+   */
   const resetPose = (poseType) => {
     setRecordedPoses((current) => ({
       ...current,
@@ -292,6 +339,7 @@ function CalibrationPage() {
     setStreamError(false);
   };
 
+  // Function to advance from the start pose step to the target pose step
   const moveToTargetPose = () => {
     setCurrentPoseType("target");
     setCountdown(null);
@@ -302,6 +350,7 @@ function CalibrationPage() {
     <>
       {!videoFullScreen && (
         <Header>
+          {/* Show both patient's name and exercise name in header */}
           {patientName && exerciseName && (
             <h1 className={styles.contextTitle}>
               {patientName} <span aria-hidden="true">|</span> {exerciseName}
@@ -344,7 +393,7 @@ function CalibrationPage() {
 
         {!videoFullScreen && (
           <>
-            {/* Display completed page when a pose is recorded */}
+            {/* Display completed page when a pose is recorded successfully */}
             {currentPoseRecorded && (
               <div className={styles.completedDisplay}>
                 <img
@@ -364,6 +413,8 @@ function CalibrationPage() {
                   ? `${currentPoseLabel} recorded successfully`
                   : `Choose a timer to capture the ${currentPoseLabel.toLowerCase()}`}
               </p>
+
+              {/* Show pose options that can be recorded (start, target) */}
               <div className={styles.poseMenu}>
                 <div className={styles.poseTypeButtons}>
                   {currentPoseType === "start" && !recordedPoses.start && (
@@ -388,6 +439,7 @@ function CalibrationPage() {
                     </button>
                   )}
                 </div>
+                {/* Display a countdown timer to show amount of time for clincian to capture pose */}
                 {!currentPoseRecorded && (
                   <div className={styles.timerMenuCard}>
                     <button
@@ -444,7 +496,8 @@ function CalibrationPage() {
                   </div>
                 )}
               </div>
-
+              
+              {/* Display options to redo start pose or capture target pose */}
               <div className={styles.bottomBtns}>
                 {currentPoseType === "start" && recordedPoses.start && (
                   <>
@@ -467,6 +520,7 @@ function CalibrationPage() {
                   </>
                 )}
 
+                {/* Display option to redo target pose or save calibrated exercise */}
                 {currentPoseType === "target" && recordedPoses.target && (
                   <>
                     <button

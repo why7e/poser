@@ -1,32 +1,33 @@
 import { BACKEND_PORT } from '../../constants.jsx';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import Header from '../Header.jsx';
+import PatientCard from './PatientCard.jsx';
+import PatientRow from './PatientRow.jsx';
 import AddPatientModal from './PatientModals/AddPatientModal.jsx';
 import EditPatientModal from './PatientModals/EditPatientModal.jsx';
-import DeletePatientModal from './PatientModals/DeletePatientModal.jsx';
-import MoreActionsMenu from './MoreActionsMenu.jsx';
+import ConfirmDeleteModal from '../../shared/ConfirmDeleteModal.jsx';
 import styles from '../../styles/DashboardPage.module.css';
-import {
-  formatPatientFirstName,
-  formatPatientLastName,
-  formatPatientName,
-} from '../../utils/patientName.js';
+import listViewIcn from '../../public/list-view.png';
+import listViewSelectedIcn from '../../public/list-view-selected.png';
+import gridViewIcn from '../../public/grid-view.png';
+import gridViewSelectedIcn from '../../public/grid-view-selected.png';
+import backBtn from '../../public/back-icon.png';
+import searchIcn from '../../public/search-icon.png';
+import addPersonIcn from '../../public/add-person-icon.png';
 
-// icons
-import listViewIcn from '../../assets/list-view.png';
-import listViewSelectedIcn from '../../assets/list-view-selected.png';
-import gridViewIcn from '../../assets/grid-view.png';
-import gridViewSelectedIcn from '../../assets/grid-view-selected.png';
-import backBtn from '../../assets/back-icon.png';
-import searchIcn from '../../assets/search-icon.png';
-import addPersonIcn from '../../assets/add-person-icon.png';
-import defaultProfileIcn from '../../assets/default-profile-icon.png';
-
+/**
+ * Function extracts a user-facing error message from a failed fetch response,
+ * preferring the backend's `detail` field when present
+ * @param {Response} response - the failed fetch Response
+ * @param {string} fallbackMessage - message to use if the response body
+ *   has no usable `detail` (e.g. empty or non-JSON body)
+ * @returns {Promise<Error>} an Error ready to be thrown
+ */
 const responseError = async (response, fallbackMessage) => {
   try {
     const body = await response.json();
-    if (typeof body.detail === 'string' && body.detail.trim()) {
+    if (typeof body.detail === "string" && body.detail.trim()) {
       return new Error(body.detail);
     }
   } catch {
@@ -35,18 +36,22 @@ const responseError = async (response, fallbackMessage) => {
   return new Error(fallbackMessage);
 };
 
+/**
+ * DashboardPage: main patient list screen
+ *  - Fetches patients, manages state, search, navigation, and modals..
+ */
 function DashboardPage() {
   const navigate = useNavigate();
   const [patients, setPatients] = useState([]);
   // two views for patient profile "grid" (default) and "list" 
-  const [profileView, setProfileView] = useState('grid');
+  const [profileView, setProfileView] = useState("grid");
   // patient modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   // search bar 
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
 
   // USE EFFECTS
   // Retrieve the previously saved patients from backend on page load
@@ -54,7 +59,7 @@ function DashboardPage() {
     const loadPatients = async () => {
       try {
         const res = await fetch(`http://localhost:${BACKEND_PORT}/patients`);
-        if (!res.ok) throw new Error('Failed to load patients');
+        if (!res.ok) throw new Error("Failed to load patients");
         const data = await res.json();
         setPatients(
           data.patients.map((p) => ({
@@ -75,24 +80,28 @@ function DashboardPage() {
           })),
         );
       } catch (err) {
-        console.error('Failed to load patient list:', err);
+        console.error("Failed to load patient list:", err);
       }
     };
     loadPatients();
   }, []);
 
   // Handling Patients in Patient List 
-  // Add Patient 
+  /**
+   * Function creates a new patient on the backend and appends it to local state
+   * @param {object} newPatient - patient payload built by AddPatientModal
+   * @throws rethrows on failure so AddPatientModal can display the error
+   */
   const handleAddPatient = async (newPatient) => {
     try {
       const res = await fetch(`http://localhost:${BACKEND_PORT}/patients`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          "Content-Type": 'application/json'
+          "Content-Type": "application/json"
         },
         body: JSON.stringify(newPatient),
       });
-      if (!res.ok) throw await responseError(res, 'Failed to add patient');
+      if (!res.ok) throw await responseError(res, "Failed to add patient");
       const data = await res.json();
 
       // update patient list with new patient 
@@ -111,25 +120,31 @@ function DashboardPage() {
       ]);
       setIsAddModalOpen(false);
     } catch (err) {
-      console.error('Failed to add patient:', err);
+      console.error("Failed to add patient:", err);
       throw err;
     }
   };
 
-  // Edit Patient
+  /**
+   * Function updates an existing patient on the backend and syncs the change into
+   * local state.
+   * @param {string} patientId - id of the patient being updated
+   * @param {object} updatedPatient - patient payload built by EditPatientModal
+   * @throws rethrows on failure so EditPatientModal can display the error
+   */
   const handleEditPatient = async (patientId, updatedPatient) => {
     try {
       const res = await fetch(
         `http://localhost:${BACKEND_PORT}/patients/${encodeURIComponent(patientId)}`,
         {
-          method: 'PATCH',
-          headers: { "Content-Type": 'application/json' },
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(updatedPatient),
         },
       );
 
       if (!res.ok) {
-        throw await responseError(res, 'Failed to update patient details');
+        throw await responseError(res, "Failed to update patient details");
       }
       const data = await res.json();
 
@@ -137,15 +152,15 @@ function DashboardPage() {
         prev.map((p) =>
           p.patientId === patientId
             ? {
-                firstName: data.first_name,
-                lastName: data.last_name,
-                birthDate: data.date_of_birth,
-                type: data.rehabilitation_type,
-                mrn: data.mrn,
-                gender: data.gender,
-                patientId: data.patient_id,
-                photoUrl: data.photo || null,
-              }
+              firstName: data.first_name,
+              lastName: data.last_name,
+              birthDate: data.date_of_birth,
+              type: data.rehabilitation_type,
+              mrn: data.mrn,
+              gender: data.gender,
+              patientId: data.patient_id,
+              photoUrl: data.photo || null,
+            }
             : p,
         ),
       );
@@ -153,30 +168,34 @@ function DashboardPage() {
       setIsEditModalOpen(false);
       setSelectedPatient(null);
     } catch (err) {
-      console.error('Failed to edit patient details:', err);
+      console.error("Failed to edit patient details:", err);
       throw err;
     }
   };
 
-  // Delete Patient
+  /**
+   * Deletes a patient on the backend and removes it from local state.
+   * @param {string} patientId - id of the patient to delete.
+   * @throws rethrows on failure so DeletePatientModal can display the error.
+   */
   const handleDeletePatient = async (patientId) => {
     try {
       const res = await fetch(`http://localhost:${BACKEND_PORT}/patients/${encodeURIComponent(patientId)}`, {
-      method: 'DELETE',
-    });
+        method: "DELETE",
+      });
 
-    if (!res.ok) throw new Error('Failed to delete patient');
-    
-    setPatients((prev) => prev.filter((p) => p.patientId !== patientId));
-    setIsDeleteModalOpen(false);
-    setSelectedPatient(null);
-  } catch (err) {
-    console.error('Failed to delete patient:', err);
-    throw err;
-  }
+      if (!res.ok) throw new Error("Failed to delete patient");
+      
+      setPatients((prev) => prev.filter((p) => p.patientId !== patientId));
+      setIsDeleteModalOpen(false);
+      setSelectedPatient(null);
+    } catch (err) {
+      console.error("Failed to delete patient:", err);
+      throw err;
+    }
   };
 
-  // Search functionality 
+  // Function that filters patient list by their name or medical record number (mrn)
   const filteredPatients = patients.filter((patient) => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return true;
@@ -187,9 +206,32 @@ function DashboardPage() {
     );
   });
 
+  // Function that navigates user to patient's settings page using their id 
+  const openPatient = (patientId) => {
+    navigate(`/patient/${encodeURIComponent(patientId)}`);
+  };
+
+  // Function that navigates to specific modal or launch session that user clicked 
+  // on in the more actions menu of a specific patient
+  const createPatientActions = (patient) => ({
+    onLaunchSession: () =>
+      navigate(`/session?patient=${encodeURIComponent(patient.patientId)}`),
+
+    onEdit: () => {
+      setSelectedPatient(patient);
+      setIsEditModalOpen(true);
+    },
+
+    onDelete: () => {
+      setSelectedPatient(patient);
+      setIsDeleteModalOpen(true);
+    },
+  });
+
   return (
     <div className={styles.dashboardPage}>
       <Header>
+        {/* Search bar  */}
         <div className={styles.searchBar}>
           <img src={searchIcn} alt="" className={styles.searchIcon} />
           <input
@@ -235,54 +277,16 @@ function DashboardPage() {
       </div>
 
       <div className={styles.dashboardBody}>
+        {/* Default view of patient list is grid view */}
         {profileView === "grid" ? (
           <div className={styles.gridView}>
             {filteredPatients.map((patient) => (
-              <div
+              <PatientCard
                 key={patient.patientId}
-                className={styles.card}
-                // navigate to patient details page using patient id as it is unique
-                onClick={() => navigate(`/patient/${encodeURIComponent(patient.patientId)}`)}
-              >
-                {/* display patient's profile photo */}
-                {patient.photoUrl ? (
-                  <img
-                    src={patient.photoUrl}
-                    alt={`${patient.firstName} ${patient.lastName}`}
-                    className={styles.cardPhoto}
-                  />
-                ) : (
-                  <img
-                    src={defaultProfileIcn}
-                    alt="default profile icon"
-                    className={styles.cardPhotoPlaceholder}
-                  />
-                )}
-
-                {/* show patient's full name */}
-                <div className={styles.cardNameRow}>
-                  <p
-                    className={styles.cardName}
-                    title={`${patient.firstName} ${patient.lastName}`}
-                  >
-                    {formatPatientName(patient.firstName, patient.lastName)}
-                  </p>
-                  <MoreActionsMenu
-                    onLaunchSession={() => navigate(`/session?patient=${encodeURIComponent(patient.patientId)}`)}
-                    onEdit={() => {
-                      setSelectedPatient(patient);
-                      setIsEditModalOpen(true);
-                    }}
-                    onDelete={() => {
-                      setSelectedPatient(patient);
-                      setIsDeleteModalOpen(true);
-                    }}
-                  />
-                </div>
-
-                {/* show patient's rehabilitation type */}
-                <p className={styles.patientType}>{patient.type}</p>
-              </div>
+                patient={patient}
+                actions={createPatientActions(patient)}
+                onOpen={() => openPatient(patient.patientId)}
+              />
             ))}
 
             {/* Onboard new patient card to prompt clinician to add patient to dashboard */}
@@ -316,44 +320,12 @@ function DashboardPage() {
             </thead>
             <tbody>
               {filteredPatients.map((patient) => (
-                <tr
-                  className={styles.listRow}
+                <PatientRow
                   key={patient.patientId}
-                  onClick={() => navigate(`/patient/${encodeURIComponent(patient.patientId)}`)}
-                >
-                  <td className={styles.listCell} title={patient.firstName}>
-                    {formatPatientFirstName(
-                      patient.firstName,
-                      patient.lastName,
-                    )}
-                  </td>
-                  <td className={styles.listCell} title={patient.lastName}>
-                    {formatPatientLastName(
-                      patient.firstName,
-                      patient.lastName,
-                    )}
-                  </td>
-                  <td className={styles.listCell}>{patient.birthDate}</td>
-                  <td className={styles.listCell}>{patient.mrn}</td>
-                  <td className={styles.listCell}>{patient.type}</td>
-                  <td className={styles.listCell}>{patient.gender}</td>
-                  <td
-                    className={styles.listCellActions}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <MoreActionsMenu
-                      onLaunchSession={() => navigate(`/session?patient=${encodeURIComponent(patient.patientId)}`)}
-                      onEdit={() => {
-                        setSelectedPatient(patient);
-                        setIsEditModalOpen(true);
-                      }}
-                      onDelete={() => {
-                        setSelectedPatient(patient);
-                        setIsDeleteModalOpen(true);
-                      }}
-                    />
-                  </td>
-                </tr>
+                  patient={patient}
+                  actions={createPatientActions(patient)}
+                  onOpen={() => openPatient(patient.patientId)}
+                />
               ))}
 
               {/* Onboard new patient card to prompt clinician to add patient to dashboard */}
@@ -377,8 +349,8 @@ function DashboardPage() {
         <img 
           className={styles.backBtn}
           src={backBtn}
-          alt="back to welcome page"
-          onClick={() => navigate("/")}
+          alt="go back to previous page"
+          onClick={() => navigate(-1)}
         />
       </div>
       
@@ -404,13 +376,20 @@ function DashboardPage() {
       
       {/* Delete Patient Modal */}
       {isDeleteModalOpen && selectedPatient && (
-        <DeletePatientModal
-          patient={selectedPatient}
+        <ConfirmDeleteModal
+          title="Delete Patient"
+          itemName={`${selectedPatient.firstName} ${selectedPatient.lastName}`}
+          warningText={
+            `By deleting this patient's profile you won't be able to recover 
+            their details or exercise mappings.`
+          }
+          confirmLabel="Delete Patient"
+          deletingLabel="...Deleting"
           onClose={() => {
             setIsDeleteModalOpen(false);
             setSelectedPatient(null);
           }}
-          onDelete={handleDeletePatient}
+          onDelete={() => handleDeletePatient(selectedPatient.patientId)}
         />
       )}
     </div>

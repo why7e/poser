@@ -1,11 +1,20 @@
 import { Link, useNavigate } from "react-router";
 import styles from "../styles/Header.module.css";
-import logo from "../assets/logo.png";
-import userGuideIcn from "../assets/user-guide-icon.png";
+import logo from "../public/logo.png";
+import userGuideIcn from "../public/user-guide-icon.png";
 
+/**
+ * Header: shared navigation bar at top of window and is rendered on every page
+ * @param {"default"|"white"|"blue"} variant - background colour of the header
+ * @param {ReactNode} children - optional page-specific content shown in the 
+ *   center of the header (e.g. patient's name)
+ * Renders the app logo and title (links to welcome) and a button linking to the
+ * user guide.
+ */
 function Header({ variant = "default", children }) {
   const navigate = useNavigate();
 
+  // background colour styles
   const variantClass =
     variant === "white"
       ? styles.white
@@ -15,6 +24,7 @@ function Header({ variant = "default", children }) {
 
   return (
     <div className={`${styles.header} ${variantClass}`}>
+      {/* Logo + app name links to welcome page */}
       <Link
         to="/"
         className={styles.headerLeft}
@@ -32,7 +42,7 @@ function Header({ variant = "default", children }) {
       <div className={styles.headerRight}>
         <button
           className={styles.userGuideBtn}
-          onClick={() => navigate('/guide')}
+          onClick={() => navigate("/guide")}
         >
           <img 
             className={styles.userGuideIcn}
