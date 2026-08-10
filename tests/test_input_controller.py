@@ -281,7 +281,7 @@ def test_release_all_is_idempotent():
 
 # check that tap fires immediately when the debounce window is open
 def test_tap_fires_immediately_when_debounce_open():
-    with patch("app.input_controller.Controller") as mock_keyboard:
+    with patch("app.services.input_controller.Controller") as mock_keyboard:
         controller = InputController()
 
         controller.tap("w")
@@ -291,7 +291,7 @@ def test_tap_fires_immediately_when_debounce_open():
 
 # check that tap is deferred when inside the debounce window, then fires on the next update
 def test_tap_deferred_inside_debounce_window(frozen_clock):
-    with patch("app.input_controller.Controller") as mock_keyboard:
+    with patch("app.services.input_controller.Controller") as mock_keyboard:
         controller = InputController()
         pose = _make_match_result("w")
 
@@ -312,7 +312,7 @@ def test_tap_deferred_inside_debounce_window(frozen_clock):
 
 # check that tapping the currently held key is a no-op
 def test_tap_held_key_is_noop():
-    with patch("app.input_controller.Controller") as mock_keyboard:
+    with patch("app.services.input_controller.Controller") as mock_keyboard:
         controller = InputController()
         pose = _make_match_result("w")
 
@@ -325,7 +325,7 @@ def test_tap_held_key_is_noop():
 
 # check that a newer tap replaces a pending one
 def test_newer_tap_replaces_pending_tap(frozen_clock):
-    with patch("app.input_controller.Controller") as mock_keyboard:
+    with patch("app.services.input_controller.Controller") as mock_keyboard:
         controller = InputController()
         pose = _make_match_result("w")
 
@@ -347,7 +347,7 @@ def test_newer_tap_replaces_pending_tap(frozen_clock):
 
 # check that tap with None is a no-op
 def test_tap_none_is_noop():
-    with patch("app.input_controller.Controller") as mock_keyboard:
+    with patch("app.services.input_controller.Controller") as mock_keyboard:
         controller = InputController()
 
         controller.tap(None)
@@ -357,7 +357,7 @@ def test_tap_none_is_noop():
 
 # check that tap with an unrecognised keystroke is a no-op
 def test_tap_invalid_key_is_noop():
-    with patch("app.input_controller.Controller") as mock_keyboard:
+    with patch("app.services.input_controller.Controller") as mock_keyboard:
         controller = InputController()
 
         controller.tap("invalid_key")
