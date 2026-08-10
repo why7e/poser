@@ -31,12 +31,17 @@ from ..services.input_controller import InputController
 from ..services.session import SessionService
 
 # Create FastAPI app to communicate with the frontend
+_DEV_FRONTEND_ORIGINS = (
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+)
+
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=list(_DEV_FRONTEND_ORIGINS),
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Content-Type"],
     expose_headers=["Content-Disposition"],
 )
 

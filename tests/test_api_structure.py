@@ -32,3 +32,45 @@ def test_api_routers_are_registered_before_spa_fallback(client):
             if getattr(route, "path", None) == "/video"
         )
     assert video_index < fallback_index
+
+
+def test_cors_allows_the_local_development_frontend(client):
+    for origin in ("http://localhost:5173", "http://127.0.0.1:5173"):
+        response = client.options(
+            "/patients",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "PATCH",
+                "Access-Control-Request-Headers": "Content-Type",
+            },
+        )
+
+        assert response.status_code == 200
+        assert response.headers["access-control-allow-origin"] == origin
+        assert "PATCH" in response.headers["access-control-allow-methods"]
+        assert "Content-Type" in response.headers["access-control-allow-headers"]
+
+
+def test_cors_rejects_untrusted_origins(client):
+    response = client.options(
+        "/patients",
+        headers={
+            "Origin": "https://example.com",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+
+    assert response.status_code == 400
+    assert "access-control-allow-origin" not in response.headers
+
+
+def test_cors_rejects_unused_methods(client):
+    response = client.options(
+        "/patients",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "PUT",
+        },
+    )
+
+    assert response.status_code == 400
