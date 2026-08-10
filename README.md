@@ -11,6 +11,15 @@ will also be delivered alongside the application. Currently out of scope are
 developing/modifying video games themselves, finger tracking, and action
 logging.
 
+## User Installation & Setup
+
+- To begin, install the latest binary available on [Releases page](https://github.com/unsw-cse-comp99-3900/capstone-project-26t2-3900-h15a-banana/releases/latest). Binaries are available for both Windows and MacOS.
+- Due to the lack of a signing certificate, it is necessary for the first launch to manually approve the software to run on your machine.
+  - For **MacOS**, extract the file and run Poser. You then need to open **Privacy & Security** > Scroll to the bottom > Find Poser > Click "Open Anyway". See the [Apple Support documentation](https://support.apple.com/guide/mac-help/MCHLEAB3A043/26/mac/26.5.2) for more information.
+  - For **Windows**, before extracting, you will need to right click on the archive > Properties > Click Unblock. You will then be able to extract the folder and run the application.
+- After the application has been provided with sufficient launch permissions, you may be prompted for camera access. Approve these prompts and proceed.
+- If the camera feed does not appear on launch, you may need to restart the application after approving camera access.
+- Further usage instructions can be found on the User Guide accessible on the main page of the app (Click the information icon!)
 
 ## Development Guide
 ### Setup
@@ -95,34 +104,7 @@ Both scripts build the frontend (`npm run build`) then run
 - **Windows prerequisite.** The webview uses the Edge **WebView2** runtime, present
   on current Windows 10/11.
 
-## Patient data and API
-
-Patient records and their exercises, poses, and landmarks are stored only in
-`data/patients.db`, using SQLite's built-in transactions and foreign keys. When
-packaged, this lives in the per-user data directory (see **User data** above), not
-the project tree. The application does not read or write the legacy
-`exercises.json` or `patients.json` libraries at runtime.
-
-To import an existing version-2 `data/patients.json` library, run the migration
-helper explicitly:
-
-```bash
-python -m app.migrate_json_to_sqlite \
-  --json data/patients.json \
-  --database data/patients.db
-```
-
-The default source and destination paths are `data/patients.json` and
-`data/patients.db`, so this is equivalent:
-
-```bash
-python -m app.migrate_json_to_sqlite
-```
-
-The helper only writes to an empty database and leaves the source JSON
-unchanged. It is retained solely for manual migration; `exercises.json` files
-are not supported because they do not contain stable patient identities.
-
+## Testing
 ### Running Tests
 
 Activate the venv and install dependencies first (see Setup above), then run:
@@ -132,8 +114,6 @@ python -m pytest tests/ -v
 ```
 
 Note the `-m` flag matters here. Running `pytest` directly can fail to resolve the `app` package imports, so stick to `python -m pytest`.
-
-## Testing as of 21/07/26 12:47pm
 
 ### Approach
 
