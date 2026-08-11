@@ -57,7 +57,7 @@ backend separately.
 
 ```bash
 # terminal 1 — backend API
-python3 -m uvicorn app.api.server:app --host 127.0.0.1 --port 8000
+python3 -m uvicorn app.server:app --host 127.0.0.1 --port 8000
 
 # terminal 2 —  dev server
 cd frontend && npm run dev        # http://localhost:5173
@@ -65,18 +65,6 @@ cd frontend && npm run dev        # http://localhost:5173
 
 Edit files in `frontend/src/` and changes appear immediately at
 http://localhost:5173.
-
-### Backend layout
-
-- `app/api/` owns the FastAPI application and patient, exercise, session, and
-  video routers.
-- `app/domain/` contains the patient, exercise, and landmark models.
-- `app/pose/` contains camera capture, MediaPipe tracking, matching,
-  sequencing, and rendering.
-- `app/services/` coordinates calibration drafts, live sessions, and keyboard
-  input.
-- `app/persistence/` owns SQLite access, while `app/reports/` owns session
-  statistics and spreadsheet export.
 
 ## Packaging (standalone executable)
 
@@ -117,13 +105,19 @@ Both scripts build the frontend (`npm run build`) then run
   on current Windows 10/11.
 
 ## Testing
-### Running Tests
+### Running Tests and Coverage Report
 
 Activate the venv and install dependencies first (see Setup above), then run:
 
 ```bash
 python -m pytest tests/ -v
 ```
+To look at the coverage report, run:
+
+```bash
+python -m pytest tests/ --cov=app --cov-report=term-missing
+```
+
 
 Note the `-m` flag matters here. Running `pytest` directly can fail to resolve the `app` package imports, so stick to `python -m pytest`.
 
@@ -167,13 +161,13 @@ Coverage Summary will be updated as tests are written for new updates.
 
 Several files cannot be meaningfully or fully unit tested without real hardware or external dependencies:
 
-- **`pose/camera.py`** — depends on `cv2.VideoCapture` which requires a physical webcam. The camera only opens inside `CameraStream.start()`, which is never called in tests. The safe constructor and threading logic are covered indirectly.
-- **`pose/pipeline.py`** - wraps `CameraStream` and the MediaPipe pose estimator. `PosePipeline.stream()` is patched in all server tests to prevent the real camera loop from starting.
-- **`pose/pose_tracker.py`** - directly wraps MediaPipe's `PoseLandmarker` model, which requires downloading and loading a `.task` model file at runtime. This cannot be run in a standard CI environment.
-- **`pose/renderer.py`** - uses OpenCV drawing functions (`cv2.putText`, `cv2.circle`, etc.) that operate on real numpy image arrays. Meaningful testing would require generating real frames or mocking the entire OpenCV API surface.
-- **`pose/model_downloader.py`** - makes real network requests to download model files. Network-dependent tests are excluded from the unit test suite.
-- **`api/server.py`** - unable to reach full coverage because several code paths are impossible to exercise in a test environment. These lines would either create infinite loops, require specific hardware, or import-time side effects that cannot be isolated.
-- **`services/session.py`** - several paths depend on active session state driven by the live camera loop, which is patched out in tests. Lines covering real-time match recording and session teardown cannot be exercised without a running pipeline.
+- **`pose/camera.py`** - depends on `cv2.VideoCapture` which requires a physical webcam. The camera only opens inside `CameraStream.start()`, which is never called in tests. The safe constructor and threading logic are covered indirectly.
+- **`pose/pipeline.py`** — wraps `CameraStream` and the MediaPipe pose estimator. `PosePipeline.stream()` is patched in all server tests to prevent the real camera loop from starting.
+- **`pose/pose_tracker.py`** — directly wraps MediaPipe's `PoseLandmarker` model, which requires downloading and loading a `.task` model file at runtime. This cannot be run in a standard CI environment.
+- **`pose/renderer.py`** — uses OpenCV drawing functions (`cv2.putText`, `cv2.circle`, etc.) that operate on real numpy image arrays. Meaningful testing would require generating real frames or mocking the entire OpenCV API surface.
+- **`pose/model_downloader.py`** — makes real network requests to download model files. Network-dependent tests are excluded from the unit test suite.
+- **`api/server.py`** — unable to reach full coverage because several code paths are impossible to exercise in a test environment. These lines would either create infinite loops, require specific hardware, or import-time side effects that cannot be isolated.
+- **`services/session.py`** — several paths depend on active session state driven by the live camera loop, which is patched out in tests. Lines covering real-time match recording and session teardown cannot be exercised without a running pipeline.
 
 For these files, the application has been manually tested end-to-end with a real webcam to verify correctness. Additionally, using the model_downloader to switch models has been confirmed to work manually. Methods are detailed below.
 
@@ -200,12 +194,6 @@ For these files, the following manual testing was performed to verify correctnes
 | `pose/pose_tracker.py` | `PoseTracker.close()` | Close the app | App exits without error | ✓ | Requires the MediaPipe landmarker to be loaded, which requires the model file and hardware; cannot be instantiated in CI. |
 | `pose/renderer.py` | `SkeletonRenderer.draw_fps()` | Observe the live feed while a session is active | FPS counter appears in the bottom-left corner of the feed and updates each frame | ✓ | Requires a live video frame to draw onto; unit tests cannot render or visually validate overlays on real numpy image arrays. |
 | `pose/renderer.py` | `SkeletonRenderer.show_pose_name()` | Match a saved pose during a session | Correct exercise name and pose type label appear on the feed; "No match" shown when no pose is detected | ✓ | Requires live pose matching and real-time visual verification; unit tests cannot validate text overlay rendering on a live feed. |
-
-### Running Coverage Report
-
-```bash
-python -m pytest tests/ --cov=app --cov-report=term-missing
-```
 
 ## Running Frontend Tests
 ### Step 1: Start the Backend
