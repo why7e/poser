@@ -1,4 +1,4 @@
-import { BACKEND_PORT } from "../../constants.jsx";
+import { API_BASE_URL } from "../../constants.jsx";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import Header from "../Header.jsx";
@@ -58,7 +58,7 @@ function DashboardPage() {
   useEffect(() => {
     const loadPatients = async () => {
       try {
-        const res = await fetch(`http://localhost:${BACKEND_PORT}/patients`);
+        const res = await fetch(`${API_BASE_URL}/patients`);
         if (!res.ok) throw new Error("Failed to load patients");
         const data = await res.json();
         setPatients(
@@ -94,7 +94,7 @@ function DashboardPage() {
    */
   const handleAddPatient = async (newPatient) => {
     try {
-      const res = await fetch(`http://localhost:${BACKEND_PORT}/patients`, {
+      const res = await fetch(`${API_BASE_URL}/patients`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -135,7 +135,7 @@ function DashboardPage() {
   const handleEditPatient = async (patientId, updatedPatient) => {
     try {
       const res = await fetch(
-        `http://localhost:${BACKEND_PORT}/patients/${encodeURIComponent(patientId)}`,
+        `${API_BASE_URL}/patients/${encodeURIComponent(patientId)}`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -181,7 +181,7 @@ function DashboardPage() {
   const handleDeletePatient = async (patientId) => {
     try {
       const res = await fetch(
-        `http://localhost:${BACKEND_PORT}/patients/${encodeURIComponent(patientId)}`,
+        `${API_BASE_URL}/patients/${encodeURIComponent(patientId)}`,
         {
           method: "DELETE",
         },

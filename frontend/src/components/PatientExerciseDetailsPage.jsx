@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import Header from "./Header.jsx";
-import { BACKEND_PORT } from "../constants.jsx";
+import { API_BASE_URL } from "../constants.jsx";
 import defaultProfileIcon from "../public/default-profile-icon.png";
 import backIcon from "../public/back-icon.png";
 import styles from "../styles/PatientExerciseDetailsPage.module.css";
 import { formatPatientName } from "../utils/patientName.js";
 import ConfirmDeleteModal from "../shared/ConfirmDeleteModal.jsx";
 
-const apiUrl = (path) => `http://localhost:${BACKEND_PORT}${path}`;
+const apiUrl = (path) => `${API_BASE_URL}${path}`;
 
 /**
  * Function formats a backend "YYYY-MM-DD" date string as "DD/MM/YYYY" for

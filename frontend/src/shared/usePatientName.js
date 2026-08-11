@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BACKEND_PORT } from "../constants.jsx";
+import { API_BASE_URL } from "../constants.jsx";
 import { formatPatientName } from "../utils/patientName.js";
 
 /**
@@ -8,7 +8,7 @@ import { formatPatientName } from "../utils/patientName.js";
  * @param {string} path - API endpoint path.
  * @returns {string} Fully qualified API URL.
  */
-const apiUrl = (path) => `http://localhost:${BACKEND_PORT}${path}`;
+const apiUrl = (path) => `${API_BASE_URL}${path}`;
 
 /**
  * usePatientName: retrieves and formats the currently selected patient's name

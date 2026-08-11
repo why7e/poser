@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from "react-router";
 import styles from "../styles/CalibrationPage.module.css";
 import Header from "./Header.jsx";
 import VideoStream from "./VideoStream.jsx";
-import { BACKEND_PORT } from "../constants.jsx";
+import { API_BASE_URL } from "../constants.jsx";
 import usePatientName from "../shared/usePatientName.js";
 
 import captureNowIcon from "../public/captureNowIcon.png";
@@ -43,7 +43,7 @@ function CalibrationPage() {
     ? `/patients/${encodeURIComponent(patientId)}/exercises`
     : "/exercises";
   const trimmedExerciseName = exerciseName.trim();
-  const draftUrl = `http://localhost:${BACKEND_PORT}${exerciseApiPath}/${encodeURIComponent(
+  const draftUrl = `${API_BASE_URL}${exerciseApiPath}/${encodeURIComponent(
     trimmedExerciseName,
   )}/draft`;
 
@@ -227,7 +227,7 @@ function CalibrationPage() {
 
       // Update this part once backend is done
       const response = await fetch(
-        `http://localhost:${BACKEND_PORT}${exerciseApiPath}/${encodeURIComponent(
+        `${API_BASE_URL}${exerciseApiPath}/${encodeURIComponent(
           trimmedExerciseName,
         )}/poses/${currentPoseType}`,
         {
@@ -268,7 +268,7 @@ function CalibrationPage() {
     try {
       setMessage("Saving exercise poses...");
       const response = await fetch(
-        `http://localhost:${BACKEND_PORT}${exerciseApiPath}/save`,
+        `${API_BASE_URL}${exerciseApiPath}/save`,
         {
           method: "POST",
           headers: {
@@ -285,7 +285,7 @@ function CalibrationPage() {
       // Target-only recalibration: drop the old start pose after poses are saved.
       if (!recordStartPose) {
         const deleteRes = await fetch(
-          `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(
+          `${API_BASE_URL}/exercises/${encodeURIComponent(
             exerciseName.trim(),
           )}/poses/start`,
           { method: "DELETE" },

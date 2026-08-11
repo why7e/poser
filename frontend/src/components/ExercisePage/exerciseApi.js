@@ -1,8 +1,8 @@
-import { BACKEND_PORT } from "../../constants.jsx";
+import { API_BASE_URL } from "../../constants.jsx";
 
 // Shared by every page that talks to the backend (Add/Edit exercise,
 // landmarks lookup, session launch, etc.) so the base URL lives in one place.
-export const API_BASE = `http://localhost:${BACKEND_PORT}`;
+export const API_BASE = API_BASE_URL;
 
 /**
  * Parses a fetch Response as JSON and throws a readable error if the

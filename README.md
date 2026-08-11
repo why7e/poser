@@ -59,7 +59,7 @@ backend separately.
 
 ```bash
 # terminal 1 — backend API
-python3 -m uvicorn app.server:app --host 127.0.0.1 --port 8000
+python3 -m uvicorn app.api.server:app --host 127.0.0.1 --port 8000
 
 # terminal 2 —  dev server
 cd frontend && npm run dev        # http://localhost:5173

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BACKEND_PORT } from "../constants.jsx";
+import { API_BASE_URL } from "../constants.jsx";
 import styles from "../styles/VideoStream.module.css";
 import fullScreenIcon from "../public/full-screen-icon.png";
 import exitFullScreenIcon from "../public/exit-full-screen-icon.png";
@@ -42,7 +42,7 @@ function VideoStream({
 }) {
   const [streamError, setStreamError] = useState(false);
   const [streamUrl, setStreamUrl] = useState(
-    `http://localhost:${BACKEND_PORT}/video`,
+    `${API_BASE_URL}/video`,
   );
 
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -61,7 +61,7 @@ function VideoStream({
   const reconnect = () => {
     setStreamError(false);
     onReconnect?.();
-    setStreamUrl(`http://localhost:${BACKEND_PORT}/video?time=${Date.now()}`);
+    setStreamUrl(`${API_BASE_URL}/video?time=${Date.now()}`);
   };
 
   /**
