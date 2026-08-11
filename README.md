@@ -154,7 +154,6 @@ Coverage Summary will be updated as tests are written for new updates.
 | `domain/landmarks.py` | 100% | Full unit test coverage |
 | `config.py` | 100% | Full unit test coverage |
 | `domain/exercise.py` | 99% | Near-complete unit test coverage |
-| `migrate_json_to_sqlite.py` | 99% | Near-complete unit test coverage |
 | `api/video.py` | 97% | Near-complete unit test coverage |
 | `domain/patients.py` | 98% | Near-complete unit test coverage |
 | `services/calibration.py` | 94% | Near-complete unit test coverage |
