@@ -168,12 +168,12 @@ Coverage Summary will be updated as tests are written for new updates.
 Several files cannot be meaningfully or fully unit tested without real hardware or external dependencies:
 
 - **`pose/camera.py`** — depends on `cv2.VideoCapture` which requires a physical webcam. The camera only opens inside `CameraStream.start()`, which is never called in tests. The safe constructor and threading logic are covered indirectly.
-- **`pose/pipeline.py`** — wraps `CameraStream` and the MediaPipe pose estimator. `PosePipeline.stream()` is patched in all server tests to prevent the real camera loop from starting.
-- **`pose/pose_tracker.py`** — directly wraps MediaPipe's `PoseLandmarker` model, which requires downloading and loading a `.task` model file at runtime. This cannot be run in a standard CI environment.
-- **`pose/renderer.py`** — uses OpenCV drawing functions (`cv2.putText`, `cv2.circle`, etc.) that operate on real numpy image arrays. Meaningful testing would require generating real frames or mocking the entire OpenCV API surface.
-- **`pose/model_downloader.py`** — makes real network requests to download model files. Network-dependent tests are excluded from the unit test suite.
-- **`api/server.py`** — unable to reach full coverage because several code paths are impossible to exercise in a test environment. These lines would either create infinite loops, require specific hardware, or import-time side effects that cannot be isolated.
-- **`services/session.py`** — several paths depend on active session state driven by the live camera loop, which is patched out in tests. Lines covering real-time match recording and session teardown cannot be exercised without a running pipeline.
+- **`pose/pipeline.py`** - wraps `CameraStream` and the MediaPipe pose estimator. `PosePipeline.stream()` is patched in all server tests to prevent the real camera loop from starting.
+- **`pose/pose_tracker.py`** - directly wraps MediaPipe's `PoseLandmarker` model, which requires downloading and loading a `.task` model file at runtime. This cannot be run in a standard CI environment.
+- **`pose/renderer.py`** - uses OpenCV drawing functions (`cv2.putText`, `cv2.circle`, etc.) that operate on real numpy image arrays. Meaningful testing would require generating real frames or mocking the entire OpenCV API surface.
+- **`pose/model_downloader.py`** - makes real network requests to download model files. Network-dependent tests are excluded from the unit test suite.
+- **`api/server.py`** - unable to reach full coverage because several code paths are impossible to exercise in a test environment. These lines would either create infinite loops, require specific hardware, or import-time side effects that cannot be isolated.
+- **`services/session.py`** - several paths depend on active session state driven by the live camera loop, which is patched out in tests. Lines covering real-time match recording and session teardown cannot be exercised without a running pipeline.
 
 For these files, the application has been manually tested end-to-end with a real webcam to verify correctness. Additionally, using the model_downloader to switch models has been confirmed to work manually. Methods are detailed below.
 
