@@ -53,6 +53,14 @@ datas += [
     (str(PROJECT_ROOT / "models" / "pose_landmarker_full.task"), "models"),
 ]
 
+# Platform-specific application icon.
+if sys.platform == "darwin":
+    APP_ICON = str(PROJECT_ROOT / "assets" / "poser-icon.icns")
+elif sys.platform == "win32":
+    APP_ICON = str(PROJECT_ROOT / "assets" / "poser-icon.ico")
+else:
+    APP_ICON = None
+
 a = Analysis(
     [str(PROJECT_ROOT / "run_app.py")],
     pathex=[str(PROJECT_ROOT)],
@@ -84,6 +92,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    icon=APP_ICON,
 )
 
 coll = COLLECT(
@@ -102,7 +111,7 @@ if sys.platform == "darwin":
     app = BUNDLE(
         coll,
         name="Poser.app",
-        icon=None,
+        icon=APP_ICON,
         bundle_identifier="com.h15a.poser",
         info_plist={
             "NSCameraUsageDescription": "Poser uses your camera to turn body poses into digital input.",
