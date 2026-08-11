@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { BACKEND_PORT } from "../../constants.jsx";
+import { API_BASE_URL } from "../../constants.jsx";
 import usePatientName from "../../shared/usePatientName.js";
 
 import styles from "../../styles/LaunchSessionPage.module.css";
@@ -43,7 +43,7 @@ function LaunchSessionPage() {
   useEffect(() => {
     return () => {
       if (started) {
-        fetch(`http://localhost:${BACKEND_PORT}/session/end`, {
+        fetch(`${API_BASE_URL}/session/end`, {
           method: "POST",
           keepalive: true,
         }).catch((err) => console.error("Failed to end session on exit:", err));
@@ -62,7 +62,7 @@ function LaunchSessionPage() {
 
     const poll = async () => {
       try {
-        const res = await fetch(`http://localhost:${BACKEND_PORT}/match`);
+        const res = await fetch(`${API_BASE_URL}/match`);
         if (!res.ok) throw new Error("Failed to fetch match status");
         const data = await res.json();
         if (isActive) {
@@ -91,12 +91,12 @@ function LaunchSessionPage() {
       try {
         if (patientId) {
           const selectResponse = await fetch(
-            `http://localhost:${BACKEND_PORT}/patients/${encodeURIComponent(patientId)}/select`,
+            `${API_BASE_URL}/patients/${encodeURIComponent(patientId)}/select`,
             { method: "POST" },
           );
           if (!selectResponse.ok) throw new Error("Failed to select patient");
         }
-        const res = await fetch(`http://localhost:${BACKEND_PORT}/exercises`);
+        const res = await fetch(`${API_BASE_URL}/exercises`);
         if (!res.ok) throw new Error("Failed to load exercises");
         const data = await res.json();
         setExercises(
@@ -133,7 +133,7 @@ function LaunchSessionPage() {
       .filter((exercise) => exercise.enabled !== checked)
       .forEach((exercise) => {
         fetch(
-          `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(exercise.name)}/toggle`,
+          `${API_BASE_URL}/exercises/${encodeURIComponent(exercise.name)}/toggle`,
           { method: "POST" },
         ).catch((err) => console.error("Failed to toggle exercise:", err));
       });
@@ -158,7 +158,7 @@ function LaunchSessionPage() {
       ),
     );
     fetch(
-      `http://localhost:${BACKEND_PORT}/exercises/${encodeURIComponent(name)}/toggle`,
+      `${API_BASE_URL}/exercises/${encodeURIComponent(name)}/toggle`,
       { method: "POST" },
     ).catch((err) => console.error("Failed to toggle exercise:", err));
   };
@@ -176,7 +176,7 @@ function LaunchSessionPage() {
     try {
       if (!started) {
         const response = await fetch(
-          `http://localhost:${BACKEND_PORT}/session/start`,
+          `${API_BASE_URL}/session/start`,
           {
             method: "POST",
             ...(patientId
@@ -196,7 +196,7 @@ function LaunchSessionPage() {
         return;
       }
       const response = await fetch(
-        `http://localhost:${BACKEND_PORT}/session/end`,
+        `${API_BASE_URL}/session/end`,
         {
           method: "POST",
         },
@@ -228,7 +228,7 @@ function LaunchSessionPage() {
 
     try {
       const response = await fetch(
-        `http://localhost:${BACKEND_PORT}/session/stats/download`,
+        `${API_BASE_URL}/session/stats/download`,
       );
 
       if (!response.ok) {
