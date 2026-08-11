@@ -2,9 +2,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from app import server
-from app.landmarks import Landmark, PoseResult
-from app.database import DatabaseSchemaError
+from app.api import server
+from app.domain.landmarks import Landmark, PoseResult
+from app.persistence.database import DatabaseSchemaError
 
 
 def _patient_payload(**overrides):

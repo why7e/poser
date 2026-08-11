@@ -1,5 +1,4 @@
-"""
-Pose data model.
+"""Pose data model.
 
 Coordinates are stored normalized to [0, 1] relative to the image so they are
 resolution-independent
@@ -12,8 +11,7 @@ from enum import IntEnum
 
 
 class PoseLandmark(IntEnum):
-    """
-    The 33 body landmarks used by the MediaPipe Pose landmarker model
+    """The 33 body landmarks used by the MediaPipe Pose landmarker model.
 
     https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker#models
     """
@@ -56,24 +54,52 @@ class PoseLandmark(IntEnum):
 #: All connections/joints, taken from the diagram provided in documentation
 POSE_CONNECTIONS: tuple[tuple[int, int], ...] = (
     # Face
-    (0, 1), (1, 2), (2, 3), (3, 7), (0, 4), (4, 5), (5, 6), (6, 8), (9, 10),
+    (0, 1),
+    (1, 2),
+    (2, 3),
+    (3, 7),
+    (0, 4),
+    (4, 5),
+    (5, 6),
+    (6, 8),
+    (9, 10),
     # Shoulders / torso
-    (11, 12), (11, 23), (12, 24), (23, 24),
+    (11, 12),
+    (11, 23),
+    (12, 24),
+    (23, 24),
     # Left arm
-    (11, 13), (13, 15), (15, 17), (15, 19), (15, 21), (17, 19),
+    (11, 13),
+    (13, 15),
+    (15, 17),
+    (15, 19),
+    (15, 21),
+    (17, 19),
     # Right arm
-    (12, 14), (14, 16), (16, 18), (16, 20), (16, 22), (18, 20),
+    (12, 14),
+    (14, 16),
+    (16, 18),
+    (16, 20),
+    (16, 22),
+    (18, 20),
     # Left leg
-    (23, 25), (25, 27), (27, 29), (29, 31), (27, 31),
+    (23, 25),
+    (25, 27),
+    (27, 29),
+    (29, 31),
+    (27, 31),
     # Right leg
-    (24, 26), (26, 28), (28, 30), (30, 32), (28, 32),
+    (24, 26),
+    (26, 28),
+    (28, 30),
+    (30, 32),
+    (28, 32),
 )
 
 
 @dataclass(frozen=True, slots=True)
 class Landmark:
-    """
-    A single body keypoint.
+    """A single body keypoint.
 
     Attributes:
         x, y: Position normalized to [0, 1] relative to the image width/height.
@@ -81,6 +107,7 @@ class Landmark:
             (smaller = closer to the camera). Normalized image-space depth.
         visibility: Likelihood [0, 1] the point is visible (not occluded).
         presence: Likelihood [0, 1] the point is present in the frame.
+
     """
 
     x: float
@@ -92,8 +119,7 @@ class Landmark:
 
 @dataclass(frozen=True, slots=True)
 class WorldLandmark:
-    """
-    A keypoint in real-world metric space (metres), origin at the hip centre.
+    """A keypoint in real-world metric space (metres), origin at the hip centre.
 
     Independent of camera distance, but *not* of camera angle: the axes stay
     aligned to the camera, so turning on the spot rotates every coordinate.
@@ -109,8 +135,7 @@ class WorldLandmark:
 
 @dataclass(frozen=True, slots=True)
 class PoseResult:
-    """
-    The outcome of running the landmark model on a single frame.
+    """The outcome of running the landmark model on a single frame.
 
     Holds pose data of 1 individual identified in the frame. When
     no pose is found, ``detected`` is False and the landmark lists are empty.
@@ -124,16 +149,38 @@ class PoseResult:
 
     @property
     def detected(self) -> bool:
+        """Report whether this result contains any detected image-space landmarks.
+
+        Returns:
+            bool.
+
+        """
         return bool(self.landmarks)
 
     def get(self, landmark: PoseLandmark) -> Landmark | None:
-        """Return a landmark by its name, or None if no pose."""
+        """Return a landmark by its name, or None if no pose.
+
+        Args:
+            landmark: Landmark (PoseLandmark).
+
+        Returns:
+            Landmark | None.
+
+        """
         if not self.landmarks:
             return None
         return self.landmarks[int(landmark)]
 
     def pixel(self, landmark: PoseLandmark) -> tuple[int, int] | None:
-        """Return the (x, y) pixel coordinate of a landmark, or None."""
+        """Return the (x, y) pixel coordinate of a landmark, or None.
+
+        Args:
+            landmark: Landmark (PoseLandmark).
+
+        Returns:
+            tuple[int, int] | None.
+
+        """
         lm = self.get(landmark)
         if lm is None:
             return None

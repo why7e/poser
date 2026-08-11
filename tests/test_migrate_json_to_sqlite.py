@@ -4,22 +4,22 @@ import sqlite3
 import pytest
 
 from app import migrate_json_to_sqlite as migrate_module
-from app.database import (
+from app.persistence.database import (
     DatabaseNotEmptyError,
     DatabaseSchemaError,
     UnsupportedDatabaseError,
     initialise_database,
     load_patients,
 )
-from app.exercise import DEFAULT_MATCH_CONNECTIONS
-from app.landmarks import Landmark, PoseLandmark, PoseResult, WorldLandmark
+from app.domain.exercise import DEFAULT_MATCH_CONNECTIONS
+from app.domain.landmarks import Landmark, PoseLandmark, PoseResult, WorldLandmark
 from app.migrate_json_to_sqlite import (
     MigrationResult,
     _load_legacy_patients,
     main,
     migrate_json_to_sqlite,
 )
-from app.patients import (
+from app.domain.patients import (
     PATIENT_LIBRARY_VERSION,
     IncompatiblePatientLibraryError,
     Patient,

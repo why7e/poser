@@ -1,5 +1,4 @@
-"""
-Start-pose -> target-pose handler.
+"""Start-pose -> target-pose handler.
 
 A ``SavedPose`` can name another pose as its ``start_pose``. The sequencer
 watches the ranked matches each frame and:
@@ -18,14 +17,13 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 
-from .config import SequencerConfig
+from ..config import SequencerConfig
 from .pose_matcher import MatchResult
 
 
 @dataclass(frozen=True, slots=True)
 class SequencerDecision:
-    """
-    What the input layer should do this frame.
+    """What the input layer should do this frame.
 
     Attributes:
         best: The best matched pose this frame (or None), regardless of whether
@@ -34,6 +32,7 @@ class SequencerDecision:
             release).
         tap: Keystroke that should be triggered (down and up). Occurs when a
              target pose is identified.
+
     """
 
     best: MatchResult | None
@@ -42,12 +41,21 @@ class SequencerDecision:
 
 
 class PoseSequencer:
-    """
-    Tracks which sequence targets are currently armed and turns each frame's
-    ranked matches into a hold/tap decision.
+    """Turn ranked frame matches into hold and tap decisions.
+
+    Track which sequence targets are currently armed between frames.
     """
 
     def __init__(self, config: SequencerConfig | None = None) -> None:
+        """Initialize the instance from the supplied dependencies and settings.
+
+        Args:
+            config: Configuration controlling this operation (SequencerConfig | None).
+
+        Returns:
+            None.
+
+        """
         self._config = config or SequencerConfig()
         # Target pose name -> (armed_at, timeout_seconds). timeout_seconds is
         # None when arms never expire. Presence in the map means "armed and
@@ -59,7 +67,12 @@ class PoseSequencer:
 
     @property
     def armed(self) -> tuple[str, ...]:
-        """Names of currently armed target poses, oldest-armed first."""
+        """Names of currently armed target poses, oldest-armed first.
+
+        Returns:
+            tuple[str, ...].
+
+        """
         return tuple(
             name
             for name, (armed_at, _) in sorted(
@@ -68,19 +81,31 @@ class PoseSequencer:
         )
 
     def reset(self) -> None:
-        """Forget all arming and dwell state. Call on session start/end."""
+        """Forget all arming and dwell state. Call on session start/end.
+
+        Returns:
+            None.
+
+        """
         self._armed.clear()
         self._dwell_started.clear()
 
     def update(
         self, ranked: list[MatchResult], now: float | None = None
     ) -> SequencerDecision:
-        """
-        Advance the state machine by one frame and return what to do.
+        """Advance the state machine by one frame and return what to do.
 
         `ranked` is the matcher's output for this frame, best-first (as from
         ``PoseMatcher.rank``). `now` is a monotonic timestamp; defaults to
         ``time.monotonic()`` and is injectable for tests.
+
+        Args:
+            ranked: Ranked (list[MatchResult]).
+            now: Current monotonic timestamp (float | None).
+
+        Returns:
+            SequencerDecision.
+
         """
         if now is None:
             now = time.monotonic()
@@ -149,12 +174,19 @@ class PoseSequencer:
         return SequencerDecision(best=best, hold=hold, tap=tap)
 
     def _has_held_long_enough(self, result: MatchResult, now: float) -> bool:
-        """
-        Return whether ``result`` has stayed matched for its hold duration.
+        """Return whether ``result`` has stayed matched for its hold duration.
 
         ``hold_duration_seconds == 0`` keeps the old instant behaviour.
         Otherwise the first matched frame starts a timer; later frames only
         succeed once enough time has passed without leaving the pose.
+
+        Args:
+            result: Current pose-estimation or match result (MatchResult).
+            now: Current monotonic timestamp (float).
+
+        Returns:
+            bool.
+
         """
         duration = result.hold_duration_seconds
         if duration <= 0:

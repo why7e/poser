@@ -381,7 +381,7 @@ function DashboardPage() {
         <ConfirmDeleteModal
           title="Delete Patient"
           itemName={`${selectedPatient.firstName} ${selectedPatient.lastName}`}
-          warningText={`By deleting this patient's profile you won't be able to recover 
+          warningText={`By deleting this patient's profile you won't be able to recover
             their details or exercise mappings.`}
           confirmLabel="Delete Patient"
           deletingLabel="...Deleting"

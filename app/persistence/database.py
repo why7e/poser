@@ -15,9 +15,9 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator, Sequence
 
-from .landmarks import Landmark, WorldLandmark
-from .exercise import Exercise, ExercisePose
-from .patients import Patient
+from ..domain.landmarks import Landmark, WorldLandmark
+from ..domain.exercise import Exercise, ExercisePose
+from ..domain.patients import Patient
 
 SCHEMA_VERSION = 2
 
@@ -30,6 +30,16 @@ class UnsupportedDatabaseError(DatabaseSchemaError):
     """Raised when the database uses an unsupported application schema version."""
 
     def __init__(self, found: int, expected: int = SCHEMA_VERSION) -> None:
+        """Initialize the instance from the supplied dependencies and settings.
+
+        Args:
+            found: Found (int).
+            expected: Expected (int).
+
+        Returns:
+            None.
+
+        """
         self.found = found
         self.expected = expected
 
@@ -134,7 +144,15 @@ _EXPECTED_TABLES = {
 
 
 def _open_connection(path: Path) -> sqlite3.Connection:
-    """Open a configured SQLite connection with foreign-key enforcement and a busy timeout."""
+    """Open a configured SQLite connection with foreign-key enforcement and a busy timeout.
+
+    Args:
+        path: Filesystem or database path (Path).
+
+    Returns:
+        sqlite3.Connection.
+
+    """
     connection = sqlite3.connect(path, timeout=5.0)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
@@ -144,7 +162,15 @@ def _open_connection(path: Path) -> sqlite3.Connection:
 
 @contextmanager
 def connect(path: str | Path) -> Iterator[sqlite3.Connection]:
-    """Yield a transactional connection and always close it afterward."""
+    """Yield a transactional connection and always close it afterward.
+
+    Args:
+        path: Filesystem or database path (str | Path).
+
+    Returns:
+        Iterator[sqlite3.Connection].
+
+    """
     connection = _open_connection(Path(path))
     try:
         with connection:
@@ -154,7 +180,15 @@ def connect(path: str | Path) -> Iterator[sqlite3.Connection]:
 
 
 def _application_tables(connection: sqlite3.Connection) -> set[str]:
-    """Return non-internal table names from the connected database."""
+    """Return non-internal table names from the connected database.
+
+    Args:
+        connection: Open SQLite connection (sqlite3.Connection).
+
+    Returns:
+        set[str].
+
+    """
     return {
         row["name"]
         for row in connection.execute(
@@ -164,7 +198,15 @@ def _application_tables(connection: sqlite3.Connection) -> set[str]:
 
 
 def _validate_schema(connection: sqlite3.Connection) -> None:
-    """Validate the current schema and basic database integrity. """
+    """Validate the current schema and basic database integrity.
+
+    Args:
+        connection: Open SQLite connection (sqlite3.Connection).
+
+    Returns:
+        None.
+
+    """
     tables = _application_tables(connection)
 
     if tables != _EXPECTED_TABLES:
@@ -178,7 +220,9 @@ def _validate_schema(connection: sqlite3.Connection) -> None:
         if unexpected:
             details.append(f"unexpected tables: {', '.join(sorted(unexpected))}")
 
-        raise DatabaseSchemaError("Database schema mismatch (" + "; ".join(details) + ").")
+        raise DatabaseSchemaError(
+            "Database schema mismatch (" + "; ".join(details) + ")."
+        )
 
     integrity = connection.execute("PRAGMA quick_check").fetchone()[0]
 
@@ -190,7 +234,15 @@ def _validate_schema(connection: sqlite3.Connection) -> None:
 
 
 def initialise_database(path: str | Path) -> Path:
-    """Create a new patient database or validate an existing database. """
+    """Create a new patient database or validate an existing database.
+
+    Args:
+        path: Filesystem or database path (str | Path).
+
+    Returns:
+        Path.
+
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -231,7 +283,9 @@ def initialise_database(path: str | Path) -> Path:
             _validate_schema(connection)
 
         except sqlite3.DatabaseError as error:
-            raise DatabaseSchemaError(f"Could not initialise database: {error}") from error
+            raise DatabaseSchemaError(
+                f"Could not initialise database: {error}"
+            ) from error
 
     finally:
         connection.close()
@@ -245,7 +299,18 @@ def _insert_landmarks(
     space: str,
     landmarks: dict,
 ) -> None:
-    """Insert ordered image- or world-space landmarks for one pose."""
+    """Insert ordered image- or world-space landmarks for one pose.
+
+    Args:
+        connection: Open SQLite connection (sqlite3.Connection).
+        pose_id: Pose id (int).
+        space: Space (str).
+        landmarks: Landmarks (dict).
+
+    Returns:
+        None.
+
+    """
     connection.executemany(
         """
         INSERT INTO pose_landmarks (
@@ -278,6 +343,14 @@ def _insert_patients(
 
     Parent rows are inserted before their children. Foreign-key cascades remove
     child rows when the parent is deleted.
+
+    Args:
+        connection: Open SQLite connection (sqlite3.Connection).
+        patients: Patients (Sequence[Patient]).
+
+    Returns:
+        None.
+
     """
     for patient_position, patient in enumerate(patients):
         connection.execute(
@@ -372,8 +445,17 @@ def save_patients(
     *,
     require_empty: bool = False,
 ) -> Path:
-    """Save a complete ordered patient hierarchy to a database."""
+    """Save a complete ordered patient hierarchy to a database.
 
+    Args:
+        path: Filesystem or database path (str | Path).
+        patients: Patients (Sequence[Patient]).
+        require_empty: Require empty (bool).
+
+    Returns:
+        Path.
+
+    """
     path = initialise_database(path)
 
     try:
@@ -409,7 +491,17 @@ def _read_landmarks(
     pose_id: int,
     space: str,
 ) -> dict:
-    """Load one pose's landmarks in their original order and coordinate space."""
+    """Load one pose's landmarks in their original order and coordinate space.
+
+    Args:
+        connection: Open SQLite connection (sqlite3.Connection).
+        pose_id: Pose id (int).
+        space: Space (str).
+
+    Returns:
+        dict.
+
+    """
     landmark_type = Landmark if space == "image" else WorldLandmark
     rows = connection.execute(
         """
@@ -437,7 +529,16 @@ def _read_exercise(
     connection: sqlite3.Connection,
     row: sqlite3.Row,
 ):
-    """Reconstruct and validate one exercise and its nested pose data."""
+    """Reconstruct and validate one exercise and its nested pose data.
+
+    Args:
+        connection: Open SQLite connection (sqlite3.Connection).
+        row: SQLite result row (sqlite3.Row).
+
+    Returns:
+        Exercise.
+
+    """
     poses = {}
     for pose_row in connection.execute(
         """
@@ -449,10 +550,10 @@ def _read_exercise(
         (row["exercise_id"],),
     ):
         pose = ExercisePose(
-            pose_name = pose_row["pose_name"],
-            landmarks = _read_landmarks(connection, pose_row["pose_id"], "image"),
-            world_landmarks = _read_landmarks(connection, pose_row["pose_id"], "world"),
-            image = pose_row["image"],
+            pose_name=pose_row["pose_name"],
+            landmarks=_read_landmarks(connection, pose_row["pose_id"], "image"),
+            world_landmarks=_read_landmarks(connection, pose_row["pose_id"], "world"),
+            image=pose_row["image"],
         )
 
         pose.validate(require_landmarks=True)
@@ -471,15 +572,15 @@ def _read_exercise(
     selected_values = tuple(item["landmark_index"] for item in selected_rows)
 
     exercise = Exercise(
-        name = row["name"],
-        keystroke = row["keystroke"],
-        tolerance_deg = row["tolerance_deg"],
-        min_match_ratio = row["min_match_ratio"],
-        hold_duration_seconds = row["hold_duration_seconds"],
-        enabled = bool(row["enabled"]),
-        start_pose = poses.get("start"),
-        target_pose = poses.get("target"),
-        selected_landmarks = selected_values or None,
+        name=row["name"],
+        keystroke=row["keystroke"],
+        tolerance_deg=row["tolerance_deg"],
+        min_match_ratio=row["min_match_ratio"],
+        hold_duration_seconds=row["hold_duration_seconds"],
+        enabled=bool(row["enabled"]),
+        start_pose=poses.get("start"),
+        target_pose=poses.get("target"),
+        selected_landmarks=selected_values or None,
     )
 
     exercise.validate(require_target=True)
@@ -487,8 +588,15 @@ def _read_exercise(
 
 
 def load_patients(path: str | Path) -> tuple[Patient, ...]:
-    """Load and validate the complete patient hierarchy."""
+    """Load and validate the complete patient hierarchy.
 
+    Args:
+        path: Filesystem or database path (str | Path).
+
+    Returns:
+        tuple[Patient, ...].
+
+    """
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(f"Database file {path} does not exist.")
@@ -527,6 +635,8 @@ def load_patients(path: str | Path) -> tuple[Patient, ...]:
         raise DatabaseSchemaError(f"Could not load patients: {error}") from error
 
     except (IndexError, KeyError, TypeError) as error:
-        raise DatabaseSchemaError(f"Patient database contains invalid data: {error}") from error
+        raise DatabaseSchemaError(
+            f"Patient database contains invalid data: {error}"
+        ) from error
 
     return tuple(patients)

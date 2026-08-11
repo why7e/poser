@@ -2,8 +2,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from app import server
-from app.landmarks import Landmark, PoseResult
+from app.api import server
+from app.domain.landmarks import Landmark, PoseResult
 
 
 def _detected_result():
@@ -228,11 +228,11 @@ def test_delete_patient_404_when_missing(client):
 # check that deleting the currently selected patient resets session and matcher state
 def test_delete_patient_resets_session_state_when_selected_patient_deleted(client, monkeypatch):
     created = client.post("/patients", json=_payload()).json()
-    monkeypatch.setattr(server, "session_active", True)
+    monkeypatch.setattr(server.session, "active", True)
 
     client.delete(f"/patients/{created['patient_id']}")
 
-    assert server.session_active is False
+    assert server.session.active is False
     assert server.selected_patient_id is None
     assert server.matcher is None
 
@@ -241,11 +241,11 @@ def test_delete_patient_resets_session_state_when_selected_patient_deleted(clien
 def test_delete_patient_does_not_reset_session_when_different_patient_deleted(client, monkeypatch):
     selected = client.post("/patients", json=_payload(mrn="MRN-0001")).json()
     other = client.post("/patients", json=_payload(mrn="MRN-0002", first_name="Clark", last_name="Kent")).json()
-    monkeypatch.setattr(server, "session_active", True)
+    monkeypatch.setattr(server.session, "active", True)
 
     client.delete(f"/patients/{other['patient_id']}")
 
-    assert server.session_active is True
+    assert server.session.active is True
     assert server.selected_patient_id == selected["patient_id"]
 
 

@@ -4,7 +4,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Iterable, Literal
 
-from .config import MatcherConfig
+from ..config import MatcherConfig
 from .landmarks import (
     POSE_CONNECTIONS,
     Landmark,
@@ -43,9 +43,16 @@ DEFAULT_MATCH_CONNECTIONS: tuple[tuple[int, int], ...] = tuple(
 def _normalise_selected_landmarks(
     selected_landmarks: Iterable[int | PoseLandmark] | None,
 ) -> tuple[int, ...] | None:
-    """
-    Validate and normalise selected landmark indexes.
+    """Validate and normalise selected landmark indexes.
+
     None means that all available body landmarks should be used.
+
+    Args:
+        selected_landmarks: Selected landmarks (Iterable[int | PoseLandmark] | None).
+
+    Returns:
+        tuple[int, ...] | None.
+
     """
     if selected_landmarks is None:
         return None
@@ -86,13 +93,21 @@ def _validate_overrides(
     min_match_ratio: float | None,
     hold_duration_seconds: float | None = None,
 ) -> None:
-    """
-    Reject out-of-range matching overrides; ``None`` (use the default) is fine.
+    """Reject out-of-range matching overrides; ``None`` (use the default) is fine.
 
     ``tolerance_deg`` is an angle between unit bone vectors, so beyond 90 degrees
     a bone points further away than toward the target. ``min_match_ratio`` is a
     fraction of bones, so it lives in [0, 1]. ``hold_duration_seconds`` is how
     long the target pose must stay matched before it counts (0 = instant).
+
+    Args:
+        tolerance_deg: Tolerance deg (float | None).
+        min_match_ratio: Min match ratio (float | None).
+        hold_duration_seconds: Hold duration seconds (float | None).
+
+    Returns:
+        None.
+
     """
     # Persisted data may be edited manually, so reject non-finite numbers too.
     if tolerance_deg is not None and (
@@ -118,7 +133,16 @@ def _validate_overrides(
 
 
 def _as_float(value: object, field_name: str) -> float:
-    """Convert a numeric setting to float with a domain-friendly error."""
+    """Convert a numeric setting to float with a domain-friendly error.
+
+    Args:
+        value: Value (object).
+        field_name: Field name (str).
+
+    Returns:
+        float.
+
+    """
     if isinstance(value, bool):
         raise ValueError(f"{field_name} must be a number.")
     try:
@@ -128,6 +152,15 @@ def _as_float(value: object, field_name: str) -> float:
 
 
 def _landmark_to_dict(landmark: Landmark | WorldLandmark) -> dict:
+    """Serialize one image- or world-space landmark into persistence-ready primitives.
+
+    Args:
+        landmark: Landmark (Landmark | WorldLandmark).
+
+    Returns:
+        dict.
+
+    """
     return {
         "x": landmark.x,
         "y": landmark.y,
@@ -139,8 +172,7 @@ def _landmark_to_dict(landmark: Landmark | WorldLandmark) -> dict:
 
 @dataclass(slots=True)
 class ExercisePose:
-    """
-    A pose belonging to an exercise.
+    """A pose belonging to an exercise.
 
     Pose-specific data only belongs here. Matching settings belong to the
     parent Exercise.
@@ -152,10 +184,24 @@ class ExercisePose:
     image: str | None = None
 
     def __post_init__(self) -> None:
+        """Normalize and validate the newly created dataclass instance.
+
+        Returns:
+            None.
+
+        """
         self.validate()
 
     def validate(self, *, require_landmarks: bool = False) -> None:
-        """Normalise pose metadata and optionally require captured landmarks."""
+        """Normalise pose metadata and optionally require captured landmarks.
+
+        Args:
+            require_landmarks: Require landmarks (bool).
+
+        Returns:
+            None.
+
+        """
         if not isinstance(self.pose_name, str):
             raise ValueError("Pose ID must be a string.")
 
@@ -180,8 +226,18 @@ class ExercisePose:
         selected_landmarks: Iterable[int | PoseLandmark] | None = None,
         image: str | None = None,
     ) -> "ExercisePose":
-        """
-        Capture the current pose from a live ``PoseResult`` and store it.
+        """Capture the current pose from a live ``PoseResult`` and store it.
+
+        Args:
+            pose_name: Pose identifier (str).
+            result: Current pose-estimation or match result (PoseResult).
+            selected_landmarks: Selected landmarks (Iterable[int | PoseLandmark] |
+                                None).
+            image: Managed pose-image path (str | None).
+
+        Returns:
+            'ExercisePose'.
+
         """
         if not result.detected:
             raise ValueError("Cannot capture a pose: no body detected in the frame.")
@@ -220,6 +276,12 @@ class ExercisePose:
         )
 
     def to_dict(self) -> dict:
+        """Validate and serialize this captured exercise pose.
+
+        Returns:
+            dict.
+
+        """
         self.validate(require_landmarks=True)
         return {
             "pose_name": self.pose_name,
@@ -245,6 +307,15 @@ class ExercisePose:
         cls,
         data: dict,
     ) -> "ExercisePose":
+        """Validate persisted pose data and reconstructs an ExercisePose.
+
+        Args:
+            data: Validated or serialized input data (dict).
+
+        Returns:
+            ExercisePose.
+
+        """
         raw_pose_name = data["pose_name"]
         if not isinstance(raw_pose_name, str):
             raise ValueError("Saved pose ID must be a string.")
@@ -285,8 +356,7 @@ class ExercisePose:
 
 @dataclass(slots=True)
 class Exercise:
-    """
-    A complete user-facing exercise.
+    """A complete user-facing exercise.
 
     The start pose is optional. The target pose is required before saving.
     """
@@ -306,19 +376,31 @@ class Exercise:
     target_pose: ExercisePose | None = None
 
     def __post_init__(self) -> None:
+        """Normalize and validate the newly created dataclass instance.
+
+        Returns:
+            None.
+
+        """
         self.validate()
 
     def validate(self, *, require_target: bool = False) -> None:
-        """Validate the exercise before it is attached or persisted."""
+        """Validate the exercise before it is attached or persisted.
+
+        Args:
+            require_target: Require target (bool).
+
+        Returns:
+            None.
+
+        """
         if not isinstance(self.name, str):
             raise ValueError("Exercise name must be a string.")
         self.name = self.name.strip()
         if not self.name:
             raise ValueError("Exercise name is required.")
         self.tolerance_deg = _as_float(self.tolerance_deg, "Exercise tolerance")
-        self.min_match_ratio = _as_float(
-            self.min_match_ratio, "Minimum match ratio"
-        )
+        self.min_match_ratio = _as_float(self.min_match_ratio, "Minimum match ratio")
         self.hold_duration_seconds = _as_float(
             self.hold_duration_seconds, "Hold duration"
         )
@@ -327,9 +409,7 @@ class Exercise:
             self.min_match_ratio,
             self.hold_duration_seconds,
         )
-        self.selected_landmarks = _normalise_selected_landmarks(
-            self.selected_landmarks
-        )
+        self.selected_landmarks = _normalise_selected_landmarks(self.selected_landmarks)
         if self.keystroke is not None:
             if not isinstance(self.keystroke, str):
                 raise ValueError("Exercise keystroke must be a string or null.")
@@ -350,7 +430,18 @@ class Exercise:
         pose_name: str,
         image: str | None = None,
     ) -> ExercisePose:
-        """Capture and assign this exercise's start or target pose."""
+        """Capture and assign this exercise's start or target pose.
+
+        Args:
+            pose_type: Start or target pose type (PoseType).
+            result: Current pose-estimation or match result (PoseResult).
+            pose_name: Pose identifier (str).
+            image: Managed pose-image path (str | None).
+
+        Returns:
+            ExercisePose.
+
+        """
         if pose_type not in ("start", "target"):
             raise ValueError("pose_type must be either 'start' or 'target'.")
 
@@ -367,7 +458,12 @@ class Exercise:
         return pose
 
     def remove_start_pose(self) -> None:
-        """Remove the optional start pose."""
+        """Remove the optional start pose.
+
+        Returns:
+            None.
+
+        """
         self.start_pose = None
 
     def update_settings(
@@ -380,7 +476,20 @@ class Exercise:
         hold_duration_seconds: float | None = None,
         enabled: bool | None = None,
     ) -> None:
-        """Update matching settings without changing calibrated poses."""
+        """Update matching settings without changing calibrated poses.
+
+        Args:
+            keystroke: Keystroke (str | None).
+            update_keystroke: Update keystroke (bool).
+            tolerance_deg: Tolerance deg (float | None).
+            min_match_ratio: Min match ratio (float | None).
+            hold_duration_seconds: Hold duration seconds (float | None).
+            enabled: Desired enabled state (bool | None).
+
+        Returns:
+            None.
+
+        """
         tolerance = (
             _as_float(tolerance_deg, "Exercise tolerance")
             if tolerance_deg is not None
@@ -397,8 +506,10 @@ class Exercise:
             else None
         )
         _validate_overrides(tolerance, ratio, hold_duration)
-        if update_keystroke and keystroke is not None and not isinstance(
-            keystroke, str
+        if (
+            update_keystroke
+            and keystroke is not None
+            and not isinstance(keystroke, str)
         ):
             raise ValueError("Exercise keystroke must be a string or null.")
         if enabled is not None and not isinstance(enabled, bool):
@@ -419,7 +530,16 @@ class Exercise:
         self,
         selected_landmarks: Iterable[int | PoseLandmark] | None,
     ) -> None:
-        """Set matching landmarks unless existing poses require recalibration."""
+        """Set matching landmarks unless existing poses require recalibration.
+
+        Args:
+            selected_landmarks: Selected landmarks (Iterable[int | PoseLandmark] |
+                                None).
+
+        Returns:
+            None.
+
+        """
         normalised = _normalise_selected_landmarks(selected_landmarks)
         if (self.start_pose is not None or self.target_pose is not None) and (
             normalised != self.selected_landmarks
@@ -431,6 +551,12 @@ class Exercise:
         self.selected_landmarks = normalised
 
     def to_dict(self) -> dict:
+        """Validate and serialize this exercise and its poses.
+
+        Returns:
+            dict.
+
+        """
         self.validate(require_target=True)
 
         return {
@@ -453,6 +579,15 @@ class Exercise:
 
     @classmethod
     def from_dict(cls, data: dict) -> "Exercise":
+        """Validate persisted settings and reconstructs an Exercise.
+
+        Args:
+            data: Validated or serialized input data (dict).
+
+        Returns:
+            Exercise.
+
+        """
         raw_name = data["name"]
         if not isinstance(raw_name, str):
             raise ValueError("Saved exercise name must be a string.")
@@ -462,9 +597,7 @@ class Exercise:
             raise ValueError("Saved exercise has an empty name.")
 
         tolerance_deg = _as_float(data["tolerance_deg"], "Exercise tolerance")
-        min_match_ratio = _as_float(
-            data["min_match_ratio"], "Minimum match ratio"
-        )
+        min_match_ratio = _as_float(data["min_match_ratio"], "Minimum match ratio")
         # Older saved data may not include hold duration; default to instant.
         hold_duration_seconds = _as_float(
             data.get("hold_duration_seconds", 0.0), "Hold duration"

@@ -1,7 +1,6 @@
-"""
+"""Yield model- and display-agnostic frame and pose-result pairs.
 
-Model/Display-agnostic wrapper, performing all pipeline actions that do not
-relate to models, windows, or GUIs, returning (frame, PoseResult) pairs.
+This wrapper performs pipeline actions unrelated to models, windows, or GUIs.
 
 The frame yielded is the *same* frame the landmarks were computed from, so any
 consumer can overlay without coordinate mismatch.
@@ -21,8 +20,8 @@ from typing import Iterator
 import numpy as np
 
 from .camera import CameraStream
-from .config import AppConfig
-from .landmarks import PoseResult
+from ..config import AppConfig
+from ..domain.landmarks import PoseResult
 from .pose_tracker import PoseEstimator, PoseTracker
 
 
@@ -32,6 +31,16 @@ class PosePipeline:
         config: AppConfig,
         estimator: PoseEstimator | None = None,
     ) -> None:
+        """Initialize the instance from the supplied dependencies and settings.
+
+        Args:
+            config: Configuration controlling this operation (AppConfig).
+            estimator: Estimator (PoseEstimator | None).
+
+        Returns:
+            None.
+
+        """
         self._config = config
         self._camera = CameraStream(config.camera)
         # Allow injecting a fake/alternative estimator (tests, model swaps).
@@ -39,14 +48,23 @@ class PosePipeline:
         self._t0 = 0.0
 
     def _now_ms(self) -> int:
+        """Return ms.
+
+        Returns:
+            int.
+
+        """
         return int((time.monotonic() - self._t0) * 1000)
 
     def stream(self) -> Iterator[tuple[np.ndarray, PoseResult]]:
-        """
-        Yield (frame, PoseResult) pairs until stopped.
+        """Yield (frame, PoseResult) pairs until stopped.
 
         Waits until the first frame is available, then runs continuously. The
         caller controls the loop (and can break out at any time).
+
+        Returns:
+            Iterator[tuple[np.ndarray, PoseResult]].
+
         """
         self._t0 = time.monotonic()
         self._camera.start()
@@ -63,5 +81,11 @@ class PosePipeline:
             self.close()
 
     def close(self) -> None:
+        """Close the pose estimator and camera resources.
+
+        Returns:
+            None.
+
+        """
         self._camera.stop()
         self._estimator.close()

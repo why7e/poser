@@ -6,23 +6,22 @@ from .config import (
     ModelVariant,
     RenderConfig,
 )
-from .landmarks import Landmark, PoseLandmark, PoseResult, WorldLandmark
-from .pipeline import PosePipeline
-from .pose_matcher import MatchResult, PoseMatcher
+from .domain.landmarks import Landmark, PoseLandmark, PoseResult, WorldLandmark
+from .pose.pipeline import PosePipeline
+from .pose.pose_matcher import MatchResult, PoseMatcher
 
 __all__ = [
     "AppConfig",
     "CameraConfig",
+    "Landmark",
+    "MatchResult",
     "MatcherConfig",
     "ModelConfig",
     "ModelVariant",
-    "RenderConfig",
-    "Landmark",
     "PoseLandmark",
-    "PoseResult",
-    "WorldLandmark",
-    "PosePipeline",
     "PoseMatcher",
-    "MatchResult",
-    "SavedPose",
+    "PosePipeline",
+    "PoseResult",
+    "RenderConfig",
+    "WorldLandmark",
 ]

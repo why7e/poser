@@ -1,5 +1,4 @@
-"""
-Pose matching engine.
+"""Pose matching engine.
 
 Decides whether a live ``PoseResult`` corresponds to any previously saved pose.
 Intentionally translation and scale independent by comparing unit vectors of
@@ -26,15 +25,15 @@ import math
 from dataclasses import dataclass, replace
 from typing import Iterable, Literal, Mapping, Protocol
 
-from .config import MatcherConfig
-from .landmarks import (
+from ..config import MatcherConfig
+from ..domain.landmarks import (
     Landmark,
     PoseLandmark,
     PoseResult,
     WorldLandmark,
 )
 
-from .exercise import DEFAULT_MATCH_CONNECTIONS, Exercise, ExercisePose
+from ..domain.exercise import DEFAULT_MATCH_CONNECTIONS, Exercise, ExercisePose
 
 #: Smallest bone length (in landmark units) we trust to define a direction;
 #: shorter than this and the unit vector is dominated by noise, so we skip it.
@@ -59,14 +58,31 @@ Points = (
 
 
 def _indexed(points: Points) -> Iterable[tuple[int, Landmark | WorldLandmark]]:
-    """(index, landmark) pairs, for either storage form."""
+    """(index, landmark) pairs, for either storage form.
+
+    Args:
+        points: Points (Points).
+
+    Returns:
+        Iterable[tuple[int, Landmark | WorldLandmark]].
+
+    """
     if isinstance(points, tuple):
         return enumerate(points)
     return points.items()
 
 
 def _point(points: Points, index: int) -> Landmark | WorldLandmark | None:
-    """One landmark by index, or None if this pose does not carry it."""
+    """One landmark by index, or None if this pose does not carry it.
+
+    Args:
+        points: Points (Points).
+        index: Index (int).
+
+    Returns:
+        Landmark | WorldLandmark | None.
+
+    """
     if isinstance(points, tuple):
         return points[index] if index < len(points) else None
     return points.get(index)
@@ -75,6 +91,17 @@ def _point(points: Points, index: int) -> Landmark | WorldLandmark | None:
 def _midpoint(
     points: Points, left_index: int, right_index: int
 ) -> tuple[float, float, float] | None:
+    """Calculate the midpoint between two available landmarks.
+
+    Args:
+        points: Points (Points).
+        left_index: Left index (int).
+        right_index: Right index (int).
+
+    Returns:
+        coordinate tuple or None.
+
+    """
     left = _point(points, left_index)
     right = _point(points, right_index)
     if left is None or right is None:
@@ -87,7 +114,15 @@ def _midpoint(
 
 
 def _torso_scale(points: Points) -> float:
-    """Hip-to-shoulder distance, or 0.0 if either end is missing."""
+    """Hip-to-shoulder distance, or 0.0 if either end is missing.
+
+    Args:
+        points: Points (Points).
+
+    Returns:
+        float.
+
+    """
     hips = _midpoint(points, int(PoseLandmark.LEFT_HIP), int(PoseLandmark.RIGHT_HIP))
     shoulders = _midpoint(
         points, int(PoseLandmark.LEFT_SHOULDER), int(PoseLandmark.RIGHT_SHOULDER)
@@ -98,8 +133,7 @@ def _torso_scale(points: Points) -> float:
 
 
 def _yaw_aligned(points: Points) -> Points | None:
-    """
-    Rotate about the vertical axis until the hip line squares up to the camera.
+    """Rotate about the vertical axis until the hip line squares up to the camera.
 
     World landmarks are hip-centred and metric but keep the camera's axes, so a
     patient standing on a different heading than the one they calibrated on
@@ -109,6 +143,13 @@ def _yaw_aligned(points: Points) -> Points | None:
 
     Returns None when there is no readable hip line to rotate against, e.g. a
     pose saved from an arm-only landmark selection, or a patient lying down.
+
+    Args:
+        points: Points (Points).
+
+    Returns:
+        Points | None.
+
     """
     left = _point(points, int(PoseLandmark.LEFT_HIP))
     right = _point(points, int(PoseLandmark.RIGHT_HIP))
@@ -136,13 +177,19 @@ class ExerciseSource(Protocol):
     """Any ordered collection exposing exercises for matching."""
 
     @property
-    def exercises(self) -> Iterable[Exercise]: ...
+    def exercises(self) -> Iterable[Exercise]:
+        """Supply the ordered exercises that the matcher should evaluate.
+
+        Returns:
+            Iterable[Exercise].
+
+        """
+        ...
 
 
 @dataclass(frozen=True, slots=True)
 class MatchResult:
-    """
-    Outcome of comparing a live pose against one saved pose.
+    """Outcome of comparing a live pose against one saved pose.
 
     Attributes:
         name: Name of the saved pose this result is for.
@@ -159,6 +206,7 @@ class MatchResult:
         hold_duration_seconds: How long this target pose must stay matched
             before the sequencer fires. ``0`` means fire immediately. Start
             poses always use ``0``.
+
     """
 
     name: str
@@ -174,9 +222,10 @@ class MatchResult:
     exercise_name: str | None = None
     pose_type: PoseType | None = None
 
+
 class PoseMatcher:
-    """
-    Matches live pose results against saved exercises.
+    """Match live pose results against saved exercises.
+
     The matcher does not create, edit, save or load exercises.
     """
 
@@ -186,6 +235,17 @@ class PoseMatcher:
         config: MatcherConfig | None = None,
         connections: Iterable[tuple[int, int]] | None = None,
     ) -> None:
+        """Initialize the instance from the supplied dependencies and settings.
+
+        Args:
+            library: Library (ExerciseSource).
+            config: Configuration controlling this operation (MatcherConfig | None).
+            connections: Connections (Iterable[tuple[int, int]] | None).
+
+        Returns:
+            None.
+
+        """
         self._library = library
         self._config = config or MatcherConfig()
         self._connections = (
@@ -196,14 +256,25 @@ class PoseMatcher:
         self._latched: set[str] = set()
 
     def reset(self) -> None:
-        """Drop all hysteresis state. Call on session start/end."""
+        """Drop all hysteresis state. Call on session start/end.
+
+        Returns:
+            None.
+
+        """
         self._latched.clear()
 
     # ---- matching -----------------------------------------------------------
 
     def match(self, result: PoseResult) -> MatchResult | None:
-        """
-        Return the best matching saved pose, or None if nothing matches.
+        """Return the best matching saved pose, or None if nothing matches.
+
+        Args:
+            result: Current pose-estimation or match result (PoseResult).
+
+        Returns:
+            MatchResult | None.
+
         """
         for candidate in self.rank(result):
             if candidate.matched:
@@ -211,11 +282,17 @@ class PoseMatcher:
         return None
 
     def rank(self, result: PoseResult) -> list[MatchResult]:
-        """
-        Score the live pose against every saved pose.
+        """Score the live pose against every saved pose.
 
         Returns results sorted best-first (highest score, then lowest mean
         error).
+
+        Args:
+            result: Current pose-estimation or match result (PoseResult).
+
+        Returns:
+            list[MatchResult].
+
         """
         if not result.detected:
             # The patient has left the frame; nothing may stay latched.
@@ -250,7 +327,25 @@ class PoseMatcher:
         results.sort(key=lambda match: (-match.score, match.mean_error_deg))
         return results
 
-    def _evaluate(self, exercise: Exercise, saved_pose: ExercisePose, result: PoseResult, pose_type: PoseType) -> MatchResult:
+    def _evaluate(
+        self,
+        exercise: Exercise,
+        saved_pose: ExercisePose,
+        result: PoseResult,
+        pose_type: PoseType,
+    ) -> MatchResult:
+        """Score one saved pose against the live result using the exercise's matching settings.
+
+        Args:
+            exercise: Exercise being processed (Exercise).
+            saved_pose: Saved pose (ExercisePose).
+            result: Current pose-estimation or match result (PoseResult).
+            pose_type: Start or target pose type (PoseType).
+
+        Returns:
+            MatchResult.
+
+        """
         connections = self._connections_for_exercise(exercise, saved_pose)
 
         saved_pts, live_pts = self._resolve_space(saved_pose, result)
@@ -266,11 +361,9 @@ class PoseMatcher:
         )
 
         # Only a target pose should trigger the exercise key.
-        keystroke = (exercise.keystroke if pose_type == "target" else None)
+        keystroke = exercise.keystroke if pose_type == "target" else None
         # Hold duration only applies to the target pose (before the key fires).
-        hold_duration = (
-            exercise.hold_duration_seconds if pose_type == "target" else 0.0
-        )
+        hold_duration = exercise.hold_duration_seconds if pose_type == "target" else 0.0
         if not shared:
             self._latched.discard(saved_pose.pose_name)
             return MatchResult(
@@ -342,13 +435,21 @@ class PoseMatcher:
     def _resolve_space(
         self, saved_pose: ExercisePose, result: PoseResult
     ) -> tuple[Points, Points]:
-        """
-        Choose the coordinate space that both the saved and live poses are
+        """Choose the coordinate space that both the saved and live poses are.
+
         defined in, preferring metric world space (camera-independent) when it
         is available on both sides, and falling back to normalized image space.
 
         Yaw is only removed in world space; image-space depth is too noisy to
         recover a heading from.
+
+        Args:
+            saved_pose: Saved pose (ExercisePose).
+            result: Current pose-estimation or match result (PoseResult).
+
+        Returns:
+            tuple[Points, Points].
+
         """
         if (
             self._config.use_world_landmarks
@@ -373,10 +474,17 @@ class PoseMatcher:
         exercise: Exercise,
         pose: ExercisePose,
     ) -> tuple[tuple[int, int], ...]:
-        """
-        Return only connections whose endpoints are included in the exercise
+        """Return only connections whose endpoints are included in the exercise.
 
         If no selection was stored, use all configured matching connections.
+
+        Args:
+            exercise: Exercise being processed (Exercise).
+            pose: Pose (ExercisePose).
+
+        Returns:
+            tuple[tuple[int, int], ...].
+
         """
         if exercise.selected_landmarks is not None:
             selected = set(exercise.selected_landmarks)
@@ -394,10 +502,17 @@ class PoseMatcher:
         points: Points,
         connections: Iterable[tuple[int, int]],
     ) -> dict[tuple[int, int], tuple[float, float, float]]:
-        """
-        Unit direction vector of each usable bone, keyed by its connection.
+        """Return usable bone-direction vectors keyed by their connections.
 
         Each bone connection (a, b) is defined in POSE_CONNECTIONS from landmarks.py
+
+        Args:
+            points: Points (Points).
+            connections: Connections (Iterable[tuple[int, int]]).
+
+        Returns:
+            dict[tuple[int, int], tuple[float, float, float]].
+
         """
         cfg = self._config
         directions: dict[tuple[int, int], tuple[float, float, float]] = {}
@@ -435,13 +550,21 @@ class PoseMatcher:
             )
         return directions
 
+
 def _angle_between(
     u: tuple[float, float, float], v: tuple[float, float, float]
 ) -> float:
-    """
-    Angle in degrees between two unit vectors.
+    """Angle in degrees between two unit vectors.
 
     acos(dot) gives the degree difference between the two.
+
+    Args:
+        u: U (tuple[float, float, float]).
+        v: V (tuple[float, float, float]).
+
+    Returns:
+        float.
+
     """
     dot = u[0] * v[0] + u[1] * v[1] + u[2] * v[2]
     # Guard against math errors

@@ -259,7 +259,7 @@ function AddNewExercisePage() {
               groups={detectionGroups}
               selectedJoints={selectedJoints}
               disabled={detectingKey || checkingExerciseName}
-              description={`Select connected joints that should be used when matching this 
+              description={`Select connected joints that should be used when matching this
                 exercise`}
               onFullBodyChange={setFullBodySelected}
               isJointSelected={isJointSelected}
