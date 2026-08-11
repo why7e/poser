@@ -31,10 +31,12 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Frontend (Node 20.19+ or 22+):
+Frontend (Node 22.22+)
 ```bash
 cd frontend
-npm install
+nvm install 22.22.0
+nvm use 22.22.0
+npm ci
 ```
 
 ### Usage
@@ -65,6 +67,15 @@ cd frontend && npm run dev        # http://localhost:5173
 
 Edit files in `frontend/src/` and changes appear immediately at
 http://localhost:5173.
+
+### Linting
+
+ESLint was used to ensure code quality and consistency.
+
+```bash
+cd frontend
+npm run lint
+```
 
 ## Packaging (standalone executable)
 
