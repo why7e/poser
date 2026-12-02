@@ -1,291 +1,166 @@
-# H15A-Banana
+<p align="center">
+  <img src="assets/poser-icon.png" alt="Poser icon" width="96" />
+</p>
 
-## Project Statement
-The project will deliver a desktop middleware application for Windows and macOS 
-that translates full-body movement captured through a standard 30FPS webcam into
-keyboard inputs for unmodified PC games. The application provides clinicians 
-with a dashboard to configure and personalise movement-to-input mappings for
-individual patients, including a live skeleton overlay to provide real-time
-feedback and minimise setup time. A deployment guide and developer documentation
-will also be delivered alongside the application. Currently out of scope are
-developing/modifying video games themselves, finger tracking, and action
-logging.
+<h1 align="center">Poser</h1>
 
-## User Installation & Setup
+<p align="center">
+  Turn full-body movement into keyboard input, so rehabilitation exercises can drive ordinary PC games.
+</p>
 
-- To begin, install the latest binary available on the [Releases page](https://github.com/unsw-cse-comp99-3900/capstone-project-26t2-3900-h15a-banana/releases/latest). Binaries are available for both Windows and MacOS.
-- Due to the lack of a signing certificate, it is necessary for the first launch to manually approve the software to run on your machine.
-  - For **MacOS**, extract the file and run Poser. You then need to open **Privacy & Security** > Scroll to the bottom > Find Poser > Click "Open Anyway". See the [Apple Support documentation](https://support.apple.com/guide/mac-help/MCHLEAB3A043/26/mac/26.5.2) for more information.
-  - For **Windows**, before extracting, you will need to right click on the archive > Properties > Click Unblock. You will then be able to extract the folder and run the application.
-- After the application has been provided with sufficient launch permissions, you may be prompted for camera access. Approve these prompts and proceed.
-- If the camera feed does not appear on launch, you may need to restart the application after approving camera access.
-- Further usage instructions can be found on the User Guide accessible on the main page of the app (Click the information icon!)
+<p align="center">
+  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white" />
+  <img alt="React 19" src="https://img.shields.io/badge/react-19-61DAFB?logo=react&logoColor=black" />
+  <img alt="MediaPipe" src="https://img.shields.io/badge/mediapipe-pose-0097A7" />
+  <img alt="Platforms" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey" />
+</p>
 
-## Development Guide
-### Setup
+<p align="center">
+  <img src="frontend/src/public/screenshots/pinned-over-game.png" alt="Poser's pose preview pinned over a game of 2048" width="720" />
+</p>
 
-Backend (Python 3.13):
+## Overview
+
+Poser is a desktop app that watches a patient through a standard 30 FPS webcam and recognises the exercises a clinician has set for them. Each recognised exercise presses a key, so a lateral raise can become "up" in any unmodified game. Physiotherapy turns into something patients actually want to repeat.
+
+Clinicians set everything up from a dashboard. They create a patient, capture a start pose and a target pose for each exercise, pick which joints to track, and tune how strict the matching is. During a session, a live skeleton overlay shows what the camera sees, and an Excel report summarises the patient's performance afterwards.
+
+Poser was built by a team of six for UNSW's COMP3900 Computer Science capstone in Term 2, 2026.
+
+## Features
+
+- **Webcam pose tracking.** MediaPipe pose landmarks drawn as a skeleton overlay at 30+ FPS. No special hardware needed.
+- **Per-patient exercise mappings.** Capture start and target poses from the live feed and bind each exercise to a key.
+- **Tunable matching.** Choose the joints to track per limb, and set the joint-angle tolerance, match ratio and hold duration.
+- **Works with any game.** Keystrokes go to whichever window has focus. A pinnable preview window floats above the game.
+- **Session reports.** Match statistics are recorded during each session and exported to Excel.
+- **Built-in user guide.** A step-by-step walkthrough is available from inside the app.
+- **Standalone builds.** A double-clickable `Poser.app` for macOS and `Poser.exe` for Windows, built in CI.
+
+<table>
+  <tr>
+    <td><img src="frontend/src/public/screenshots/session-active-state.png" alt="Session in progress with live skeleton overlay and active exercises" /></td>
+    <td><img src="frontend/src/public/screenshots/edit-exercise-mapping-form.png" alt="Exercise mapping editor with calibration poses, joint selection and sensitivity sliders" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Live session with skeleton overlay</sub></td>
+    <td align="center"><sub>Configuring an exercise mapping</sub></td>
+  </tr>
+</table>
+
+## How it works
+
+```
+webcam ─▶ CameraStream ─▶ PoseTracker (MediaPipe) ─▶ PoseMatcher ─▶ PoseSequencer ─▶ InputController ─▶ keypress
+                                   │                                                         │
+                                   └──────────▶ SkeletonRenderer ─▶ live preview      SessionStats ─▶ Excel report
+```
+
+1. **Capture.** `CameraStream` reads frames on a background thread, and `PoseTracker` runs MediaPipe's pose landmarker on each one.
+2. **Match.** `PoseMatcher` compares the live pose with each saved pose by the direction of every tracked bone, rather than raw coordinates. This makes matching independent of where the patient stands, how far they are from the camera and which way they face. A pose matches only if enough bones fall within the angle tolerance (the *match ratio*).
+3. **Sequence.** `PoseSequencer` turns per-frame matches into repetitions. It requires the start pose and then the target pose in order, held for the configured duration, which filters out jitter and accidental matches.
+4. **Act.** `InputController` sends the bound keystroke with `pynput`, and releases all held keys when a session ends or the app closes.
+
+The backend is a FastAPI server that streams video and exposes patient, exercise and session APIs. The React and Vite frontend runs inside a native window via PyWebView, and patient data is stored in a local SQLite database.
+
+## Tech stack
+
+| Area | Tools |
+| --- | --- |
+| Computer vision | MediaPipe Pose, OpenCV, NumPy |
+| Backend | Python 3.13, FastAPI, Uvicorn, SQLite |
+| Frontend | React 19, React Router, Vite |
+| Desktop | PyWebView, PyInstaller, pynput |
+| Testing | pytest, pytest-cov, Vitest, React Testing Library, Cypress |
+| CI | GitHub Actions (tests, plus macOS and Windows builds) |
+
+## Getting started
+
+Download the latest build for macOS or Windows from the [Releases page](https://github.com/why7e/poser/releases/latest).
+
+Builds are unsigned, so you need to approve the app the first time you run it:
+
+- **macOS.** Extract the archive and open Poser. Then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Poser. See [Apple's guide](https://support.apple.com/guide/mac-help/MCHLEAB3A043/26/mac/26.5.2).
+- **Windows.** Before extracting, right-click the archive, choose **Properties** and tick **Unblock**. Then extract it and run `Poser.exe`.
+
+Allow camera access when prompted. If the camera feed doesn't appear, restart the app after granting permission. On macOS, keystroke injection also needs **Accessibility** permission (**Privacy & Security → Accessibility**).
+
+To learn how to use the app, open the user guide from the information icon on the main page.
+
+## Development
+
+**Backend** (Python 3.13)
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Frontend (Node 22.22+)
+**Frontend** (Node 22.22+)
+
 ```bash
 cd frontend
-nvm install 22.22.0
-nvm use 22.22.0
+nvm install 22.22.0 && nvm use 22.22.0
 npm ci
 ```
 
-### Usage
-
-#### Run the full app (desktop window)
-
-Opens the PyWebView window, which serves the **built** frontend. These commands
-build the frontend, then launch using PyWebView.
+**Run the desktop app** (builds the frontend, then opens the PyWebView window)
 
 ```bash
-source .venv/bin/activate
 cd frontend && npm run build && cd ..
 python3 -m app
 ```
 
-#### Frontend development (Access via browser + hot reload)
-
-For fast UI work, run the Vite dev server (with hot-module reload) and the
-backend separately.
+**Frontend with hot reload**
 
 ```bash
-# terminal 1 — backend API
-python3 -m uvicorn app.api.server:app --host 127.0.0.1 --port 8000
-
-# terminal 2 —  dev server
-cd frontend && npm run dev        # http://localhost:5173
+python3 -m uvicorn app.api.server:app --host 127.0.0.1 --port 8000   # terminal 1: API
+cd frontend && npm run dev                                           # terminal 2: http://localhost:5173
 ```
 
-Edit files in `frontend/src/` and changes appear immediately at
-http://localhost:5173.
-
-### Linting
-
-ESLint was used to ensure code quality and consistency.
+**Lint**
 
 ```bash
-cd frontend
-npm run lint
+cd frontend && npm run lint
 ```
 
-## Packaging (standalone executable)
+### Packaging
 
-The app bundles into a single double-clickable artifact with
-[PyInstaller](https://pyinstaller.org): `Poser.app` on macOS, `Poser/Poser.exe`
-on Windows.
-
-### Build
+Poser bundles into a standalone app with [PyInstaller](https://pyinstaller.org). The same `Poser.spec` is used on every OS.
 
 ```bash
-# one-time: install runtime + build dependencies into your venv
 pip install -r requirements.txt -r requirements-build.txt
+python3 -m app      # run once so the pose model is downloaded, then quit
 
-# ensure the pose model exists (downloaded on first run of the app)
-python3 -m app        # launch once, then quit
-
-# macOS / Linux
-./build.sh            # -> dist/Poser.app  (macOS) or dist/Poser/ (Linux)
-
-# Windows (PowerShell)
-./build.ps1           # -> dist\Poser\Poser.exe
+./build.sh          # macOS/Linux: dist/Poser.app or dist/Poser/
+./build.ps1         # Windows:     dist\Poser\Poser.exe
 ```
 
-Both scripts build the frontend (`npm run build`) then run
-`python -m PyInstaller Poser.spec`. The same `Poser.spec` is used on every OS.
-
-### Notes
-
-- **User data.** When packaged, the patient database and captured images are written to
-  a per-user directory (`~/Library/Application Support/Poser` on macOS,
-  `%LOCALAPPDATA%\Poser` on Windows), not inside the app bundle. Running from source
-  keeps writing to `data/` in the project root as before.
-- **macOS permissions.** The app needs **Camera** access (declared in the bundle)
-  and, for key injection via `pynput`, **Accessibility** access
-  (System Settings → Privacy & Security → Accessibility). Unsigned builds also trip
-  Gatekeeper (Known issue, need developer certificate)
-- **Windows prerequisite.** The webview uses the Edge **WebView2** runtime, present
-  on current Windows 10/11.
+Packaged builds store the patient database and captured images in a per-user directory: `~/Library/Application Support/Poser` on macOS, or `%LOCALAPPDATA%\Poser` on Windows. When you run from source, data goes to `data/` in the project root instead. Windows builds need the Edge WebView2 runtime, which comes with current versions of Windows 10 and 11.
 
 ## Testing
-### Running Tests and Coverage Report
-
-Activate the venv and install dependencies first (see Setup above), then run:
 
 ```bash
-python -m pytest tests/ -v
-```
-To look at the coverage report, run:
-
-```bash
-python -m pytest tests/ --cov=app --cov-report=term-missing
+python -m pytest tests/ -v                                     # backend unit tests
+python -m pytest tests/ --cov=app --cov-report=term-missing    # with coverage
 ```
 
+Most backend modules have 90–100% test coverage. Code that depends on hardware (the camera, MediaPipe model loading and live rendering) is covered by documented manual tests instead. Frontend components are tested with Vitest, and the main user flows have Cypress end-to-end tests.
 
-Note the `-m` flag matters here. Running `pytest` directly can fail to resolve the `app` package imports, so stick to `python -m pytest`.
+See [docs/TESTING.md](docs/TESTING.md) for the full coverage table, the manual test plan and instructions for running Cypress. The original installation manual and testing guide is in [`Installation Manual & Testing Guide.pdf`](Installation%20Manual%20%26%20Testing%20Guide.pdf).
 
-### Approach
+## Team
 
-Backend tests are written using `pytest` with `pytest-cov` for coverage reporting. Tests are organised by module and cover both happy and sad paths, including validation errors, edge cases, and error handling.
+Poser was built by:
 
-Frontend component tests use Vitest and React Testing Library. End-to-end tests use Cypress to test key user flows against the running application.
+- Gabriel Phua ([@why7e](https://github.com/why7e))
+- Tiffany Lin ([@tlin75](https://github.com/tlin75))
+- Andrew ([@Rendreww](https://github.com/Rendreww))
+- Mary Shen ([@zawaurudo](https://github.com/zawaurudo))
+- Vanessa Huang ([@VanessaBao](https://github.com/VanessaBao))
+- Jason Chen ([@Zabicon](https://github.com/Zabicon))
 
-### Coverage Summary
+## Acknowledgements
 
-Coverage Summary will be updated as tests are written for new updates.
-
-| Module | Coverage | Notes |
-|--------|----------|-------|
-| `api/exercises.py` | 100% | Full unit test coverage |
-| `api/patients.py` | 100% | Full unit test coverage |
-| `api/sessions.py` | 100% | Full unit test coverage |
-| `pose/pose_matcher.py` | 100% | Full unit test coverage |
-| `pose/pose_sequencer.py` | 100% | Full unit test coverage |
-| `reports/session_stats.py` | 100% | Full unit test coverage |
-| `services/input_controller.py` | 100% | Full unit test coverage |
-| `domain/landmarks.py` | 100% | Full unit test coverage |
-| `config.py` | 100% | Full unit test coverage |
-| `domain/exercise.py` | 99% | Near-complete unit test coverage |
-| `api/video.py` | 97% | Near-complete unit test coverage |
-| `domain/patients.py` | 98% | Near-complete unit test coverage |
-| `services/calibration.py` | 94% | Near-complete unit test coverage |
-| `persistence/database.py` | 92% | Near-complete unit test coverage |
-| `paths.py` | 89% | Near-complete unit test coverage |
-| `api/server.py` | 80% | API endpoint coverage; see limitations below |
-| `services/session.py` | 68% | See limitations below |
-| `pose/pipeline.py` | 42% | See limitations below |
-| `pose/pose_tracker.py` | 48% | See limitations below |
-| `pose/camera.py` | 28% | See limitations below |
-| `pose/renderer.py` | 28% | See limitations below |
-| `pose/model_downloader.py` | 28% | See limitations below |
-
-### Why some files have low or incomplete coverage
-
-Several files cannot be meaningfully or fully unit tested without real hardware or external dependencies:
-
-- **`pose/camera.py`** - depends on `cv2.VideoCapture` which requires a physical webcam. The camera only opens inside `CameraStream.start()`, which is never called in tests. The safe constructor and threading logic are covered indirectly.
-- **`pose/pipeline.py`** — wraps `CameraStream` and the MediaPipe pose estimator. `PosePipeline.stream()` is patched in all server tests to prevent the real camera loop from starting.
-- **`pose/pose_tracker.py`** — directly wraps MediaPipe's `PoseLandmarker` model, which requires downloading and loading a `.task` model file at runtime. This cannot be run in a standard CI environment.
-- **`pose/renderer.py`** — uses OpenCV drawing functions (`cv2.putText`, `cv2.circle`, etc.) that operate on real numpy image arrays. Meaningful testing would require generating real frames or mocking the entire OpenCV API surface.
-- **`pose/model_downloader.py`** — makes real network requests to download model files. Network-dependent tests are excluded from the unit test suite.
-- **`api/server.py`** — unable to reach full coverage because several code paths are impossible to exercise in a test environment. These lines would either create infinite loops, require specific hardware, or import-time side effects that cannot be isolated.
-- **`services/session.py`** — several paths depend on active session state driven by the live camera loop, which is patched out in tests. Lines covering real-time match recording and session teardown cannot be exercised without a running pipeline.
-
-For these files, the application has been manually tested end-to-end with a real webcam to verify correctness. Additionally, using the model_downloader to switch models has been confirmed to work manually. Methods are detailed below.
-
-### Methods for testing files without full coverage
-
-For these files, the following manual testing was performed to verify correctness:
-
-| File(s) | Function(s) | Test Case | Expected Result | Pass/Fail | Notes |
-| :--- | :--- | :--- | :--- | :---: | :--- |
-| `pose/camera.py` | `CameraStream.start()`, `CameraStream.read()`, `CameraStream.stop()` | Launch app with webcam connected, then close app | Video feed appears in browser at `/video` on launch, updates per frame while open, and stops cleanly without hanging when closed | ✓ | Requires physical hardware; mocking a live camera stream and its hardware-level dependencies is highly impractical for unit tests. |
-| `pose/pipeline.py`, `pose/renderer.py` | `PosePipeline.stream()`, `SkeletonRenderer.draw()` | Stand in front of webcam while on a page with a live feed | Skeleton overlay renders on top of live feed | ✓ | Requires physical presence and real-time visual verification; unit tests cannot render or visually validate UI overlays on a live video feed. |
-| `pose/pipeline.py`, `pose/renderer.py` | `PosePipeline.stream()`, `SkeletonRenderer.draw()` | Stand off-camera while on a page with a live feed | No skeleton overlay rendered | ✓ | Requires physical presence and real-time visual verification; unit tests cannot render or visually validate UI overlays on a live video feed. |
-| `pose/pose_tracker.py`, `pose/renderer.py` | `PoseTracker.process()`, `SkeletonRenderer.draw()` | Move body and limbs | Skeleton tracks movement in real time | ✓ | Requires physical movement and real-time latency verification; unit tests cannot simulate physical dynamics or validate continuous real-time frame processing. |
-| `api/server.py` | `_record_pose()` | Save a pose while detected | Pose saved and appears in settings page | ✓ | Unit tests must be self-contained and avoid side effects; modifying persistent settings or verifying UI state changes violates test isolation and requires integration testing. |
-| `api/server.py` | `_record_pose()` | Save a pose while not detected | Error shown, no pose saved | ✓ | Unit tests must be self-contained and avoid side effects; modifying persistent settings or verifying UI state changes violates test isolation and requires integration testing. |
-| `services/input_controller.py` | `InputController.update()` | Match a saved pose | Correct keystroke triggered in active game | ✓ | Requires physical execution of a pose to verify actual OS-level keystroke injection; unit tests cover the controller logic but cannot verify hardware-level keyboard input in a live game. |
-| `api/server.py` | `_update_exercise_for_patient()` | Rename a pose in settings | Pose name updates across UI | ✓ | Requires end-to-end UI verification across the browser; unit tests only validate backend logic, not actual frontend rendering and state synchronization. |
-| `api/sessions.py`, `services/input_controller.py` | `end_session()`, `InputController.release_all()` | Close app while session active | All held keys released, no stuck inputs | ✓ | Requires verifying actual OS-level key release behavior upon termination; unit tests cannot safely simulate app closure or verify that the physical keyboard state is cleared on the host machine. |
-| `services/session.py` | `SessionService.record_decision()`, `SessionService.end()` | Start a session, match a pose live, then end the session | Stats are recorded correctly during the session and the Excel report is generated on end | ✓ | Requires a running camera pipeline and live pose matching to drive real-time stat recording; unit tests patch out the pipeline and cannot verify the full session lifecycle end-to-end. |
-| `pose/model_downloader.py` | `ensure_model()` | Delete model and launch app while connected to Wi-Fi | Application automatically downloads the model selected as default when opened | ✓ | Unit tests must be self-contained and avoid side effects; modifying persistent settings or verifying UI state changes violates test isolation and requires integration testing. |
-| `pose/model_downloader.py` | `ensure_model()` | Delete model and launch app while not connected to Wi-Fi | Application does not launch and returns an error message | ✓ | Unit tests must be self-contained and avoid side effects; modifying persistent settings or verifying UI state changes violates test isolation and requires integration testing. |
-| `pose/camera.py` | `CameraStream.resolution` | Launch app and open the calibration page | Resolution shown in the UI matches the webcam's actual resolution | ✓ | Requires a physical device to negotiate resolution; the property reads directly from the capture object which cannot be instantiated without hardware. |
-| `pose/pipeline.py` | `PosePipeline.close()` | Close the app while a session is active | App shuts down cleanly with no hanging threads or frozen frames | ✓ | Requires a running camera loop to verify the camera and estimator are released correctly; unit tests cannot drive a live stream. |
-| `pose/pose_tracker.py` | `PoseTracker.close()` | Close the app | App exits without error | ✓ | Requires the MediaPipe landmarker to be loaded, which requires the model file and hardware; cannot be instantiated in CI. |
-| `pose/renderer.py` | `SkeletonRenderer.draw_fps()` | Observe the live feed while a session is active | FPS counter appears in the bottom-left corner of the feed and updates each frame | ✓ | Requires a live video frame to draw onto; unit tests cannot render or visually validate overlays on real numpy image arrays. |
-| `pose/renderer.py` | `SkeletonRenderer.show_pose_name()` | Match a saved pose during a session | Correct exercise name and pose type label appear on the feed; "No match" shown when no pose is detected | ✓ | Requires live pose matching and real-time visual verification; unit tests cannot validate text overlay rendering on a live feed. |
-
-## Running Frontend Tests
-### Step 1: Start the Backend
-Open a new terminal in the project root and run:
-```bash
-python3 -m app
-```
-
-### Step 2: Start the Frontend Development Server
-
-Open another terminal and run:
-```bash
-cd frontend
-npm run dev
-```
-The frontend will be available at:
-```
-http://localhost:5173
-```
-
-### Step 3: Launch Cypress
-Open a third terminal and run:
-```bash
-cd frontend
-npx cypress open
-```
-
-### Step 4: Configure Cypress (First Run Only):
-If this is your first time launching Cypress
-1. Select **E2E Testing (End-to-End)** as testing type
-2. Click **Continue** to allow Cypress to generate the required configuration files.
-3. Choose your preferred browser (eg. Chrome)
-4. Click **Start E2E Testing** (or **Open E2E Testing**, depending on your Cypress version).
-
-### Step 5: Select a Test Suite
-Two end-to-end test suites are provided.
-
-#### `happy-path.cy.js`
-Tests the successful user workflows, including:
-
-- Patient creation
-- Patient editing
-- Patient deletion
-- List view and grid view functionality
-- Patient Details page layout
-- Creating a new exercise
-- Editing an existing exercise
-- Deleting an exercise
-
-#### `sad-path.cy.js`
-Tests validation and error handling, including:
-
-- Patient creation validation
-- Patient editing validation
-- Exercise creation validation
-- Exercise editing validation
-
-#### `user-guide-happy-path.cy.js`
-Tests:
-- Basic user guide navigation and accessibility
-- Sidebar interactions
-- Correct content rendering for each guide section
-
-#### Helper Functions
-
-Shared helper functions are located in:
-```
-frontend/cypress/support/helpers.js
-```
-These functions are used to keep the test suites modular and reduce duplicated code.
-
-## ⚠️ Important Notes For Frontend Tests
-### Database Reset
-
-The Cypress test suite uses the `clearPatientDatabase()` helper function to reset patient data before running tests. This function deletes existing patient records to ensure that each test starts from a clean and predictable state.
-
-> **Warning:** Only run the tests against a development or test database. Do **not** run them against a production database.
-
-### Camera Requirement
-Some tests require pose calibration functionality.
-
-Please ensure:
-- The testing device has a working camera.
-- Camera permission has been granted to the browser.
-- A person remains visible in front of the camera throughout the entire test execution.
+Poser was developed for COMP3900 at UNSW Sydney. Pose estimation uses Google's [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker).
